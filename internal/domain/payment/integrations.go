@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 
 	"github.com/labstack/echo/v5"
@@ -143,6 +144,14 @@ func paymentGatewayDetails(ctx context.Context, p *platform.Platform, gateway st
 	}
 	if err != nil {
 		return nil, compat.Validation("%s Settings not found", gateway)
+	}
+	// Frappe keeps secrets out of the column and shows a mask of their length.
+	for _, f := range fields {
+		if f.Fieldtype == "Password" {
+			if s := data.Str(f.Fieldname); s != "" {
+				data[f.Fieldname] = strings.Repeat("*", len(s))
+			}
+		}
 	}
 	return map[string]any{
 		"fields":  transformedFields(ctx, p, fields, data),
