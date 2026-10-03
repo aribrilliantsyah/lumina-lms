@@ -67,11 +67,11 @@ func (m *module) canAccessQuiz(ctx context.Context, quiz, user string) bool {
 // --- submit_quiz -------------------------------------------------------------
 
 type quizDetails struct {
-	Name, Title, Lesson, Course              string
+	Name, Title, Lesson, Course               string
 	TotalMarks, PassingPercentage, MarksToCut int64
-	MaxViolations                            int64
-	NegativeMarking, Proctoring, Scheduling  bool
-	ScheduleStart, ScheduleEnd               any
+	MaxViolations                             int64
+	NegativeMarking, Proctoring, Scheduling   bool
+	ScheduleStart, ScheduleEnd                any
 }
 
 func (m *module) loadQuizDetails(ctx context.Context, quiz string) (*quizDetails, error) {

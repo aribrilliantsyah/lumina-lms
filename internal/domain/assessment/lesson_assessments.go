@@ -71,4 +71,3 @@ func (m *module) assessmentFromLesson(ctx context.Context, course, typ string) [
 	}
 	return out
 }
-
