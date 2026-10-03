@@ -54,7 +54,9 @@ func TestProgressCourseFromLesson(t *testing.T) {
 	f.exec(`UPDATE lms_course SET enforce_lesson_completion = 1 WHERE name = $1`, courseB)
 	f.enroll(student, courseA)
 	sc := f.Login(t, student)
-	save := func(args map[string]any) { sc.Call(t, "lms.lms.doctype.course_lesson.course_lesson.save_progress", args, nil) }
+	save := func(args map[string]any) {
+		sc.Call(t, "lms.lms.doctype.course_lesson.course_lesson.save_progress", args, nil)
+	}
 	fail := func(args map[string]any, exc string) {
 		sc.Fail(t, "lms.lms.doctype.course_lesson.course_lesson.save_progress", args, exc)
 	}
