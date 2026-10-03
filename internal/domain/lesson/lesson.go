@@ -30,6 +30,8 @@ func Register(p *platform.Platform, f *files.Files) error {
 	m.Add("lms.lms.api.mark_lesson_progress", markLessonProgress(p))
 	m.Add("lms.lms.api.track_video_watch_duration", trackVideoWatchDuration(p))
 	m.Add("lms.lms.api.get_lesson_completion_stats", getLessonCompletionStats(p))
+	p.Methods.Register(compat.Method{Name: "lms.lms.doctype.course_lesson.course_lesson.serve_resource",
+		Handler: serveResource(p, f), AllowGuest: true, Raw: true})
 	p.Methods.Register(compat.Method{Name: "lms.lms.api.upsert_chapter", Handler: upsertChapter(p, scorm), Methods: []string{"POST"}})
 	return nil
 }
