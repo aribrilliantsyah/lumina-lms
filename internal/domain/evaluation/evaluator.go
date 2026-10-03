@@ -157,12 +157,12 @@ func newDocDict(ctx context.Context, p *platform.Platform, doctype string) docum
 		return d
 	}
 	for _, f := range dt.DataFields() {
+		d[f.Fieldname] = nil
 		if def := f.DefaultString(); def != "" {
 			d[f.Fieldname] = def
-		} else {
-			d[f.Fieldname] = nil
 		}
 	}
+	selectDefaults(p, d)
 	for _, f := range dt.TableFields() {
 		d[f.Fieldname] = []document.Doc{}
 	}

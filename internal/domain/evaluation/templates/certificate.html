@@ -1,0 +1,53 @@
+<meta name="pdfkit-orientation" content="Landscape">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<div class="certificate-container">
+   <div style="margin-bottom: 13rem;">
+        {% if logo %}
+        <img src="{{ logo }}" class="certificate-logo"> <span style="font-weight: 900; font-size: 1.5rem;"> {{ brand_name }} </span>
+        {% else %}
+        <span style="font-weight: 900; font-size: 1.5rem;"> {{ brand_name }} </span>
+        {% endif %}
+    </div>
+
+    <div style="margin-bottom: 1rem;">
+        This is to certify that
+    </div>
+
+    <div style="margin-bottom: 1rem; font-weight: 900; font-size: 1.5rem;">
+        {{ member.full_name }}
+    </div>
+
+    <div style="margin-bottom: 12rem; width: 70%;">
+        has successfully completed the
+        <span style="font-weight: 900;"> {{ course.title }} </span> course
+        including all required assessments
+        on {{ issue_date }}.
+    </div>
+
+    <div>
+        {% if doc.evaluator %}
+        <div>
+            <div style="margin-bottom: 0.5rem; color: gray; font-weight: 500;">
+                Evaluated By
+            </div>
+            <div style="font-weight: 900;">
+                {{ doc.evaluator_name }}
+            </div>
+        </div>
+        {% else %}
+        <div style="margin-bottom: 0.5rem; color: gray; font-weight: 500;">
+            {% if instructors|length == 1 %}Instructor{% else %}Instructors{% endif %}
+        </div>
+        <div>
+            {% for instructor_name in instructors %}
+                <span style="font-weight: 900;">
+                    {{ instructor_name }}{% if not forloop.Last %}, {% endif %}
+                </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
