@@ -520,4 +520,3 @@ func defaultOutgoing(ctx context.Context, p *platform.Platform) (document.Doc, e
 	}
 	return rows[0], nil
 }
-
