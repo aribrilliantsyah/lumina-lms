@@ -1,0 +1,63 @@
+{
+ "doctype": "DocType",
+ "name": "Discussion Topic",
+ "module": "Core",
+ "autoname": "hash",
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Data",
+   "label": "Reference Doctype"
+  },
+  {
+   "fieldname": "reference_docname",
+   "fieldtype": "Data",
+   "label": "Reference Docname"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1
+  },
+  {
+   "role": "Moderator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "select": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1,
+   "create": 1,
+   "select": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  }
+ ]
+}

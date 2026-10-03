@@ -12,6 +12,8 @@ import (
 func Register(p *platform.Platform, f *files.Files) error {
 	registerMembers(p)
 	registerBadges(p)
+	registerProfile(p)
+	registerDiscussions(p)
 	return registerStatistics(p)
 }
 
