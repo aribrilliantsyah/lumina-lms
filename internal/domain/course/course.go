@@ -10,6 +10,10 @@ import (
 
 // Register registers methods, hooks, permission rules and jobs for this area.
 func Register(p *platform.Platform, f *files.Files) error {
+	registerPerms(p)
+	registerControllers(p, f)
+	registerReads(p)
+	registerJobs(p)
 	return nil
 }
 
