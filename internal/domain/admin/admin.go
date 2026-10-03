@@ -19,6 +19,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerSidebar(p)
 	registerMeta(p)
 	registerSystem(p)
+	registerCommandPalette(p)
 	return nil
 }
 
