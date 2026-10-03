@@ -95,7 +95,7 @@ func (m *module) submitQuiz(c *echo.Context, a compat.Args) (any, error) {
 		return nil, compat.Validation("Invalid quiz.")
 	}
 	results := []any{}
-	if raw := a["results"]; raw != nil && raw != "" {
+	if raw := a["results"]; pyTruthy(raw) {
 		v, err := parseJSONArg(raw, "quiz results")
 		if err != nil {
 			return nil, err
@@ -108,7 +108,7 @@ func (m *module) submitQuiz(c *echo.Context, a compat.Args) (any, error) {
 	}
 	for _, r := range results {
 		rm, ok := r.(map[string]any)
-		if !ok || !compat.Truthy(rm["question_name"]) {
+		if !ok || !pyTruthy(rm["question_name"]) {
 			return nil, compat.Validation("Invalid quiz results submitted.")
 		}
 		if ans, has := rm["answer"]; has && ans != nil {
@@ -401,7 +401,7 @@ func buildProctoringRecord(qd *quizDetails, count int, reason string, rawEvents 
 	if err != nil {
 		return nil, err
 	}
-	if compat.Truthy(rawEvents) {
+	if pyTruthy(rawEvents) {
 		count = 0
 		for _, e := range events {
 			if e.severity == "violation" {
@@ -418,7 +418,7 @@ func buildProctoringRecord(qd *quizDetails, count int, reason string, rawEvents 
 }
 
 func normaliseViolationEvents(raw any) ([]violationEvent, error) {
-	if !compat.Truthy(raw) {
+	if !pyTruthy(raw) {
 		return nil, nil
 	}
 	v, err := parseJSONArg(raw, "violation events")
@@ -632,7 +632,7 @@ func (m *module) checkAnswer(c *echo.Context, a compat.Args) (any, error) {
 		return nil, compat.Permission("Live answer checking is not enabled for this quiz.")
 	}
 	answers := []any{}
-	if raw := a["answers"]; compat.Truthy(raw) {
+	if raw := a["answers"]; pyTruthy(raw) {
 		v, err := parseJSONArg(raw, "answers")
 		if err != nil {
 			return nil, err
@@ -827,4 +827,19 @@ func containsAny(xs []any, s string) bool {
 		}
 	}
 	return false
+}
+
+// pyTruthy is Python truthiness for decoded JSON values.
+func pyTruthy(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case string:
+		return x != ""
+	case []any:
+		return len(x) > 0
+	case map[string]any:
+		return len(x) > 0
+	}
+	return compat.Truthy(v)
 }
