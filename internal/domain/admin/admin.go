@@ -2,6 +2,8 @@
 package admin
 
 import (
+	"context"
+
 	"github.com/labstack/echo/v5"
 
 	"lms/internal/files"
@@ -10,8 +12,13 @@ import (
 
 // Register registers methods, hooks, permission rules and jobs for this area.
 func Register(p *platform.Platform, f *files.Files) error {
+	if err := seedLanguages(context.Background(), p); err != nil {
+		return err
+	}
 	registerSettingsHooks(p)
 	registerSidebar(p)
+	registerMeta(p)
+	registerSystem(p)
 	return nil
 }
 

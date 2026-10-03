@@ -1,0 +1,11 @@
+{
+ "doctype": "DocType",
+ "name": "Website Meta Tag",
+ "module": "Core",
+ "istable": 1,
+ "fields": [
+  {"fieldname": "key", "fieldtype": "Data", "label": "Key", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "value", "fieldtype": "Text", "label": "Value", "in_list_view": 1}
+ ],
+ "permissions": []
+}
