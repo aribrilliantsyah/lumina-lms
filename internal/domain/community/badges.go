@@ -160,7 +160,8 @@ func processBadges(p *platform.Platform, hc *hooks.Ctx) error {
 		if b.Str("event") == "New" && !hc.IsNew {
 			continue
 		}
-		if !evalCondition(hc.Doc, b.Str("condition")) {
+		// A document without the badge's user field cannot be awarded; skip rather than fail the save.
+		if hc.Doc.Str(b.Str("user_field")) == "" || !evalCondition(hc.Doc, b.Str("condition")) {
 			continue
 		}
 		if _, err := award(ctx, p, b, hc.Doc.Str(b.Str("user_field")), true); err != nil {
