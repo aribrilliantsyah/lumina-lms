@@ -138,7 +138,7 @@ The frontend calls generic Frappe CRUD methods about 115 times (`frappe.client.i
   migrations/                 goose SQL (system tables)
 frontend/                     unchanged except §6
 lms/                          Python reference implementation; read-only, deleted in P9
-compose.yaml                  postgres for dev/test
+deploy/redis/compose.yaml     optional Redis (Postgres runs on the host: db_lumina_go)
 Makefile
 ```
 

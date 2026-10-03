@@ -49,8 +49,8 @@ Do **not** edit: `internal/compat/*`, `internal/store/*`, `internal/model/*`, `i
 7. Keep code idiomatic: small functions, no dead code, comments only where intent is not obvious.
 
 ## Testing
-- Postgres is running (docker compose). Always run tests with:
-  `cd /home/ordinary/Documents/Repos/Go/lumina-go && LMS_TEST_DATABASE_URL='postgres://lms:lms@localhost:5433/postgres?sslmode=disable' go test ./internal/domain/<area>/...`
+- Postgres runs on the host (user `postgres`, password `postgres`, app database `db_lumina_go`). Always run tests with:
+  `cd /home/ordinary/Documents/Repos/Go/lumina-go && LMS_TEST_DATABASE_URL='postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable' go test ./internal/domain/<area>/...`
 - HTTP-level tests use `internal/apptest`:
   ```go
   env := apptest.New(t, domain.Area{Name: "course", Register: course.Register, Mount: course.Mount})
