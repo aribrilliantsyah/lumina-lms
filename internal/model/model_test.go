@@ -76,7 +76,7 @@ func TestStudentListsOwnEnrollments(t *testing.T) {
 
 func TestStudentCannotAddRoleToOtherUser(t *testing.T) {
 	m, ctx := setup(t)
-	_, err := m.Insert(model.Sudo(actor.With(ctx, actor.System)), document.Doc{"doctype": "User", "email": "o@x.com", "first_name": "O"})
+	_, err := m.Insert(model.Sudo(actor.With(ctx, actor.System)), document.Doc{"doctype": "User", "name": "o@x.com", "email": "o@x.com", "first_name": "O"})
 	require.NoError(t, err)
 	_, err = m.Insert(actor.With(ctx, student), document.Doc{"doctype": "Has Role", "parent": "o@x.com", "parenttype": "User", "parentfield": "roles", "role": "Moderator"})
 	require.True(t, compat.IsExc(err, "PermissionError"), "%v", err)

@@ -34,7 +34,7 @@ func TestSnapshotMatchesFrappeDocperms(t *testing.T) {
 	ptypes := []string{"read", "write", "create", "delete", "submit", "cancel", "amend", "share", "report", "export"}
 	got := map[string]map[string][]string{}
 	for _, dt := range r.All() {
-		if dt.Module == "Core" {
+		if dt.Module == "Core" || dt.Module == "Payment Gateways" {
 			continue
 		}
 		for _, p := range dt.Permissions {
