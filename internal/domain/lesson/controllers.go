@@ -32,6 +32,13 @@ func registerControllers(p *platform.Platform) {
 	})
 
 	p.Hooks.On("Course Lesson", hooks.Validate, func(hc *hooks.Ctx) error {
+		// Frappe re-runs fetch_from on every save, so the course mirror snaps to the
+		// chapter's current course even when the chapter link itself is unchanged.
+		if ch := hc.Doc.Str("chapter"); ch != "" {
+			if c := chapterCourse(hc.Ctx, hc.Tx, ch); c != "" {
+				hc.Doc["course"] = c
+			}
+		}
 		hc.Doc["content"] = sanitizeEditorJS(hc.Doc["content"])
 		hc.Doc["instructor_content"] = sanitizeEditorJS(hc.Doc["instructor_content"])
 		hc.Doc["assessments"] = lessonAssessmentRows(hc.Ctx, hc.Tx, hc.Doc.Str("body"), hc.Doc.Str("content"), hc.Doc.Str("instructor_content"))

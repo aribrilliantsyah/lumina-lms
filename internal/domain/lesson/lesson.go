@@ -4,6 +4,7 @@ package lesson
 import (
 	"github.com/labstack/echo/v5"
 
+	"lms/internal/compat"
 	"lms/internal/files"
 	"lms/internal/platform"
 )
@@ -12,14 +13,25 @@ import (
 func Register(p *platform.Platform, f *files.Files) error {
 	registerPerms(p, f)
 	registerControllers(p)
+	scorm := &scormStore{site: f.Dir, files: f}
 
 	m := p.Methods
 	m.AddGuest("lms.lms.utils.get_course_outline", getCourseOutline(p))
 	m.AddGuest("lms.lms.utils.get_lesson", getLesson(p))
 	m.Add("lms.lms.utils.get_lesson_creation_details", getLessonCreationDetails(p))
 	m.Add("lms.lms.doctype.course_chapter.course_chapter.get_scorm_playback", getScormPlayback(p))
+
+	m.Add("lms.lms.api.create_lesson", createLesson(p))
+	m.Add("lms.lms.api.delete_lesson", deleteLesson(p))
+	m.Add("lms.lms.api.delete_chapter", deleteChapter(p, scorm))
+	m.Add("lms.lms.api.update_lesson_index", updateLessonIndex(p))
+	m.Add("lms.lms.api.update_chapter_index", updateChapterIndex(p))
+	p.Methods.Register(compat.Method{Name: "lms.lms.api.upsert_chapter", Handler: upsertChapter(p, scorm), Methods: []string{"POST"}})
 	return nil
 }
 
-// Mount registers non-method HTTP routes for this area (none by default).
-func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {}
+// Mount serves extracted SCORM packages (lms/page_renderers.py SCORMRenderer).
+func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {
+	scorm := &scormStore{site: f.Dir, files: f}
+	e.GET("/scorm/*", scorm.serve(p))
+}
