@@ -44,6 +44,14 @@ type Mail struct {
 	Template string         // optional template name under domain templates
 	Args     map[string]any // template args
 	ReplyTo  string
+	// Attachments are sent as files with the message.
+	Attachments []Attachment
+}
+
+// Attachment is a file attached to a Mail.
+type Attachment struct {
+	Name    string
+	Content []byte
 }
 
 // Enqueuer runs work in the background.

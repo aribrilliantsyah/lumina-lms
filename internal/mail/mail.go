@@ -2,7 +2,9 @@
 package mail
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -33,8 +35,16 @@ func (m *Mailer) Send(ctx context.Context, msg platform.Mail) error {
 	if cc == nil {
 		cc = []string{}
 	}
-	_, err := m.Pool.Exec(ctx, `INSERT INTO mail_outbox(recipients, cc, subject, html, reply_to) VALUES ($1,$2,$3,$4,$5)`,
-		msg.To, cc, msg.Subject, msg.HTML, msg.ReplyTo)
+	att := msg.Attachments
+	if att == nil {
+		att = []platform.Attachment{}
+	}
+	attJSON, err := json.Marshal(att)
+	if err != nil {
+		return err
+	}
+	_, err = m.Pool.Exec(ctx, `INSERT INTO mail_outbox(recipients, cc, subject, html, reply_to, attachments) VALUES ($1,$2,$3,$4,$5,$6)`,
+		msg.To, cc, msg.Subject, msg.HTML, msg.ReplyTo, attJSON)
 	return err
 }
 
@@ -58,7 +68,7 @@ func (m *Mailer) Flush(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	rows, err := m.Pool.Query(ctx, `SELECT id, recipients, cc, subject, html, reply_to FROM mail_outbox
+	rows, err := m.Pool.Query(ctx, `SELECT id, recipients, cc, subject, html, reply_to, attachments FROM mail_outbox
 		WHERE status = 'queued' AND attempts < 5 ORDER BY id LIMIT 50`)
 	if err != nil {
 		return err
@@ -67,11 +77,12 @@ func (m *Mailer) Flush(ctx context.Context) error {
 		id               int64
 		to, cc           []string
 		subj, body, repl string
+		att              []byte
 	}
 	var items []item
 	for rows.Next() {
 		var it item
-		if err := rows.Scan(&it.id, &it.to, &it.cc, &it.subj, &it.body, &it.repl); err != nil {
+		if err := rows.Scan(&it.id, &it.to, &it.cc, &it.subj, &it.body, &it.repl, &it.att); err != nil {
 			rows.Close()
 			return err
 		}
@@ -93,6 +104,16 @@ func (m *Mailer) Flush(ctx context.Context) error {
 		if err == nil {
 			msg.Subject(it.subj)
 			msg.SetBodyString(gomail.TypeTextHTML, it.body)
+			var atts []platform.Attachment
+			_ = json.Unmarshal(it.att, &atts)
+			for _, a := range atts {
+				err = msg.AttachReader(a.Name, bytes.NewReader(a.Content))
+				if err != nil {
+					break
+				}
+			}
+		}
+		if err == nil {
 			err = cl.DialAndSendWithContext(ctx, msg)
 		}
 		if err != nil {
