@@ -175,7 +175,7 @@ func validateDataImport(p *platform.Platform, f *files.Files, hc *hooks.Ctx) err
 
 // runImport ports data_import.start_import / Importer.import_data.
 func runImport(ctx context.Context, p *platform.Platform, f *files.Files, name string) error {
-	defer p.RT.PublishAll("data_import_refresh", map[string]any{"data_import": name})
+	defer p.RT.PublishUser(actor.From(ctx).User, "data_import_refresh", map[string]any{"data_import": name})
 	sudo := model.Sudo(ctx)
 	di, err := p.Store.Get(ctx, p.Model.DB(ctx), "Data Import", name)
 	if err != nil {
