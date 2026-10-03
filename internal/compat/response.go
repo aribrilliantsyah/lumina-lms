@@ -121,3 +121,6 @@ func Normalize(v any) any {
 	}
 	return v
 }
+
+// FormatDate formats a date as YYYY-MM-DD.
+func FormatDate(t time.Time) string { return t.Format("2006-01-02") }
