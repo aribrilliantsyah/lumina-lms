@@ -73,3 +73,10 @@ Commit your work in the Go repo with `git add internal/domain/<area> internal/sc
 
 ## Final report
 Return: methods implemented (list), hooks/permission rules ported, Python tests ported, tests run + result (paste the `go test` summary line), any shared-file edits (file + reason), and anything not done with the reason.
+
+## Work rhythm (mandatory)
+A previous run of these tasks was interrupted after ~50 minutes of reading with nothing committed. Do not repeat that.
+- Spend at most ~10 minutes reading before writing the first Go file. Read the Python for one method family, port it, test it, then move to the next.
+- Commit after every method family that builds and passes its tests (`git add internal/domain/<area>/...` only). Small, frequent commits; an interrupted run must leave working, committed code behind.
+- Work in this order: (1) permission hooks for your doctypes, (2) read methods the SPA calls on page load, (3) write methods, (4) background jobs / emails / external integrations, (5) remaining security test ports.
+- Keep each `go test` run scoped to your package; the full `./internal/domain/all/` check only before your final commit.
