@@ -2,6 +2,8 @@
 package lesson
 
 import (
+	"context"
+
 	"github.com/labstack/echo/v5"
 
 	"lms/internal/compat"
@@ -33,6 +35,9 @@ func Register(p *platform.Platform, f *files.Files) error {
 	p.Methods.Register(compat.Method{Name: "lms.lms.doctype.course_lesson.course_lesson.serve_resource",
 		Handler: serveResource(p, f), AllowGuest: true, Raw: true})
 	p.Methods.Register(compat.Method{Name: "lms.lms.api.upsert_chapter", Handler: upsertChapter(p, scorm), Methods: []string{"POST"}})
+	p.Periodic("rename_settled_untitled_lessons", "@daily", func(ctx context.Context) error {
+		return renameSettledUntitledLessons(ctx, p)
+	})
 	return nil
 }
 
