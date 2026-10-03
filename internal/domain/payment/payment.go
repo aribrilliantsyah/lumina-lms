@@ -12,6 +12,7 @@ import (
 func Register(p *platform.Platform, f *files.Files) error {
 	registerCoupon(p)
 	registerBilling(p)
+	registerEmailAccount(p)
 	return nil
 }
 
