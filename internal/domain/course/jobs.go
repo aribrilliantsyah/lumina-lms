@@ -5,6 +5,7 @@ import (
 	"embed"
 	"log/slog"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -180,7 +181,7 @@ func updateCourseStatistics(ctx context.Context, p *platform.Platform) error {
 			rating = math.Round(avg*1000) / 1000
 		}
 		if _, err := q.Exec(ctx, `UPDATE lms_course SET lessons = $2, enrollments = $3, rating = $4 WHERE name = $1`,
-			c, lessons, enrollments, document.ToString(rating)); err != nil {
+			c, lessons, enrollments, pyFloat(rating)); err != nil {
 			return err
 		}
 	}
@@ -191,4 +192,13 @@ func updateCourseStatistics(ctx context.Context, p *platform.Platform) error {
 func singleStr(ctx context.Context, p *platform.Platform, doctype, field string) string {
 	v, _ := p.Store.SingleValue(ctx, db(ctx, p), doctype, field)
 	return document.ToString(v)
+}
+
+// pyFloat formats like Python's str(float): "4.0", "3.667".
+func pyFloat(f float64) string {
+	s := strconv.FormatFloat(f, 'f', -1, 64)
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	return s
 }

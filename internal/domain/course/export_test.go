@@ -4,12 +4,14 @@ import "archive/zip"
 
 // Test hooks for the external test package.
 var (
-	ShareMissingEnrollments = shareMissingEnrollments
-	ImportCourseZip         = importCourseZip
-	IsSafeZipMember         = isSafeZipMember
-	AssetFileURL            = assetFileURL
-	AssetMemberPath         = assetMemberPath
-	AssetIsPrivate          = assetIsPrivate
+	ShareMissingEnrollments             = shareMissingEnrollments
+	ImportCourseZip                     = importCourseZip
+	IsSafeZipMember                     = isSafeZipMember
+	AssetFileURL                        = assetFileURL
+	AssetMemberPath                     = assetMemberPath
+	AssetIsPrivate                      = assetIsPrivate
+	UpdateCourseStatistics              = updateCourseStatistics
+	SendNotificationForPublishedCourses = sendNotificationForPublishedCourses
 )
 
 // ValidateAssetNames runs validateAssets over members of size 1.
