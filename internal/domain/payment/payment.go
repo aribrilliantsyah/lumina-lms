@@ -15,8 +15,11 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerEmailAccount(p)
 	registerCommunication(p)
 	registerIntegrations(p)
+	registerPayments(p)
 	return nil
 }
 
-// Mount registers non-method HTTP routes for this area (none by default).
-func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {}
+// Mount registers the gateway callback route.
+func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {
+	e.GET(callbackPath, paymentCallback(p))
+}
