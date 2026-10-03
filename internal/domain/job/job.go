@@ -18,6 +18,7 @@ const (
 // Register registers methods, hooks, permission rules and jobs for this area.
 func Register(p *platform.Platform, f *files.Files) error {
 	registerControllers(p, f)
+	registerAttachments(p, f)
 	registerPermissions(p)
 	registerMethods(p)
 	registerJobs(p)
