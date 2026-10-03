@@ -21,6 +21,8 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerPerms(p)
 	registerControllers(p, f)
 	registerReads(p)
+	registerWrites(p)
+	registerImportExport(p, f)
 	registerJobs(p)
 	return nil
 }
