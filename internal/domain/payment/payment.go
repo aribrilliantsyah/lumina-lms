@@ -16,6 +16,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerCommunication(p)
 	registerIntegrations(p)
 	registerPayments(p)
+	registerJobs(p)
 	return nil
 }
 

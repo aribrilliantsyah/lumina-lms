@@ -20,4 +20,6 @@ var (
 	CompleteEnrollment     = completeEnrollment
 	UpdatePaymentRecord    = updatePaymentRecord
 	CallbackPath           = callbackPath
+	SendPaymentReminders   = sendPaymentReminders
+	FlushOutbox            = flushOutbox
 )
