@@ -26,6 +26,10 @@ func Register(p *platform.Platform, f *files.Files) error {
 	m.Add("lms.lms.api.delete_chapter", deleteChapter(p, scorm))
 	m.Add("lms.lms.api.update_lesson_index", updateLessonIndex(p))
 	m.Add("lms.lms.api.update_chapter_index", updateChapterIndex(p))
+	m.Add("lms.lms.doctype.course_lesson.course_lesson.save_progress", saveProgress(p))
+	m.Add("lms.lms.api.mark_lesson_progress", markLessonProgress(p))
+	m.Add("lms.lms.api.track_video_watch_duration", trackVideoWatchDuration(p))
+	m.Add("lms.lms.api.get_lesson_completion_stats", getLessonCompletionStats(p))
 	p.Methods.Register(compat.Method{Name: "lms.lms.api.upsert_chapter", Handler: upsertChapter(p, scorm), Methods: []string{"POST"}})
 	return nil
 }

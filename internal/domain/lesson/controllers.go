@@ -70,7 +70,16 @@ func registerControllers(p *platform.Platform) {
 		}
 		return nil
 	})
-	p.Hooks.On("LMS Course Progress", hooks.Validate, enforceMemberOwnership)
+	p.Hooks.On("LMS Course Progress", hooks.Validate, func(hc *hooks.Ctx) error {
+		// course fetches through chapter, which itself fetches through lesson; resolve
+		// the chain here so the field order of the doctype does not matter.
+		if l := hc.Doc.Str("lesson"); l != "" {
+			if ch := scalar(hc.Ctx, hc.Tx, `SELECT chapter FROM course_lesson WHERE name = $1`, l); ch != "" {
+				hc.Doc["chapter"] = ch
+			}
+		}
+		return enforceMemberOwnership(hc)
+	})
 	p.Hooks.On("LMS Course Progress", hooks.OnUpdate, func(hc *hooks.Ctx) error {
 		return recalculateCourseProgress(hc.Ctx, p, hc.Doc.Str("course"), hc.Doc.Str("member"))
 	})
