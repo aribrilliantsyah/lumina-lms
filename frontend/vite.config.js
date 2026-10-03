@@ -1,41 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import fs from 'node:fs'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 
-// `@framework/ui` is imported by name and resolved through node_modules, so the
-// link there is load-bearing rather than a convenience. package.json declares it
-// as `link:../../frappe/ui`, which is correct from apps/lms/frontend and wrong
-// from a git worktree of this app: that resolves to
-// `apps/lms/.lms-worktrees/frappe/ui`, which nothing creates. An install there
-// leaves a link into empty space and the only symptom is "Failed to resolve
-// import @framework/ui/ConditionBuilder", naming neither the link nor the fix.
-//
-// Nothing here can repair it, since yarn owns that path, so this says so instead,
-// with the command. It asks only whether the link leads anywhere: realpathSync
-// throws on a dangling symlink, which is exactly the worktree case. A checkout
-// with no frappe app beside it has no link at all and reaches vite's own
-// "does the file exist?", which is the right error for a missing source.
-function assertFrameworkUiLinked(frontend) {
-	const link = path.join(frontend, 'node_modules', '@framework', 'ui')
-	try {
-		if (fs.statSync(fs.realpathSync(link)).isDirectory()) return
-	} catch {
-		// falls through to the throw below
-	}
-	if (!fs.existsSync(path.dirname(link))) return
-	throw new Error(
-		`@framework/ui at ${link} does not lead anywhere.\n` +
-			"package.json's `link:../../frappe/ui` only resolves from apps/lms/frontend.\n" +
-			'Repair it with:\n  ln -sfn <path to apps/frappe/ui> ' +
-			link
-	)
-}
-
 export default defineConfig(async ({ mode }) => {
-	assertFrameworkUiLinked(__dirname)
 	const frappeui = await importFrappeUIPlugin()
 
 	const config = {
@@ -48,7 +17,9 @@ export default defineConfig(async ({ mode }) => {
 				lucideIcons: true,
 				jinjaBootData: true,
 				buildConfig: {
-					indexHtmlPath: '../lms/www/_lms.html',
+					outDir: '../web/dist',
+					baseUrl: '/assets/lms/frontend/',
+					indexHtmlPath: '../web/dist/lms.html',
 				},
 			}),
 			vue(),
@@ -112,6 +83,10 @@ export default defineConfig(async ({ mode }) => {
 			// Host header, so we must forward to http://<site>:8000; a bare 127.0.0.1
 			// target makes Frappe 404 with "127.0.0.1 does not exist". (Backend :8000.)
 			proxy: {
+				'/socket.io': {
+					target: 'http://127.0.0.1:8000',
+					ws: true,
+				},
 				'/scorm': {
 					target: 'http://127.0.0.1:8000',
 					router: (req) =>

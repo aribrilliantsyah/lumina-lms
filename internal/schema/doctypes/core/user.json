@@ -296,7 +296,7 @@
    "if_owner": 1
   }
  ],
- "autoname": "field:email",
+ "autoname": "prompt",
  "title_field": "full_name",
  "search_fields": "full_name",
  "show_title_field_in_link": 1

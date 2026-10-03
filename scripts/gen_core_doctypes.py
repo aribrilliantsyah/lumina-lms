@@ -37,7 +37,7 @@ dt("User", user_fields, [
     perm("Moderator", ["read","select","write","create"]),
     perm("Course Creator", ["read","select"]), perm("Batch Evaluator", ["read","select"]),
     perm("All", ["read","write"], if_owner=1),
-], autoname="field:email", title_field="full_name", search_fields="full_name", show_title_field_in_link=1)
+], autoname="prompt", title_field="full_name", search_fields="full_name", show_title_field_in_link=1)
 dt("Has Role", [F("role","Link","Role")], [], istable=1)
 dt("Role", [F("role_name","Data",reqd=1,unique=1), F("desk_access","Check"), F("disabled","Check")],
    [perm("System Manager", ALL), perm("All", ["read","select"])], autoname="field:role_name")
