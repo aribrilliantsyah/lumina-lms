@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login</title>
+<link rel="icon" href="/assets/lms/frontend/favicon.png" />
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8f8f8;color:#171717;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{width:100%;max-width:360px;background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:28px}
+h1{font-size:18px;font-weight:600;margin:0 0 20px}
+label{display:block;font-size:12px;color:#525252;margin:12px 0 4px}
+input{width:100%;padding:7px 10px;border:1px solid #d4d4d4;border-radius:6px;font:inherit;background:#f5f5f5}
+input:focus{outline:none;border-color:#737373;background:#fff}
+button{margin-top:18px;width:100%;padding:8px;border:0;border-radius:6px;background:#171717;color:#fff;font:inherit;font-weight:500;cursor:pointer}
+button[disabled]{opacity:.6}
+.err{color:#b91c1c;font-size:12px;margin-top:10px;min-height:16px}
+.alt{margin-top:14px;font-size:12px;text-align:center}
+.alt a{color:#525252}
+</style>
+</head>
+<body>
+<form class="card" id="f">
+  <h1>Login to your account</h1>
+  <label for="usr">Email or username</label>
+  <input id="usr" name="usr" autocomplete="username" required autofocus />
+  <label for="pwd">Password</label>
+  <input id="pwd" name="pwd" type="password" autocomplete="current-password" required />
+  <button id="b" type="submit">Login</button>
+  <div class="err" id="e"></div>
+  <div class="alt"><a href="{{LMS_PATH}}">Continue as guest</a> · <a href="/login#signup" id="su">Sign up</a></div>
+</form>
+<script>
+const f=document.getElementById('f'),b=document.getElementById('b'),e=document.getElementById('e');
+f.addEventListener('submit',async(ev)=>{
+  ev.preventDefault();b.disabled=true;e.textContent='';
+  try{
+    const r=await fetch('/api/method/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:new URLSearchParams(new FormData(f))});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){let m='Invalid login credentials';try{m=JSON.parse(JSON.parse(j._server_messages)[0]).message}catch(_){}e.textContent=m;b.disabled=false;return}
+    const p=new URLSearchParams(location.search).get('redirect-to');
+    location.href=(p&&p.startsWith('/')&&!p.startsWith('//'))?p:(j.home_page||'{{LMS_PATH}}');
+  }catch(_){e.textContent='Network error';b.disabled=false}
+});
+</script>
+</body>
+</html>

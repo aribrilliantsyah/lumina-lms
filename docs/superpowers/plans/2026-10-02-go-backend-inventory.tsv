@@ -29,7 +29,7 @@ P1	auth	fe	lms.lms.api.get_user_info
 P1	auth	fe	lms.lms.onboarding.get_first_batch
 P1	auth	fe	lms.lms.onboarding.get_first_course
 P1	guest	fe	login
-P1	auth	fe	logout
+P1	guest	fe	logout
 P1	auth	fe	upload_file
 P2	auth	fe	lms.lms.api.create_lesson
 P2	auth	fe	lms.lms.api.delete_chapter
