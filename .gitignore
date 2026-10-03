@@ -7,6 +7,4 @@ playwright/.auth/
 test-results/
 playwright-report/
 pw.local.config.ts
-node_modules/
-test-results/
-playwright-report/
+.env

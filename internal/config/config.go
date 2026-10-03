@@ -32,7 +32,7 @@ func env(key, def string) string {
 func Load() (Config, error) {
 	c := Config{
 		DatabaseURL:  os.Getenv("LMS_DATABASE_URL"),
-		Addr:         env("LMS_ADDR", ":8000"),
+		Addr:         env("LMS_ADDR", ":"+env("LMS_PORT", "8000")),
 		SiteName:     env("LMS_SITE_NAME", "lms.localhost"),
 		LMSPath:      strings.Trim(env("LMS_PATH", "lms"), "/"),
 		FilesDir:     env("LMS_FILES_DIR", "./data/files"),

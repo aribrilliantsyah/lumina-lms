@@ -133,7 +133,7 @@ import {
 	MonitorPlay,
 	NotebookPen,
 	SquareCode,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 const props = defineProps({
 	courseName: { type: String, required: true },

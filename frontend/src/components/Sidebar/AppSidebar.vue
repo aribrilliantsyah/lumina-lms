@@ -178,7 +178,7 @@ import {
 	UserPlus,
 	Users,
 	BookText,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { TrialBanner } from '@framework/ui/components/TrialBanner/index'
 import {
 	HelpModal,

@@ -31,8 +31,8 @@ export default defineConfig(async ({ mode }) => {
 				workbox: {
 					cleanupOutdatedCaches: true,
 					maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-					globDirectory: '/assets/lms/frontend',
-					globPatterns: ['**/*.{js,ts,css,html,svg}'],
+					globPatterns: ['**/*.{js,css,html,svg}'],
+					globIgnores: ['**/lms.html', '**/index.html'],
 					runtimeCaching: [
 						{
 							urlPattern: ({ request }) =>
@@ -63,6 +63,11 @@ export default defineConfig(async ({ mode }) => {
 				],
 			}),
 		],
+		build: {
+			// The SPA ships editor/chart/pdf libraries; Rollup's 500 kB default
+			// would warn on every build without meaning anything here.
+			chunkSizeWarningLimit: 6000,
+		},
 		server: {
 			// The linked @framework/ui (apps/frappe/ui) is imported by name and
 			// resolved through its `exports`, so in dev vite serves it from source,

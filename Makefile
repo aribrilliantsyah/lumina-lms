@@ -1,27 +1,31 @@
-# Postgres runs on the host (no Docker): user postgres, database db_lumina_go.
-PGUSER ?= postgres
-PGPASSWORD ?= postgres
-PGHOST ?= localhost
-PGPORT ?= 5432
-PGDB ?= db_lumina_go
+# Settings come from .env (copy .env.example). The binary reads .env itself;
+# make only needs it for psql (db target) and the Redis port.
+-include .env
+export
 
-DEV_DB := postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDB)?sslmode=disable
-# Tests create and drop throwaway databases through this admin connection.
-TEST_DB := postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/postgres?sslmode=disable
+LMS_DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/db_lumina_go?sslmode=disable
+LMS_TEST_DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+# Database name is the last path segment of LMS_DATABASE_URL.
+PGDB := $(lastword $(subst /, ,$(firstword $(subst ?, ,$(LMS_DATABASE_URL)))))
+ADMIN_URL := $(subst /$(PGDB)?,/postgres?,$(LMS_DATABASE_URL))
 
-export PGPASSWORD
+.PHONY: env db redis test test-frontend lint frontend build run migrate
 
-.PHONY: db redis test lint frontend build run migrate
+env:
+	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
 
-db:
-	psql -h $(PGHOST) -p $(PGPORT) -U $(PGUSER) -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$(PGDB)'" | grep -q 1 \
-	  || psql -h $(PGHOST) -p $(PGPORT) -U $(PGUSER) -d postgres -c "CREATE DATABASE $(PGDB)"
+db: env
+	@psql "$(ADMIN_URL)" -tAc "SELECT 1 FROM pg_database WHERE datname='$(PGDB)'" | grep -q 1 \
+	  || psql "$(ADMIN_URL)" -c "CREATE DATABASE $(PGDB)"
 
-redis:
-	cd deploy/redis && docker compose up -d
+redis: env
+	cd deploy/redis && docker compose --env-file ../../.env up -d
 
 test:
-	LMS_TEST_DATABASE_URL='$(TEST_DB)' go test ./...
+	go test ./...
+
+test-frontend:
+	cd frontend && pnpm test
 
 lint:
 	golangci-lint run
@@ -33,7 +37,7 @@ build: frontend
 	go build -o bin/lms ./cmd/lms
 
 migrate: db
-	LMS_DATABASE_URL='$(DEV_DB)' LMS_ADMIN_PASSWORD=$${LMS_ADMIN_PASSWORD:-admin} go run ./cmd/lms migrate
+	go run ./cmd/lms migrate
 
 run: build db
-	LMS_DATABASE_URL='$(DEV_DB)' LMS_ADMIN_PASSWORD=$${LMS_ADMIN_PASSWORD:-admin} ./bin/lms serve
+	./bin/lms serve

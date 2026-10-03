@@ -1,7 +1,7 @@
 import { createApp, h, markRaw } from 'vue'
 import type { App } from 'vue'
 import { registerDirectives } from '@/directives'
-import { Code } from 'lucide-vue-next'
+import { Code } from '@lucide/vue'
 import translationPlugin from '@/translation'
 import ProgrammingExerciseModal from '@/components/Modals/ProgrammingExerciseModal.vue'
 import { call } from 'frappe-ui'

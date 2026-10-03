@@ -77,7 +77,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Button, ErrorMessage, call, toast } from 'frappe-ui'
 import { useTelemetry } from '@framework/ui/telemetry/index'
-import { CircleAlert, Mail as LucideMail } from 'lucide-vue-next'
+import { CircleAlert, Mail as LucideMail } from '@lucide/vue'
 import SettingsFields from '@/components/Layouts/settings/desktop/SettingsFields.vue'
 import SettingsLayout from '@/components/Layouts/settings/desktop/SettingsLayout.vue'
 import EmailProviderPicker from './EmailProviderPicker.vue'

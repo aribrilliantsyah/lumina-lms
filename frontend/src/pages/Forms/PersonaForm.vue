@@ -25,7 +25,7 @@
 import PersonaCard from '@/components/Persona/PersonaCard.vue'
 import { call, usePageMeta } from 'frappe-ui'
 import { useTelemetry } from '@framework/ui/telemetry/index'
-import { BookOpen, Users, Award, Rocket, Compass } from 'lucide-vue-next'
+import { BookOpen, Users, Award, Rocket, Compass } from '@lucide/vue'
 import { computed, inject, markRaw, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { sessionStore } from '@/stores/session'

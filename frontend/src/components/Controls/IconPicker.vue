@@ -76,7 +76,7 @@ import {
 	InputLabel,
 	useInputLabeling,
 } from 'frappe-ui/experimental'
-import * as icons from 'lucide-vue-next'
+import * as icons from '@lucide/vue'
 import { ref, computed, onMounted } from 'vue'
 
 const iconQuery = ref('')

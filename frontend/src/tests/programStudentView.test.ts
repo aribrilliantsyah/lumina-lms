@@ -49,7 +49,7 @@ vi.mock(
 	() => ({ default: { name: 'ProgrammingExerciseSubmission' } })
 )
 vi.mock('@/utils/blockMount', () => ({ mountBlock }))
-vi.mock('lucide-vue-next', () => ({ Code: {} }))
+vi.mock('@lucide/vue', () => ({ Code: {} }))
 
 const { Program } = await import('@/utils/program')
 // Imported at module scope: '@/utils' pulls the whole editor toolchain.

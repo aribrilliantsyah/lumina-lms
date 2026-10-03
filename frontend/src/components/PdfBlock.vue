@@ -102,7 +102,7 @@ import {
 	Maximize2,
 	ExternalLink,
 	Loader2,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { safeUrl } from '@/utils/safeUrl'
 
 const props = defineProps({

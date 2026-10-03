@@ -1,5 +1,5 @@
 # Redis for lumina-go (optional).
-#   cd deploy/redis && docker compose up -d
+#   make redis   (or: docker compose --env-file ../../.env up -d)
 # The backend does not need Redis today (sessions, jobs and realtime run on
 # Postgres / in-process). This is provided for caching / multi-instance
 # Socket.IO adapters later. Data persists in the named volume.
@@ -8,7 +8,7 @@ services:
     image: redis:7-alpine
     container_name: lumina-go-redis
     command: ["redis-server", "--appendonly", "yes"]
-    ports: ["6379:6379"]
+    ports: ["${REDIS_PORT:-6379}:6379"]
     volumes: [redis-data:/data]
     restart: unless-stopped
     healthcheck:

@@ -31,6 +31,16 @@ import (
 )
 
 func main() {
+	// .env in the working directory (or the file named by LMS_ENV_FILE)
+	// fills in anything not already exported.
+	envFile := os.Getenv("LMS_ENV_FILE")
+	if envFile == "" {
+		envFile = ".env"
+	}
+	if err := config.LoadDotenv(envFile); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)

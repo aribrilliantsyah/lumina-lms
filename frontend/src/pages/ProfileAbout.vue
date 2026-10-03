@@ -104,7 +104,7 @@
 <script setup>
 import { inject } from 'vue'
 import { createResource, HoverCard, Button } from 'frappe-ui'
-import { LinkedinIcon, Twitter } from 'lucide-vue-next'
+import { LinkedinIcon, Twitter } from '@/utils/brandIcons'
 import { sessionStore } from '@/stores/session'
 import { decodeEntities } from '@/utils'
 import { getLmsRoute } from '@/utils/basePath'
