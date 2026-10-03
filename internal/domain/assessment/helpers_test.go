@@ -230,3 +230,7 @@ func jsonString(v any) (string, error) {
 	b, err := json.Marshal(v)
 	return string(b), err
 }
+
+func listOf(doctype, name string, fields ...string) store.ListQuery {
+	return store.ListQuery{Doctype: doctype, Fields: fields, Filters: []store.Filter{{Field: "name", Op: "=", Value: name}}}
+}

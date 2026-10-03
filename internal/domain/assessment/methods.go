@@ -124,6 +124,14 @@ func (m *module) getAssignment(c *echo.Context, a compat.Args) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// as_dict() keeps a field withheld by apply_fieldlevel_read_permissions as None.
+	if dt, err := m.p.Store.Meta(dtAssignment); err == nil {
+		for _, f := range dt.DataFields() {
+			if _, ok := doc[f.Fieldname]; !ok {
+				doc[f.Fieldname] = nil
+			}
+		}
+	}
 	return enrichSchedule(doc), nil
 }
 
