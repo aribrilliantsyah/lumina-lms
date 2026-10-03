@@ -51,10 +51,9 @@ func registerMethods(p *platform.Platform) {
 	})
 	limiter := newRateLimiter(5, time.Hour)
 	r.Add(methodReport, func(c *echo.Context, a compat.Args) (any, error) {
-		// frappe.rate_limit(key="job"): one window per client IP and job.
+		// frappe.rate_limit(key="job", ip_based=True): identity is "<ip>:<job>".
 		if !limiter.allow(c.RealIP() + ":" + a.String("job")) {
-			return nil, &compat.Error{ExcType: "RateLimitExceededError", Status: 417,
-				Messages: []string{"You hit the rate limit because of too many requests. Please try after sometime."}}
+			return nil, compat.Validation("You hit the rate limit because of too many requests. Please try after sometime.")
 		}
 		return nil, report(c.Request().Context(), p, a.String("job"), a.String("reason"))
 	})
