@@ -1,0 +1,34 @@
+{{template "head" .}}
+<title>Courses · {{.Brand.Name}}</title>
+<meta name="description" content="Browse every course on {{.Brand.Name}}." />
+<style>
+.ch{padding:36px 0 20px;border-bottom:1px solid var(--line)}
+.ch h1{font-size:26px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.bar form{flex:0 1 320px}
+</style>
+</head>
+<body>
+{{template "topbar" .}}
+<div class="ch"><div class="wrap">
+  <div class="kicker">Catalog</div>
+  <h1 style="margin-top:6px">{{if .Category}}{{.Category}}{{else}}All courses{{end}}</h1>
+  <div class="bar">
+    <form method="get" action="/catalog">
+      {{if .Category}}<input type="hidden" name="category" value="{{.Category}}" />{{end}}
+      <input class="q" type="search" name="q" value="{{.Search}}" placeholder="Search courses" aria-label="Search courses" />
+    </form>
+    <span class="muted" style="font-size:12px;font-variant-numeric:tabular-nums">{{.Total}} {{if eq .Total 1}}course{{else}}courses{{end}}</span>
+  </div>
+  {{if .Categories}}<div class="chips" style="margin-top:14px">
+    <a class="chip{{if not .Category}} on{{end}}" href="/catalog{{if .Search}}?q={{.Search}}{{end}}">All</a>
+    {{range .Categories}}<a class="chip{{if eq . $.Category}} on{{end}}" href="/catalog?category={{.}}{{if $.Search}}&q={{$.Search}}{{end}}">{{.}}</a>{{end}}
+  </div>{{end}}
+</div></div>
+<section><div class="wrap">
+  {{if .Courses}}<div class="grid">{{range .Courses}}{{template "course-card" .}}{{end}}</div>
+  {{else}}<div class="empty">No courses match{{if .Search}} “{{.Search}}”{{end}}.</div>{{end}}
+</div></section>
+{{template "footer" .}}
+</body>
+</html>

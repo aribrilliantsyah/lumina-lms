@@ -77,14 +77,19 @@ func Run(ctx context.Context, m *model.Model, adminPassword string) error {
 	if err := loadFixtures(ctx, m); err != nil {
 		return err
 	}
+	// "Learning" was the upstream default name; an install that never chose
+	// its own name follows the product rename to Lumina.
 	ws, _ := m.Store.GetSingle(ctx, q, "Website Settings")
-	if ws.Str("app_name") == "" {
-		if _, err := m.Store.Update(ctx, q, actor.System, "Website Settings", "Website Settings", document.Doc{"app_name": "Learning"}); err != nil {
+	if n := ws.Str("app_name"); n == "" || n == "Learning" || n == "Frappe Learning" {
+		if _, err := m.Store.Update(ctx, q, actor.System, "Website Settings", "Website Settings", document.Doc{"app_name": DefaultAppName}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
+
+// DefaultAppName is the product name shown until a site sets its own.
+const DefaultAppName = "Lumina"
 
 func loadFixtures(ctx context.Context, m *model.Model) error {
 	entries, err := fixtures.ReadDir("fixtures")

@@ -94,7 +94,7 @@ func Register(p *platform.Platform, _ *files.Files) error {
 		ctx := c.Request().Context()
 		title := document.ToString(mustSingle(ctx, p, "Website Settings", "app_name"))
 		if title == "" {
-			title = "Frappe Learning"
+			title = "Lumina"
 		}
 		route := common.LMSRoute(p, "")
 		icon := func(size, purpose string) map[string]any {
@@ -102,7 +102,7 @@ func Register(p *platform.Platform, _ *files.Files) error {
 		}
 		m := map[string]any{
 			"id": route, "name": title, "short_name": title,
-			"description": "Easy to use, 100% open source Learning Management System",
+			"description": title + " · Learning Management System",
 			"start_url":   route, "scope": route, "display": "standalone", "orientation": "portrait",
 			"theme_color": "#FFFFFF", "background_color": "#FFFFFF",
 			"icons": []any{icon("192", "any"), icon("512", "any"), icon("512", "maskable")},

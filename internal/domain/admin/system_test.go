@@ -56,6 +56,15 @@ func TestCapturePersona(t *testing.T) {
 	require.Equal(t, int64(1), v)
 }
 
+func TestCapturePersonaStaysLocalByDefault(t *testing.T) {
+	require.Equal(t, "", personaURL, "persona answers must not leave the server unless configured")
+	e := env(t)
+	var out map[string]any
+	e.Login(t, "Administrator").Call(t, "lms.lms.api.capture_user_persona", map[string]any{"responses": `{"a":1}`}, &out)
+	v, _ := e.P.Store.SingleValue(e.Ctx, e.P.Model.DB(e.Ctx), "LMS Settings", "persona_captured")
+	require.Equal(t, int64(1), v)
+}
+
 func TestMetaInfo(t *testing.T) {
 	e := env(t)
 	e.User(t, "i@x.com", "Course Creator")
@@ -123,8 +132,8 @@ func TestClearDemoData(t *testing.T) {
 	e.User(t, "m@x.com", "Moderator")
 	e.User(t, "s@x.com", "LMS Student")
 	e.User(t, "john.doe@example.com", "LMS Student")
-	e.Insert(t, document.Doc{"doctype": "LMS Quiz", "title": "Do you know Frappe Learning?", "passing_percentage": 50})
-	course := e.Insert(t, document.Doc{"doctype": "LMS Course", "title": "A guide to Frappe Learning", "short_introduction": "x", "description": "x"}).Name()
+	e.Insert(t, document.Doc{"doctype": "LMS Quiz", "title": "Do you know Lumina?", "passing_percentage": 50})
+	course := e.Insert(t, document.Doc{"doctype": "LMS Course", "title": "A guide to Lumina", "short_introduction": "x", "description": "x"}).Name()
 	e.Login(t, "s@x.com").Fail(t, "lms.lms.api.clear_demo_data", nil, "PermissionError")
 	e.Login(t, "m@x.com").Call(t, "lms.lms.api.clear_demo_data", nil, nil)
 	require.False(t, e.Exists("LMS Course", course))

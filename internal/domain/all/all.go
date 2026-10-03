@@ -12,6 +12,7 @@ import (
 	"lms/internal/domain/job"
 	"lms/internal/domain/lesson"
 	"lms/internal/domain/payment"
+	"lms/internal/domain/site"
 )
 
 // Areas returns every area in registration order (shell is added by app).
@@ -26,5 +27,6 @@ func Areas() []domain.Area {
 		{Name: "admin", Register: admin.Register, Mount: admin.Mount},
 		{Name: "payment", Register: payment.Register, Mount: payment.Mount},
 		{Name: "job", Register: job.Register, Mount: job.Mount},
+		{Name: "site", Register: site.Register, Mount: site.Mount},
 	}
 }

@@ -18,6 +18,7 @@ import (
 	"lms/internal/compat"
 	"lms/internal/config"
 	"lms/internal/desk"
+	"lms/internal/document"
 	"lms/internal/domain"
 	"lms/internal/domain/shell"
 	"lms/internal/files"
@@ -99,6 +100,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 		dist = sub
 	}
 	w := web.New(cfg, dist, domain.Boot(p))
+	w.AppName = func(ctx context.Context) string {
+		v, _ := p.Store.SingleValue(ctx, p.Pool, "Website Settings", "app_name")
+		return document.ToString(v)
+	}
 
 	e := echo.New()
 	e.HTTPErrorHandler = func(c *echo.Context, err error) {

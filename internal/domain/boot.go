@@ -61,7 +61,7 @@ func Boot(p *platform.Platform) web.BootFn {
 		}
 		title := ws.Str("app_name")
 		if title == "" {
-			title = "Frappe Learning"
+			title = "Lumina"
 		}
 		boot["_title"] = title
 		if f := ws.Str("favicon"); f != "" {

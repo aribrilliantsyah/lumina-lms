@@ -187,7 +187,7 @@
 			<p class="text-p-base text-ink-gray-7">
 				{{
 					__(
-						'Selling a paid course or certificate needs the Payments app. Install it from the Frappe Marketplace, then turn on pricing here.'
+						'Selling a paid course or certificate needs a payment gateway. Set one up in Settings → Payment → Gateways, then turn on pricing here.'
 					)
 				}}
 			</p>
@@ -262,7 +262,7 @@ function setPaidCertificate(val: boolean) {
 }
 
 function openPaymentsApp() {
-	openExternal('https://frappecloud.com/marketplace/apps/payments')
+	window.open('/docs/setting-up-payment-gateway', '_blank')
 }
 
 const timezoneResource = createResource({
@@ -280,7 +280,7 @@ function openEvaluatorModal() {
 }
 
 function openPrintFormats() {
-	openExternal('/app/print-format?doc_type=LMS Certificate')
+	openExternal('/docs/custom-certificate-templates')
 }
 
 function onEvaluatorCreated(created: { name: string }) {

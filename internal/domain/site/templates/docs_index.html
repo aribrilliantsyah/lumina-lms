@@ -1,0 +1,27 @@
+{{template "head" .}}
+<title>Help Center · {{.Brand.Name}}</title>
+<meta name="description" content="Guides for learners, instructors and administrators of {{.Brand.Name}}." />
+{{template "docs-style"}}
+</head>
+<body>
+{{template "topbar" .}}
+<div class="wrap"><div class="dl" style="grid-template-columns:240px minmax(0,1fr)">
+  {{template "docs-side" .}}
+  <main class="doc">
+    <div class="kicker">Help Center</div>
+    {{if .Searched}}
+      <h1>{{if .Results}}Results for “{{.Query}}”{{else}}Nothing found{{end}}</h1>
+      <p class="lead">{{if .Results}}{{len .Results}} {{if eq (len .Results) 1}}article{{else}}articles{{end}}{{else}}No article matches “{{.Query}}”. Try another word, or browse the topics below.{{end}}</p>
+      {{if .Results}}<div class="res">{{range .Results}}<a href="/docs/{{.Slug}}"><b>{{.Title}}</b><span>{{.Section}}{{if .Summary}} · {{.Summary}}{{end}}</span></a>{{end}}</div>{{end}}
+    {{else}}
+      <h1>How can we help?</h1>
+      <p class="lead">Guides for setting up {{.Brand.Name}}, building courses and running batches.</p>
+    {{end}}
+    {{if or (not .Searched) (not .Results)}}<div class="cards" style="margin-top:8px">
+      {{range .Nav}}<div class="dc"><h3>{{.Title}}</h3>{{range .Articles}}<a href="/docs/{{.Slug}}">{{.Title}}</a>{{end}}</div>{{end}}
+    </div>{{end}}
+  </main>
+</div></div>
+{{template "footer" .}}
+</body>
+</html>

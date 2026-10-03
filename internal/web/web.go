@@ -43,12 +43,14 @@ type BootFn func(ctx context.Context, a actor.Actor, appPath string) (boot map[s
 
 // Web serves pages.
 type Web struct {
-	Cfg   config.Config
-	Dist  fs.FS
-	Boot  BootFn
-	once  sync.Once
-	tpl   *pongo2.Template
-	tplEr error
+	Cfg  config.Config
+	Dist fs.FS
+	Boot BootFn
+	// AppName returns the site's brand name for server-rendered pages.
+	AppName func(ctx context.Context) string
+	once    sync.Once
+	tpl     *pongo2.Template
+	tplEr   error
 }
 
 // New returns a Web. dist is the vite output root (contains lms.html and assets/).
@@ -90,7 +92,7 @@ func (w *Web) RenderShell(c *echo.Context, appPath string) error {
 		"date_format":    "dd-mm-yyyy",
 	}
 	meta := map[string]any{}
-	title := "Learning"
+	title := "Lumina"
 	favicon := "/assets/lms/frontend/favicon.png"
 	if w.Boot != nil {
 		b, m := w.Boot(ctx, a, appPath)
@@ -142,7 +144,11 @@ func (w *Web) Mount(e *echo.Echo) {
 	}
 	e.GET(lms, shell)
 	e.GET(lms+"/*", shell)
-	e.GET("/", func(c *echo.Context) error { return c.Redirect(http.StatusFound, lms) })
+	// The public homepage (domain/site) owns "/" when it is mounted; without
+	// it the root simply opens the app.
+	if !hasRoute(e, http.MethodGet, "/") {
+		e.GET("/", func(c *echo.Context) error { return c.Redirect(http.StatusFound, lms) })
+	}
 	for _, p := range []string{"/app", "/app/*", "/desk", "/desk/*", "/me", "/courses", "/courses/*", "/batches", "/batches/*"} {
 		pp := p
 		e.GET(pp, func(c *echo.Context) error {
@@ -161,7 +167,13 @@ func (w *Web) Mount(e *echo.Echo) {
 			}
 			return c.Redirect(http.StatusFound, to)
 		}
-		page := strings.ReplaceAll(loginHTML, "{{LMS_PATH}}", html.EscapeString(lms))
+		name := "Lumina"
+		if w.AppName != nil {
+			if n := w.AppName(c.Request().Context()); n != "" {
+				name = n
+			}
+		}
+		page := strings.NewReplacer("{{LMS_PATH}}", html.EscapeString(lms), "{{APP_NAME}}", html.EscapeString(name)).Replace(loginHTML)
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return c.HTML(http.StatusOK, page)
 	})
@@ -182,4 +194,13 @@ func (w *Web) serveDistFile(c *echo.Context, name string) error {
 		ct = "application/manifest+json"
 	}
 	return c.Blob(http.StatusOK, ct, b)
+}
+
+func hasRoute(e *echo.Echo, method, path string) bool {
+	for _, r := range e.Router().Routes() {
+		if r.Method == method && r.Path == path {
+			return true
+		}
+	}
+	return false
 }

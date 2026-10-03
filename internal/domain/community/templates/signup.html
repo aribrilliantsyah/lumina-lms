@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Sign up</title>
+<title>Sign up · {{.AppName}}</title>
 <link rel="icon" href="/assets/lms/frontend/favicon.png" />
 <style>
 *{box-sizing:border-box}
@@ -25,10 +25,12 @@ button[disabled]{opacity:.6}
 .hidden{display:none!important}
 .alt{margin-top:14px;font-size:12px;text-align:center}
 .alt a{color:#525252}
+.brand{display:block;font-weight:600;font-size:15px;color:#171717;text-decoration:none;margin-bottom:18px}
 </style>
 </head>
 <body>
 <form class="card signup-form" id="f" novalidate>
+  <a class="brand" href="/">{{.AppName}}</a>
   <h1>Create an account</h1>
   <div class="login-success-banner hidden" role="alert"><svg width="16" height="16" style="fill: none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="es-alert__title"></span></div>
   <div class="login-error-banner hidden" role="alert"><svg width="16" height="16" style="fill: none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span class="es-alert__title"></span></div>

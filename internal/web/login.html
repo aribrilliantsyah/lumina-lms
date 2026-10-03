@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Login</title>
+<title>Log in · {{APP_NAME}}</title>
 <link rel="icon" href="/assets/lms/frontend/favicon.png" />
 <style>
 *{box-sizing:border-box}
@@ -18,11 +18,13 @@ button[disabled]{opacity:.6}
 .err{color:#b91c1c;font-size:12px;margin-top:10px;min-height:16px}
 .alt{margin-top:14px;font-size:12px;text-align:center}
 .alt a{color:#525252}
+.brand{display:block;font-weight:600;font-size:15px;color:#171717;text-decoration:none;margin-bottom:18px}
 </style>
 </head>
 <body>
 <form class="card" id="f">
-  <h1>Login to your account</h1>
+  <a class="brand" href="/">{{APP_NAME}}</a>
+  <h1>Log in to your account</h1>
   <label for="usr">Email or username</label>
   <input id="usr" name="usr" autocomplete="username" required autofocus />
   <label for="pwd">Password</label>

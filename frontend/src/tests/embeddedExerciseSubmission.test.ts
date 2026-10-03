@@ -8,7 +8,8 @@ import { defineComponent, h, reactive } from 'vue'
 const { call, routerPush, pageMeta, collectOutputs, runner, documentCache } =
 	vi.hoisted(() => ({
 		documentCache: new Map<string, { reload: () => void }>(),
-		runner: { url: '' },
+		// A configured runner: there is no hosted default to fall back on.
+		runner: { url: 'https://runner.test' },
 		call: vi.fn(),
 		routerPush: vi.fn(),
 		pageMeta: vi.fn(),
@@ -157,7 +158,12 @@ const runCode = async (wrapper: VueWrapper) => {
 	await flushPromises()
 }
 
+let runnerSeq = 0
+
 beforeEach(() => {
+	// loadLiveCode memoises per URL and this hook removes the script tags, so
+	// each test gets its own runner URL and its own fresh load.
+	runner.url = `https://runner${++runnerSeq}.test`
 	documentCache.clear()
 	call.mockReset()
 	call.mockImplementation((method: string) => {
@@ -299,12 +305,18 @@ describe('the programming exercise mounted inline in a lesson', () => {
 		expect(collectOutputs).toHaveBeenCalledTimes(1)
 	})
 
+	it('says so instead of loading a public runner when none is configured', async () => {
+		runner.url = ''
+		const wrapper = await mountEmbedded()
+		expect(wrapper.text()).toContain('No code runner is configured')
+		expect(document.head.querySelectorAll('script[src$="livecode.js"]')).toHaveLength(0)
+	})
+
 	it('loads livecode.js once for two exercises on one lesson', async () => {
 		// The loader is memoised per URL, so use a runner no other test asked for.
 		runner.url = 'https://runner.example.com'
 		await mountEmbedded()
 		await mountEmbedded()
-		runner.url = ''
 
 		expect(
 			document.head.querySelectorAll(

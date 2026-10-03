@@ -62,8 +62,8 @@ export async function fetchBootConfig(): Promise<BootConfig> {
   }
 }
 
-export const DEFAULT_PULSE_CLIENT_URL =
-  "https://pulse.m.frappe.cloud/assets/pulse/js/pulse_client.js";
+// No public CDN default: telemetry only loads from a self-hosted pulse host.
+export const DEFAULT_PULSE_CLIENT_URL = "";
 
 // Only import from a trusted origin: pulse's CDN or the ingest host (self-hosted
 // pulse). Stops a tampered boot_config from redirecting import() to an attacker
@@ -76,7 +76,7 @@ function trustedClientUrl(
   try {
     const target = new URL(clientUrl);
     if (target.protocol !== "https:") return DEFAULT_PULSE_CLIENT_URL;
-    const allowed = new Set([new URL(DEFAULT_PULSE_CLIENT_URL).origin]);
+    const allowed = new Set<string>();
     try {
       if (host) allowed.add(new URL(host).origin);
     } catch {}
@@ -91,6 +91,7 @@ export async function loadPulseClient(
   const { clientUrl, ...clientOptions } = options;
   try {
     const url = trustedClientUrl(clientUrl, clientOptions.host);
+    if (!url) return null;
     const mod = await import(/* @vite-ignore */ url);
     return new mod.PulseClient(clientOptions) as PulseClient;
   } catch (error) {

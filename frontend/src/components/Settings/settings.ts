@@ -425,6 +425,89 @@ export const settingsTree: SettingsGroup[] = [
 			},
 			sidebarSettingsPage,
 			{
+				label: 'Website',
+				slug: 'website',
+				icon: 'lucide-globe',
+				page: {
+					kind: 'fields',
+					source: { doc: 'LMS Settings' },
+					save: 'auto',
+					sections: [
+						{
+							label: 'Homepage',
+							fields: [
+								{
+									label: 'Enable homepage',
+									name: 'enable_homepage',
+									type: 'checkbox',
+									description:
+										'Show the public homepage at / with your course catalog. When off, / opens the app.',
+								},
+								{
+									label: 'Headline',
+									name: 'home_headline',
+									type: 'text',
+									fullWidth: true,
+									description: 'The large title at the top of the homepage.',
+								},
+								{
+									label: 'Subheadline',
+									name: 'home_subheadline',
+									type: 'textarea',
+									rows: 2,
+									description: 'One or two sentences under the headline.',
+								},
+								{
+									label: 'Button label',
+									name: 'home_cta_label',
+									type: 'text',
+									description: 'Defaults to "Browse courses".',
+								},
+								{
+									label: 'Hero image',
+									name: 'home_hero_image',
+									type: 'upload',
+									size: 'lg',
+									public: true,
+									description:
+										'Shown beside the headline. Without one, the latest courses are listed there.',
+								},
+							],
+						},
+						{
+							label: 'Sections',
+							fields: [
+								{
+									label: 'Show upcoming batches',
+									name: 'home_show_batches',
+									type: 'checkbox',
+								},
+								{
+									label: 'Show programs',
+									name: 'home_show_programs',
+									type: 'checkbox',
+								},
+								{
+									label: 'About',
+									name: 'home_about',
+									type: 'richtext',
+									rows: 6,
+									description: 'Who you are and what you teach. Leave empty to hide.',
+								},
+								{
+									label: 'Footer text',
+									name: 'home_footer_text',
+									type: 'text',
+									fullWidth: true,
+									description:
+										'A short line in the footer of public pages, e.g. your address.',
+								},
+							],
+						},
+					],
+				},
+			},
+			{
 				label: 'SEO',
 				slug: 'seo',
 				icon: 'lucide-search',

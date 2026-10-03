@@ -61,12 +61,6 @@
 					}"
 				/>
 			</template>
-			<TrialBanner
-				v-if="
-					userResource.data?.is_system_manager && userResource.data?.is_fc_site
-				"
-				:isSidebarCollapsed="sidebarStore.isSidebarCollapsed"
-			/>
 			<GettingStartedBanner
 				v-if="showOnboarding && !isOnboardingStepsCompleted"
 				:isSidebarCollapsed="sidebarStore.isSidebarCollapsed"
@@ -105,9 +99,9 @@
 						"
 					/>
 				</Tooltip>
-				<Tooltip :text="__('Powered by Frappe Learning')">
+				<Tooltip :text="__('Help Center')">
 					<span
-						class="lucide-zap size-4 text-ink-gray-7 cursor-pointer"
+						class="lucide-book-open size-4 text-ink-gray-7 cursor-pointer"
 						@click="redirectToWebsite()"
 					/>
 				</Tooltip>
@@ -125,13 +119,13 @@
 			v-model="showHelpModal"
 			v-model:articles="articles"
 			appName="learning"
-			title="Frappe Learning"
+			:title="appTitle"
 			:logo="LMSLogo"
 			:afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
 			:afterSkipAll="() => capture('onboarding_steps_skipped')"
 			:afterReset="(step) => capture('onboarding_step_reset_' + step)"
 			:afterResetAll="() => capture('onboarding_steps_reset')"
-			docsLink="https://docs.frappe.io/learning"
+			docsLink="/docs"
 		/>
 		<IntermediateStepModal
 			v-model="showIntermediateModal"
@@ -179,7 +173,6 @@ import {
 	Users,
 	BookText,
 } from '@lucide/vue'
-import { TrialBanner } from '@framework/ui/components/TrialBanner/index'
 import {
 	HelpModal,
 	GettingStartedBanner,
@@ -193,7 +186,7 @@ import InviteIcon from '@/components/Icons/InviteIcon.vue'
 import UserDropdown from '@/components/Sidebar/UserDropdown.vue'
 import SidebarLink from '@/components/Sidebar/SidebarLink.vue'
 import CommandPalette from '@/components/CommandPalette/CommandPalette.vue'
-import { openExternal } from '@/utils/openExternal'
+import { sessionStore } from '@/stores/session'
 import { pushSettingsHash } from '@/composables/useSettingsHash'
 import {
 	loadUnreadCount,
@@ -453,6 +446,7 @@ const articles = ref([
 		subArticles: [
 			{ name: 'quizzes', title: __('Quizzes') },
 			{ name: 'assignments', title: __('Assignments') },
+			{ name: 'programming-exercises', title: __('Programming exercises') },
 		],
 	},
 	{
@@ -479,7 +473,10 @@ const articles = ref([
 	{
 		title: __('Settings'),
 		opened: false,
-		subArticles: [{ name: 'roles', title: __('Roles') }],
+		subArticles: [
+			{ name: 'roles', title: __('Roles') },
+			{ name: 'setting-up-email', title: __('Setting up email') },
+		],
 	},
 ])
 
@@ -519,8 +516,11 @@ const updateSidebarLinks = () => {
 }
 
 const redirectToWebsite = () => {
-	openExternal('https://frappe.io/learning')
+	window.open('/docs', '_blank')
 }
+
+const { branding } = sessionStore()
+const appTitle = computed(() => branding.data?.app_name || 'Lumina')
 
 const isStudent = computed(() => {
 	return userResource.data?.is_student

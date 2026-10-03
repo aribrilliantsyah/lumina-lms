@@ -40,8 +40,9 @@ var timezones = func() []string {
 	return out
 }()
 
-// personaURL is where capture_user_persona posts (overridable in tests).
-var personaURL = "https://school.frappe.io/api/method/capture-persona"
+// personaURL, when set, is where capture_user_persona forwards answers.
+// Empty by default: Lumina keeps survey answers on this site only.
+var personaURL = ""
 
 var demoUsers = []string{"ash@ipp.com", "john.doe@example.com", "jane.smith@example.com", "jannat@example.com"}
 
@@ -89,6 +90,15 @@ func registerSystem(p *platform.Platform) {
 			return nil, compat.Validation("Invalid responses")
 		}
 		b, _ := json.Marshal(data)
+		if personaURL == "" {
+			// Keep it local: log the answers and mark the survey done so it is
+			// not asked again. Nothing leaves the server.
+			if err := p.Store.SetValue(ctx, p.Model.DB(ctx), "LMS Settings", "LMS Settings", document.Doc{"persona_captured": 1}); err != nil {
+				return nil, err
+			}
+			p.Log.Info("persona captured", "responses", string(b))
+			return map[string]any{"message": map[string]any{"name": "local"}}, nil
+		}
 		resp, err := postForm(ctx, personaURL, url.Values{"response": {string(b)}})
 		if err != nil {
 			return nil, err
@@ -205,10 +215,10 @@ func postForm(ctx context.Context, endpoint string, form url.Values) (map[string
 }
 
 func clearDemoData(ctx context.Context, p *platform.Platform) error {
-	if err := dbDelete(ctx, p, "LMS Quiz", map[string]any{"title": "Do you know Frappe Learning?"}); err != nil {
+	if err := dbDelete(ctx, p, "LMS Quiz", map[string]any{"title": "Do you know Lumina?"}); err != nil {
 		return err
 	}
-	courses, err := pluck(ctx, p, "LMS Course", "name", map[string]any{"title": "A guide to Frappe Learning"})
+	courses, err := pluck(ctx, p, "LMS Course", "name", map[string]any{"title": "A guide to Lumina"})
 	if err != nil {
 		return err
 	}

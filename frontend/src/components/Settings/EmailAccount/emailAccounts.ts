@@ -198,10 +198,10 @@ export const popularProviderFields: RenderField[] = [
 export const frappeMailFields: RenderField[] = [
 	...fixedFields,
 	{
-		label: __('Frappe Mail site'),
+		label: __('Mail site'),
 		name: 'frappe_mail_site',
 		type: 'text',
-		placeholder: 'https://frappemail.com',
+		placeholder: 'https://mail.example.com',
 		required: true,
 	},
 	{
@@ -380,18 +380,6 @@ export const services: EmailService[] = [
 		custom: false,
 	},
 	{
-		name: FRAPPE_MAIL,
-		icon: LogoFrappeMail,
-		get description() {
-			return __('Send and receive through Frappe Mail')
-		},
-		info: __(
-			`Setting up Frappe Mail requires you to have an API key and API Secret of your email account. Read more`
-		),
-		link: 'https://github.com/frappe/mail',
-		custom: true,
-	},
-	{
 		name: CUSTOM_SERVICE,
 		icon: '',
 		get description() {
@@ -400,7 +388,7 @@ export const services: EmailService[] = [
 		info: __(
 			`Any IMAP/POP3 and SMTP server your provider gives you the host and port for. Read more`
 		),
-		link: 'https://docs.frappe.io/framework/user/en/setting-up-email',
+		link: '/docs/setting-up-email',
 		custom: true,
 	},
 ]

@@ -40,7 +40,16 @@ const (
 	minPasswordLen = 8
 )
 
+// appName is the brand name for server-rendered pages; set by Register.
+var appName = func(context.Context) string { return "Lumina" }
+
 func registerSignup(p *platform.Platform) {
+	appName = func(ctx context.Context) string {
+		if v := document.ToString(mustSingle(ctx, p, "Website Settings", "app_name")); v != "" {
+			return v
+		}
+		return "Lumina"
+	}
 	p.Methods.Register(compat.Method{Name: "lms.lms.user.sign_up", AllowGuest: true, Handler: func(c *echo.Context, a compat.Args) (any, error) {
 		return signUp(c, p, a)
 	}})
@@ -192,7 +201,7 @@ func sendWelcome(ctx context.Context, p *platform.Platform, c *echo.Context, use
 	link := siteURL(c) + "/update-password?key=" + url.QueryEscape(key)
 	site := document.ToString(mustSingle(ctx, p, "Website Settings", "app_name"))
 	if site == "" {
-		site = "Learning"
+		site = "Lumina"
 	}
 	var b strings.Builder
 	if err := pages.ExecuteTemplate(&b, "welcome_email.html", map[string]any{"FullName": user.Str("full_name"), "Site": site, "Link": link}); err != nil {
@@ -245,6 +254,12 @@ func mountPages(p *platform.Platform, e *echo.Echo) {
 }
 
 func render(c *echo.Context, status int, name string, data map[string]any) error {
+	if data == nil {
+		data = map[string]any{}
+	}
+	if _, ok := data["AppName"]; !ok {
+		data["AppName"] = appName(common.Ctx(c))
+	}
 	var b strings.Builder
 	if err := pages.ExecuteTemplate(&b, name, data); err != nil {
 		return err

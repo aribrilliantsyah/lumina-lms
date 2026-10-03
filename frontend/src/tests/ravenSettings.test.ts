@@ -348,7 +348,7 @@ describe('the Raven setup gate', () => {
 		}
 		const raven = panel()
 		expect(raven.get('a').attributes('href')).toContain(
-			'marketplace/apps/raven'
+			'github.com/The-Commit-Company/raven'
 		)
 		expect(raven.get('a').attributes('target')).toBe('_blank')
 		expect(raven.get('a').attributes('rel')).toContain('noopener')

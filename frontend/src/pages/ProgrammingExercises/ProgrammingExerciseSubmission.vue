@@ -151,7 +151,7 @@ const { brand } = sessionStore()
 const { settings } = useSettings()
 const fromLesson = ref(false)
 const root = ref<HTMLElement | null>(null)
-const falconURL = ref<string>('https://falcon.frappe.io')
+const falconURL = ref<string>('')
 const falconError = ref<string | undefined>(undefined)
 const running = ref<boolean>(false)
 const workspace = ref<InstanceType<typeof ExerciseWorkspace> | null>(null)
@@ -180,9 +180,9 @@ onMounted(() => {
 			falconReady.value = true
 		})
 		.catch(() => {
-			falconError.value = __(
-				'The code runner could not be loaded, so this exercise cannot be run.'
-			)
+			falconError.value = settings.data?.livecode_url
+				? __('The code runner could not be loaded, so this exercise cannot be run.')
+				: __('No code runner is configured. An administrator can set one in Settings → Integrations → Services.')
 		})
 })
 
@@ -416,9 +416,11 @@ const loadFalcon = async (): Promise<void> => {
 	if (!settings.data) await settings.promise
 	// An unset livecode_url leaves the default in place rather than building
 	// `undefined/static/livecode.js`.
-	if (settings.data?.livecode_url) {
-		falconURL.value = settings.data.livecode_url
+	// No hosted default: without a configured runner there is nothing to load.
+	if (!settings.data?.livecode_url) {
+		throw new Error('no code runner configured')
 	}
+	falconURL.value = settings.data.livecode_url
 	await loadLiveCode(`${falconURL.value}/static/livecode.js`)
 }
 

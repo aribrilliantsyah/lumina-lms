@@ -1,0 +1,23 @@
+{{template "head" .}}
+<title>{{.Article.Title}} · {{.Brand.Name}} Help</title>
+{{if .Article.Summary}}<meta name="description" content="{{.Article.Summary}}" />{{end}}
+{{template "docs-style"}}
+</head>
+<body>
+{{template "topbar" .}}
+<div class="wrap"><div class="dl">
+  {{template "docs-side" .}}
+  <main class="doc">
+    <div class="kicker"><a href="/docs" style="text-decoration:none">Help Center</a> / {{.Article.Section}}</div>
+    <h1>{{.Article.Title}}</h1>
+    <div class="prose">{{.Article.Body}}</div>
+    <div class="pn">
+      {{if .Prev}}<a href="/docs/{{.Prev.Slug}}"><small>Previous</small>{{.Prev.Title}}</a>{{end}}
+      {{if .Next}}<a class="r" href="/docs/{{.Next.Slug}}"><small>Next</small>{{.Next.Title}}</a>{{end}}
+    </div>
+  </main>
+  <nav class="toc">{{if .Article.Headings}}<div class="kicker" style="margin-bottom:6px">On this page</div>{{range .Article.Headings}}<a href="#{{.ID}}">{{.Text}}</a>{{end}}{{end}}</nav>
+</div></div>
+{{template "footer" .}}
+</body>
+</html>
