@@ -135,3 +135,12 @@ func (f *fx) listed(user, doctype string) (map[string]bool, bool) {
 	}
 	return out, true
 }
+
+func (f *fx) setGuestAccess(on bool) {
+	v := "0"
+	if on {
+		v = "1"
+	}
+	f.exec(`DELETE FROM singles WHERE doctype = 'LMS Settings' AND field = 'allow_guest_access'`)
+	f.exec(`INSERT INTO singles(doctype, field, value) VALUES ('LMS Settings', 'allow_guest_access', $1)`, v)
+}
