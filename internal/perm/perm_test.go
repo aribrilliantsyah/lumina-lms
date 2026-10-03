@@ -8,6 +8,7 @@ import (
 	"sort"
 	"testing"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/stretchr/testify/require"
 
 	"lms/internal/actor"
@@ -112,4 +113,27 @@ func TestGuestHasNoReadOnLMSEnrollment(t *testing.T) {
 	e := perm.New(reg(t))
 	_, err := e.ListWhere(context.Background(), actor.Guest, "LMS Enrollment")
 	require.Error(t, err)
+}
+
+func TestShareGrantsBeyondIfOwner(t *testing.T) {
+	e := perm.New(reg(t))
+	ctx := context.Background()
+	st := actor.Actor{User: "s@x.com", Roles: []string{"LMS Student"}}
+	doc := document.Doc{"owner": "o@x.com", "user": "s@x.com"}
+	require.False(t, e.Can(ctx, st, "LMS Enrollment", perm.Read, doc))
+	e.RegisterShare("LMS Enrollment",
+		func(_ context.Context, a actor.Actor, d document.Doc, pt perm.PType) bool {
+			return pt == perm.Read && d.Str("user") == a.User
+		},
+		func(_ context.Context, a actor.Actor) (sq.Sqlizer, error) {
+			return sq.Eq{`"lms_enrollment"."member"`: a.User}, nil
+		})
+	require.True(t, e.Can(ctx, st, "LMS Enrollment", perm.Read, doc))
+	require.False(t, e.Can(ctx, st, "LMS Enrollment", perm.Write, doc))
+	require.False(t, e.Can(ctx, actor.Guest, "LMS Enrollment", perm.Read, doc))
+	w, err := e.ListWhere(ctx, st, "LMS Enrollment")
+	require.NoError(t, err)
+	sql, args, _ := w.ToSql()
+	require.Contains(t, sql, " OR ")
+	require.Equal(t, []any{"s@x.com", "s@x.com"}, args)
 }

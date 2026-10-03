@@ -42,17 +42,48 @@ type HasPermissionFn func(ctx context.Context, a actor.Actor, doc document.Doc, 
 // QueryConditionFn returns an extra WHERE predicate for list reads (nil = none).
 type QueryConditionFn func(ctx context.Context, a actor.Actor) (sq.Sqlizer, error)
 
+// ShareFn grants pt on doc on top of docperms (Frappe DocShare equivalent).
+type ShareFn func(ctx context.Context, a actor.Actor, doc document.Doc, pt PType) bool
+
+// ShareQueryFn returns the predicate of rows shared with a for reading (nil = none).
+type ShareQueryFn func(ctx context.Context, a actor.Actor) (sq.Sqlizer, error)
+
+type shareRule struct {
+	can   ShareFn
+	query ShareQueryFn
+}
+
 // Engine evaluates permissions.
 type Engine struct {
 	Reg   *schema.Registry
 	mu    sync.RWMutex
 	has   map[string]HasPermissionFn
 	query map[string]QueryConditionFn
+	share map[string]shareRule
 }
 
 // New returns an engine.
 func New(r *schema.Registry) *Engine {
-	return &Engine{Reg: r, has: map[string]HasPermissionFn{}, query: map[string]QueryConditionFn{}}
+	return &Engine{Reg: r, has: map[string]HasPermissionFn{}, query: map[string]QueryConditionFn{}, share: map[string]shareRule{}}
+}
+
+// RegisterShare grants access to documents shared with a user (Frappe
+// frappe.share.add_docshare): can is OR-ed with docperms in Can, query is OR-ed
+// into list reads. Has-permission hooks and query conditions still apply.
+func (e *Engine) RegisterShare(doctype string, can ShareFn, query ShareQueryFn) {
+	e.mu.Lock()
+	e.share[doctype] = shareRule{can: can, query: query}
+	e.mu.Unlock()
+}
+
+func (e *Engine) shareFor(doctype string, a actor.Actor) (shareRule, bool) {
+	if a.IsGuest() {
+		return shareRule{}, false
+	}
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	r, ok := e.share[doctype]
+	return r, ok
 }
 
 // RegisterHasPermission adds a per-document hook (AND-ed with docperms).
@@ -181,6 +212,9 @@ func (e *Engine) Can(ctx context.Context, a actor.Actor, doctype string, pt PTyp
 	if !allowed && g.IfOwner[pt] {
 		allowed = doc == nil || doc.Str("owner") == a.User || (doc.Str("owner") == "" && pt == Create)
 	}
+	if sr, ok := e.shareFor(doctype, a); !allowed && ok && doc != nil && sr.can != nil {
+		allowed = sr.can(ctx, a, doc, pt)
+	}
 	if !allowed {
 		return false
 	}
@@ -294,10 +328,25 @@ func (e *Engine) ListWhere(ctx context.Context, a actor.Actor, doctype string) (
 	}
 	g := e.RoleGrant(dt, a, 0)
 	var conds sq.And
+	var shared sq.Sqlizer
+	if sr, ok := e.shareFor(doctype, a); ok && sr.query != nil && !(g.Full[Read] || g.Full[Select]) {
+		c, err := sr.query(ctx, a)
+		if err != nil {
+			return nil, err
+		}
+		shared = c
+	}
 	switch {
 	case g.Full[Read] || g.Full[Select]:
 	case g.IfOwner[Read]:
-		conds = append(conds, sq.Eq{`"` + dt.Table() + `"."owner"`: a.User})
+		own := sq.Eq{`"` + dt.Table() + `"."owner"`: a.User}
+		if shared != nil {
+			conds = append(conds, sq.Or{own, shared})
+		} else {
+			conds = append(conds, own)
+		}
+	case shared != nil:
+		conds = append(conds, shared)
 	default:
 		return nil, compat.Permission("No permission to read %s", doctype)
 	}
