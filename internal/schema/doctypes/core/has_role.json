@@ -1,0 +1,15 @@
+{
+ "doctype": "DocType",
+ "name": "Has Role",
+ "module": "Core",
+ "fields": [
+  {
+   "fieldname": "role",
+   "fieldtype": "Link",
+   "label": "Role",
+   "options": "Role"
+  }
+ ],
+ "permissions": [],
+ "istable": 1
+}

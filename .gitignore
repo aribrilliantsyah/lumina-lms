@@ -1,0 +1,8 @@
+node_modules/
+bin/
+data/
+web/dist/*
+!web/dist/.gitkeep
+playwright/.auth/
+test-results/
+playwright-report/

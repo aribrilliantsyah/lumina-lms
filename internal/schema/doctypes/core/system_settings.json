@@ -1,0 +1,55 @@
+{
+ "doctype": "DocType",
+ "name": "System Settings",
+ "module": "Core",
+ "fields": [
+  {
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "label": "Language",
+   "default": "en"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Data",
+   "label": "Time Zone",
+   "default": "Asia/Jakarta"
+  },
+  {
+   "fieldname": "date_format",
+   "fieldtype": "Select",
+   "label": "Date Format",
+   "options": "dd-mm-yyyy\nmm-dd-yyyy\nyyyy-mm-dd\ndd/mm/yyyy\nmm/dd/yyyy\ndd.mm.yyyy",
+   "default": "dd-mm-yyyy"
+  },
+  {
+   "fieldname": "default_app",
+   "fieldtype": "Data",
+   "label": "Default App",
+   "default": "lms"
+  },
+  {
+   "fieldname": "max_signups_allowed_per_hour",
+   "fieldtype": "Int",
+   "label": "Max Signups Allowed Per Hour",
+   "default": "300"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1
+  }
+ ],
+ "issingle": 1
+}

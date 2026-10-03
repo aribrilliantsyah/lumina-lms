@@ -1,0 +1,82 @@
+{
+ "doctype": "DocType",
+ "name": "File",
+ "module": "Core",
+ "fields": [
+  {
+   "fieldname": "file_name",
+   "fieldtype": "Data",
+   "label": "File Name"
+  },
+  {
+   "fieldname": "file_url",
+   "fieldtype": "Code",
+   "label": "File Url"
+  },
+  {
+   "fieldname": "is_private",
+   "fieldtype": "Check",
+   "label": "Is Private"
+  },
+  {
+   "fieldname": "file_size",
+   "fieldtype": "Int",
+   "label": "File Size"
+  },
+  {
+   "fieldname": "content_hash",
+   "fieldtype": "Data",
+   "label": "Content Hash"
+  },
+  {
+   "fieldname": "folder",
+   "fieldtype": "Data",
+   "label": "Folder"
+  },
+  {
+   "fieldname": "attached_to_doctype",
+   "fieldtype": "Data",
+   "label": "Attached To Doctype"
+  },
+  {
+   "fieldname": "attached_to_name",
+   "fieldtype": "Data",
+   "label": "Attached To Name"
+  },
+  {
+   "fieldname": "attached_to_field",
+   "fieldtype": "Data",
+   "label": "Attached To Field"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1,
+   "create": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  }
+ ],
+ "autoname": "hash"
+}

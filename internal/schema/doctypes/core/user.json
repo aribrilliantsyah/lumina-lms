@@ -1,0 +1,303 @@
+{
+ "doctype": "DocType",
+ "name": "User",
+ "module": "Core",
+ "fields": [
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "label": "First Name"
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "Username",
+   "unique": 1
+  },
+  {
+   "fieldname": "user_image",
+   "fieldtype": "Attach Image",
+   "label": "User Image"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "user_type",
+   "fieldtype": "Select",
+   "label": "User Type",
+   "options": "System User\nWebsite User",
+   "default": "Website User"
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "label": "Language"
+  },
+  {
+   "fieldname": "time_zone",
+   "fieldtype": "Data",
+   "label": "Time Zone"
+  },
+  {
+   "fieldname": "bio",
+   "fieldtype": "Small Text",
+   "label": "Bio"
+  },
+  {
+   "fieldname": "last_login",
+   "fieldtype": "Datetime",
+   "label": "Last Login"
+  },
+  {
+   "fieldname": "onboarding_status",
+   "fieldtype": "Small Text",
+   "label": "Onboarding Status"
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "Roles",
+   "options": "Has Role"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "verify_terms",
+   "fieldtype": "Check",
+   "label": "Verify Terms"
+  },
+  {
+   "fieldname": "user_category",
+   "fieldtype": "Select",
+   "label": "User Category",
+   "options": "\nBusiness Owner\nManager (Sales/Marketing/Customer)\nEmployee\nStudent\nFreelancer/Just looking\nOthers"
+  },
+  {
+   "fieldname": "cover_image",
+   "fieldtype": "Attach Image",
+   "label": "Cover Image"
+  },
+  {
+   "fieldname": "open_to",
+   "fieldtype": "Select",
+   "label": "Open To",
+   "options": "\nWork\nHiring"
+  },
+  {
+   "fieldname": "linkedin",
+   "fieldtype": "Data",
+   "label": "Linkedin"
+  },
+  {
+   "fieldname": "github",
+   "fieldtype": "Data",
+   "label": "Github"
+  },
+  {
+   "fieldname": "twitter",
+   "fieldtype": "Data",
+   "label": "Twitter"
+  },
+  {
+   "fieldname": "medium",
+   "fieldtype": "Data",
+   "label": "Medium"
+  },
+  {
+   "fieldname": "profession",
+   "fieldtype": "Data",
+   "label": "Profession"
+  },
+  {
+   "fieldname": "hide_private",
+   "fieldtype": "Check",
+   "label": "Hide Private"
+  },
+  {
+   "fieldname": "education",
+   "fieldtype": "Table",
+   "label": "Education",
+   "options": "Education Detail"
+  },
+  {
+   "fieldname": "work_experience",
+   "fieldtype": "Table",
+   "label": "Work Experience",
+   "options": "Work Experience"
+  },
+  {
+   "fieldname": "internship",
+   "fieldtype": "Table",
+   "label": "Internship",
+   "options": "Work Experience"
+  },
+  {
+   "fieldname": "certification",
+   "fieldtype": "Table",
+   "label": "Certification",
+   "options": "Certification"
+  },
+  {
+   "fieldname": "skill",
+   "fieldtype": "Table MultiSelect",
+   "label": "Skill",
+   "options": "Skills"
+  },
+  {
+   "fieldname": "preferred_functions",
+   "fieldtype": "Table MultiSelect",
+   "label": "Preferred Functions",
+   "options": "Preferred Function"
+  },
+  {
+   "fieldname": "preferred_location",
+   "fieldtype": "Data",
+   "label": "Preferred Location"
+  },
+  {
+   "fieldname": "preferred_industries",
+   "fieldtype": "Table MultiSelect",
+   "label": "Preferred Industries",
+   "options": "Preferred Industry"
+  },
+  {
+   "fieldname": "dream_companies",
+   "fieldtype": "Data",
+   "label": "Dream Companies"
+  },
+  {
+   "fieldname": "attire",
+   "fieldtype": "Select",
+   "label": "Attire",
+   "options": "Casual Wear\nFormal Wear"
+  },
+  {
+   "fieldname": "collaboration",
+   "fieldtype": "Select",
+   "label": "Collaboration",
+   "options": "Individual Work\nTeam Work\nBoth Individual and Team Work"
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Select",
+   "label": "Role",
+   "options": "Clearly Defined Role\nUnstructured Role"
+  },
+  {
+   "fieldname": "location_preference",
+   "fieldtype": "Select",
+   "label": "Location Preference",
+   "options": "Travel\nOffice close to Home"
+  },
+  {
+   "fieldname": "time",
+   "fieldtype": "Select",
+   "label": "Time",
+   "options": "Flexible Time\nFixed 9-5"
+  },
+  {
+   "fieldname": "company_type",
+   "fieldtype": "Select",
+   "label": "Company Type",
+   "options": "Corporate Organization\nStartup Organization"
+  },
+  {
+   "fieldname": "headline",
+   "fieldtype": "Data",
+   "label": "Headline"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City"
+  },
+  {
+   "fieldname": "college",
+   "fieldtype": "Data",
+   "label": "College"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Data",
+   "label": "Branch"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Moderator",
+   "permlevel": 0,
+   "read": 1,
+   "select": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Course Creator",
+   "permlevel": 0,
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "Batch Evaluator",
+   "permlevel": 0,
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "if_owner": 1
+  }
+ ],
+ "autoname": "field:email",
+ "title_field": "full_name",
+ "search_fields": "full_name",
+ "show_title_field_in_link": 1
+}
