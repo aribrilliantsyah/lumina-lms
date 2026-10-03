@@ -143,7 +143,7 @@ func (w *Web) Mount(e *echo.Echo) {
 	e.GET(lms, shell)
 	e.GET(lms+"/*", shell)
 	e.GET("/", func(c *echo.Context) error { return c.Redirect(http.StatusFound, lms) })
-	for _, p := range []string{"/app", "/app/*", "/desk", "/desk/*", "/me", "/update-password", "/courses", "/courses/*", "/batches", "/batches/*"} {
+	for _, p := range []string{"/app", "/app/*", "/desk", "/desk/*", "/me", "/courses", "/courses/*", "/batches", "/batches/*"} {
 		pp := p
 		e.GET(pp, func(c *echo.Context) error {
 			u := c.Request().URL.Path

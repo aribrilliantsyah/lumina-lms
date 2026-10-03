@@ -14,8 +14,9 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerBadges(p)
 	registerProfile(p)
 	registerDiscussions(p)
+	registerSignup(p)
 	return registerStatistics(p)
 }
 
 // Mount registers non-method HTTP routes for this area (none by default).
-func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {}
+func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) { mountPages(p, e) }

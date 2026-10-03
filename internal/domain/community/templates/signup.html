@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign up</title>
+<link rel="icon" href="/assets/lms/frontend/favicon.png" />
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8f8f8;color:#171717;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{width:100%;max-width:360px;background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:28px}
+h1{font-size:18px;font-weight:600;margin:0 0 20px}
+label{display:block;font-size:12px;color:#525252;margin:12px 0 4px}
+input,select{width:100%;padding:7px 10px;border:1px solid #d4d4d4;border-radius:6px;font:inherit;background:#f5f5f5}
+input:focus,select:focus{outline:none;border-color:#737373;background:#fff}
+input[type=checkbox]{width:auto;margin:3px 0 0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#404040;margin-top:14px}
+button{margin-top:18px;width:100%;padding:8px;border:0;border-radius:6px;background:#171717;color:#fff;font:inherit;font-weight:500;cursor:pointer}
+button[disabled]{opacity:.6}
+.err{color:#b91c1c;font-size:12px;margin-top:10px;min-height:16px}
+.login-error-banner,.login-success-banner{display:flex;gap:8px;align-items:flex-start;border-radius:6px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.login-error-banner{background:#fef2f2;color:#b91c1c}
+.login-success-banner{background:#f0fdf4;color:#15803d}
+.login-error-banner a{color:inherit;font-weight:600}
+.hidden{display:none!important}
+.alt{margin-top:14px;font-size:12px;text-align:center}
+.alt a{color:#525252}
+</style>
+</head>
+<body>
+<form class="card signup-form" id="f" novalidate>
+  <h1>Create an account</h1>
+  <div class="login-success-banner hidden" role="alert"><svg width="16" height="16" style="fill: none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="es-alert__title"></span></div>
+  <div class="login-error-banner hidden" role="alert"><svg width="16" height="16" style="fill: none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span class="es-alert__title"></span></div>
+  {{if .Disabled}}
+  <div class="err">Sign Up is disabled</div>
+  {{else}}
+  <label for="signup_fullname">Full Name</label>
+  <input id="signup_fullname" placeholder="Jane Doe" required autofocus autocomplete="name" />
+  <label for="signup_email">Email</label>
+  <input id="signup_email" type="email" placeholder="jane@example.com" required autocomplete="email" />
+  {{if .UserCategory}}
+  <label for="user_category">User Category</label>
+  <select id="user_category" required>
+    <option value="" disabled selected hidden>Select a category</option>
+    <option>Business Owner</option>
+    <option>Manager (Sales/Marketing/Customer)</option>
+    <option>Employee</option>
+    <option>Student</option>
+    <option>Freelancer/Just looking</option>
+    <option>Others</option>
+  </select>
+  {{end}}
+  {{if .CustomSignupContent}}
+  <label class="check"><input type="checkbox" id="signup-terms" required /><span>{{.CustomSignupContent}}</span></label>
+  {{end}}
+  <button class="es-button w-full btn-signup" id="b" type="submit" disabled>Sign up</button>
+  <div class="err" id="e"></div>
+  {{end}}
+  <div class="alt"><a href="/login">Have an account? Login</a> · <a href="{{.LMSPath}}">Continue as guest</a></div>
+</form>
+{{if not .Disabled}}
+<script>
+const $=(s)=>document.querySelector(s),f=$('#f'),b=$('#b'),e=$('#e');
+const toggle=()=>{b.disabled=!($('#signup_fullname').value.trim()&&$('#signup_email').value.trim())};
+$('#signup_fullname').addEventListener('input',toggle);$('#signup_email').addEventListener('input',toggle);
+const reveal_banner = (banner, msg, markup) => {const t=banner.querySelector('.es-alert__title');if(markup){t.innerHTML=markup}else{t.textContent=msg}banner.classList.remove('hidden')};
+const hideBanners=()=>{$('.login-error-banner').classList.add('hidden');$('.login-success-banner').classList.add('hidden')};
+f.addEventListener('submit',async(ev)=>{
+  ev.preventDefault();e.textContent='';hideBanners();
+  const email=$('#signup_email').value.trim(),full_name=$('#signup_fullname').value.trim();
+  const cat=$('#user_category'),terms=$('#signup-terms');
+  if(!full_name){e.textContent='Full name is required.';return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){e.textContent='Please enter a valid email.';return}
+  if(cat&&!cat.value){e.textContent='Please select a category.';return}
+  if(terms&&!terms.checked){e.textContent='Please accept the terms to continue.';return}
+  b.disabled=true;
+  try{
+    const r=await fetch('/api/method/lms.lms.user.sign_up',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({email,full_name,verify_terms:terms&&terms.checked?1:0,user_category:cat?cat.value:''})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){let m='Sign up failed';try{m=JSON.parse(JSON.parse(j._server_messages)[0]).message}catch(_){}reveal_banner($('.login-error-banner'),m);b.disabled=false;return}
+    const [code,message]=j.message;
+    if(Number(code)===0){
+      if(message==='Already Registered'){reveal_banner($('.login-error-banner'),'','You are already registered. <a href="/login">Login</a> instead.')}
+      else{reveal_banner($('.login-error-banner'),message)}
+      b.disabled=false;
+    }else{reveal_banner($('.login-success-banner'),message)}
+  }catch(_){e.textContent='Network error';b.disabled=false}
+});
+</script>
+{{end}}
+</body>
+</html>
