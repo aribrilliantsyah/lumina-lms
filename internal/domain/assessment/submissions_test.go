@@ -54,7 +54,7 @@ func TestAssessmentSubmissionScope(t *testing.T) {
 type quizFx struct {
 	*fx
 	instructor, enrolled, outsider string
-	course, quiz, unlinked          string
+	course, quiz, unlinked         string
 	questions                      []string
 }
 
