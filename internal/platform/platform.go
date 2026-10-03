@@ -75,10 +75,10 @@ type Platform struct {
 // NopPublisher discards events.
 type NopPublisher struct{}
 
-func (NopPublisher) PublishUser(string, string, any)            {}
-func (NopPublisher) PublishDoctype(string, string, any)         {}
-func (NopPublisher) PublishDoc(string, string, string, any)     {}
-func (NopPublisher) PublishAll(string, any)                     {}
+func (NopPublisher) PublishUser(string, string, any)        {}
+func (NopPublisher) PublishDoctype(string, string, any)     {}
+func (NopPublisher) PublishDoc(string, string, string, any) {}
+func (NopPublisher) PublishAll(string, any)                 {}
 
 // SyncEnqueuer runs jobs inline (tests).
 type SyncEnqueuer struct{}

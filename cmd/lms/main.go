@@ -23,6 +23,7 @@ import (
 	"lms/internal/config"
 	"lms/internal/db"
 	"lms/internal/document"
+	"lms/internal/domain/all"
 	"lms/internal/install"
 	"lms/internal/mail"
 	"lms/internal/model"
@@ -74,7 +75,7 @@ func run() error {
 		return err
 	}
 	defer pool.Close()
-	a, err := app.New(cfg, pool, reg, app.Options{})
+	a, err := app.New(cfg, pool, reg, app.Options{Areas: all.Areas()})
 	if err != nil {
 		return err
 	}

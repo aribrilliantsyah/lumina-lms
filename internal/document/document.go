@@ -34,7 +34,9 @@ func (d Doc) Int(k string) int64 { return ToInt(d[k]) }
 func (d Doc) Float(k string) float64 { return ToFloat(d[k]) }
 
 // Bool is true for 1/"1"/true.
-func (d Doc) Bool(k string) bool { return ToInt(d[k]) != 0 || d[k] == true || strings.EqualFold(d.Str(k), "true") }
+func (d Doc) Bool(k string) bool {
+	return ToInt(d[k]) != 0 || d[k] == true || strings.EqualFold(d.Str(k), "true")
+}
 
 // Has reports whether k is present.
 func (d Doc) Has(k string) bool { _, ok := d[k]; return ok }

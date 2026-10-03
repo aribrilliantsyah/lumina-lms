@@ -38,7 +38,9 @@ type afterKey struct{}
 type afterList struct{ fns []func() }
 
 // WithTx attaches an open transaction to ctx.
-func WithTx(ctx context.Context, tx pgx.Tx) context.Context { return context.WithValue(ctx, txKey{}, tx) }
+func WithTx(ctx context.Context, tx pgx.Tx) context.Context {
+	return context.WithValue(ctx, txKey{}, tx)
+}
 
 // TxFrom returns the tx in ctx, if any.
 func TxFrom(ctx context.Context) (pgx.Tx, bool) {
@@ -229,6 +231,10 @@ func (m *Model) Insert(ctx context.Context, d document.Doc) (document.Doc, error
 				return err
 			}
 		}
+		m.applyFetchFrom(ctx, tx, dt, hc.Doc, nil)
+		if err := validateFields(dt, hc.Doc); err != nil {
+			return err
+		}
 		saved, err := m.Store.Insert(ctx, tx, a, hc.Doc)
 		if err != nil {
 			return err
@@ -349,6 +355,10 @@ func (m *Model) Update(ctx context.Context, doctype, name string, values documen
 			if err := m.Hooks.Fire(ev, doctype, hc); err != nil {
 				return err
 			}
+		}
+		m.applyFetchFrom(ctx, tx, dt, hc.Doc, old)
+		if err := validateFields(dt, hc.Doc); err != nil {
+			return err
 		}
 		// persist every key that changed in hc.Doc vs old, plus requested keys
 		changes := document.Doc{}

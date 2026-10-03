@@ -338,7 +338,7 @@ func SidebarRows(s document.Doc) []map[string]any {
 			"name": r.Name(), "name1": nilStr(r.Str("name1")), "item_type": nilStr(r.Str("item_type")),
 			"hidden": hidden, "is_standard": r.Int("is_standard"),
 			"open_in_new_window": r.Int("open_in_new_window"),
-			"web_page": nil, "icon": nil, "label": nil, "to": nil,
+			"web_page":           nil, "icon": nil, "label": nil, "to": nil,
 		}
 		if hidden == 0 {
 			row["web_page"] = nilStr(r.Str("web_page"))

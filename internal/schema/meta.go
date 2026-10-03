@@ -23,17 +23,17 @@ func (b *IntBool) UnmarshalJSON(data []byte) error {
 
 // Field is one DocField.
 type Field struct {
-	Fieldname string  `json:"fieldname"`
-	Fieldtype string  `json:"fieldtype"`
-	Label     string  `json:"label"`
-	Options   string  `json:"options"`
-	Default   any     `json:"default"`
-	Reqd      IntBool `json:"reqd"`
-	Unique    IntBool `json:"unique"`
-	Hidden    IntBool `json:"hidden"`
-	ReadOnly  IntBool `json:"read_only"`
-	Permlevel int     `json:"permlevel"`
-	FetchFrom string  `json:"fetch_from"`
+	Fieldname   string  `json:"fieldname"`
+	Fieldtype   string  `json:"fieldtype"`
+	Label       string  `json:"label"`
+	Options     string  `json:"options"`
+	Default     any     `json:"default"`
+	Reqd        IntBool `json:"reqd"`
+	Unique      IntBool `json:"unique"`
+	Hidden      IntBool `json:"hidden"`
+	ReadOnly    IntBool `json:"read_only"`
+	Permlevel   int     `json:"permlevel"`
+	FetchFrom   string  `json:"fetch_from"`
 	SetOnlyOnce IntBool `json:"set_only_once"`
 	SearchIndex IntBool `json:"search_index"`
 }

@@ -2,7 +2,7 @@
 //
 // Usage in any domain test:
 //
-//	env := apptest.New(t)
+//	env := apptest.New(t, domain.Area{Name: "course", Register: course.Register, Mount: course.Mount})
 //	env.User(t, "s@x.com", "LMS Student")          // create user with roles
 //	cl := env.Login(t, "s@x.com")                   // client with session + CSRF
 //	var out map[string]any
@@ -33,6 +33,7 @@ import (
 	"lms/internal/auth"
 	"lms/internal/config"
 	"lms/internal/document"
+	"lms/internal/domain"
 	"lms/internal/install"
 	"lms/internal/mail"
 	"lms/internal/model"
@@ -54,14 +55,14 @@ type Env struct {
 
 const shell = `<!doctype html><html lang="{{ boot.lang }}"><head><title>{{ title | e }}</title></head><body><div id="app"></div><script>{% for key in boot %}window["{{ key }}"] = {{ boot[key] | tojson }};{% endfor %}</script></body></html>`
 
-// New boots the app.
-func New(t *testing.T) *Env {
+// New boots the app with the shell area plus the given areas.
+func New(t *testing.T, areas ...domain.Area) *Env {
 	t.Helper()
 	pool, reg := testutil.NewSyncedDB(t)
 	cfg := config.Config{Addr: ":0", SiteName: "lms.test", LMSPath: "lms", FilesDir: t.TempDir(), Dev: true,
 		DistFS: fstest.MapFS{"lms.html": {Data: []byte(shell)}}}
 	capture := &mail.Capture{}
-	a, err := app.New(cfg, pool, reg, app.Options{SyncJobs: true, Mailer: capture})
+	a, err := app.New(cfg, pool, reg, app.Options{SyncJobs: true, Mailer: capture, Areas: areas})
 	require.NoError(t, err)
 	ctx := model.Sudo(actor.With(context.Background(), actor.System))
 	require.NoError(t, install.Run(ctx, a.Platform.Model, "admin"))
@@ -170,9 +171,9 @@ func parse(resp *http.Response) *Response {
 	resp.Body.Close()
 	r := &Response{Status: resp.StatusCode, Body: b}
 	var env struct {
-		Message  json.RawMessage `json:"message"`
-		ExcType  string          `json:"exc_type"`
-		Server   string          `json:"_server_messages"`
+		Message json.RawMessage `json:"message"`
+		ExcType string          `json:"exc_type"`
+		Server  string          `json:"_server_messages"`
 	}
 	if json.Unmarshal(b, &env) == nil {
 		r.Message, r.ExcType = env.Message, env.ExcType

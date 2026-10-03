@@ -1,12 +1,14 @@
-// Package domain registers every LMS area with the platform.
+// Package domain defines how LMS areas plug into the platform.
 //
-// Each area lives in its own package under internal/domain/<area> and exposes
+// Each area lives in internal/domain/<area> and exposes
 //
 //	func Register(p *platform.Platform, f *files.Files) error
+//	func Mount(p *platform.Platform, e *echo.Echo, f *files.Files)
 //
-// which registers whitelisted methods (p.Methods), lifecycle hooks (p.Hooks),
-// permission hooks (p.Perm) and periodic jobs (p.Periodic). Areas that serve
-// non-method HTTP routes also expose Mount(p, e, f).
+// Register adds whitelisted methods (p.Methods), lifecycle hooks (p.Hooks),
+// permission hooks (p.Perm), file access rules (f.RegisterAccess) and periodic
+// jobs (p.Periodic). Mount adds non-method HTTP routes. The full list lives in
+// internal/domain/all.
 package domain
 
 import (
@@ -16,36 +18,30 @@ import (
 	"lms/internal/platform"
 )
 
-// Registrar is an area's Register function.
-type Registrar func(p *platform.Platform, f *files.Files) error
+// Area is one pluggable LMS area.
+type Area struct {
+	Name     string
+	Register func(p *platform.Platform, f *files.Files) error
+	Mount    func(p *platform.Platform, e *echo.Echo, f *files.Files)
+}
 
-// Mounter is an area's Mount function.
-type Mounter func(p *platform.Platform, e *echo.Echo, f *files.Files)
-
-var (
-	registrars []Registrar
-	mounters   []Mounter
-)
-
-// Add records an area's Register (called from areas.go).
-func add(r Registrar) { registrars = append(registrars, r) }
-
-// addMount records an area's Mount.
-func addMount(m Mounter) { mounters = append(mounters, m) }
-
-// RegisterAll runs every area's Register.
-func RegisterAll(p *platform.Platform, f *files.Files) error {
-	for _, r := range registrars {
-		if err := r(p, f); err != nil {
-			return err
+// RegisterAll runs Register of every area.
+func RegisterAll(p *platform.Platform, f *files.Files, areas []Area) error {
+	for _, a := range areas {
+		if a.Register != nil {
+			if err := a.Register(p, f); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-// Mount runs every area's Mount.
-func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {
-	for _, m := range mounters {
-		m(p, e, f)
+// MountAll runs Mount of every area.
+func MountAll(p *platform.Platform, e *echo.Echo, f *files.Files, areas []Area) {
+	for _, a := range areas {
+		if a.Mount != nil {
+			a.Mount(p, e, f)
+		}
 	}
 }

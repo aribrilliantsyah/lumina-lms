@@ -19,6 +19,7 @@ import (
 	"lms/internal/config"
 	"lms/internal/desk"
 	"lms/internal/domain"
+	"lms/internal/domain/shell"
 	"lms/internal/files"
 	"lms/internal/hooks"
 	"lms/internal/jobs"
@@ -49,6 +50,8 @@ type Options struct {
 	SyncJobs bool
 	// Mailer overrides the mailer (tests capture mail).
 	Mailer platform.Mailer
+	// Areas to register in addition to the shell area.
+	Areas []domain.Area
 }
 
 // New builds the app on an already migrated and synced pool.
@@ -82,7 +85,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 	cl.Register(methods)
 	fsvc.Register(methods)
 	desk.Register(p)
-	if err := domain.RegisterAll(p, fsvc); err != nil {
+	areas := append([]domain.Area{{Name: "shell", Register: shell.Register}}, opt.Areas...)
+	if err := domain.RegisterAll(p, fsvc, areas); err != nil {
 		return nil, err
 	}
 
@@ -124,7 +128,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 		return nil
 	})
 	fsvc.Mount(e)
-	domain.Mount(p, e, fsvc)
+	domain.MountAll(p, e, fsvc, areas)
 	w.Mount(e)
 
 	return &App{Echo: e, Platform: p, Files: fsvc, RT: rt, Web: w, Sched: sched}, nil
