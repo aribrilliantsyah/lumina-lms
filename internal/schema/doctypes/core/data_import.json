@@ -1,0 +1,24 @@
+{
+ "doctype": "DocType",
+ "name": "Data Import",
+ "module": "Core",
+ "autoname": "format:{reference_doctype} Import on {YYYY}-{MM}-{DD} {#####}",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "fields": [
+  {"fieldname": "reference_doctype", "fieldtype": "Link", "label": "Document Type", "options": "DocType", "reqd": 1, "in_list_view": 1, "set_only_once": 1},
+  {"fieldname": "import_type", "fieldtype": "Select", "label": "Import Type", "options": "\nInsert New Records\nUpdate Existing Records", "reqd": 1, "in_list_view": 1, "set_only_once": 1},
+  {"fieldname": "download_template", "fieldtype": "Button", "label": "Download Template"},
+  {"fieldname": "import_file", "fieldtype": "Attach", "label": "Import File"},
+  {"fieldname": "google_sheets_url", "fieldtype": "Data", "label": "Import from Google Sheets", "description": "Must be a publicly accessible Google Sheets URL"},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Pending\nSuccess\nPartial Success\nError\nTimed Out", "default": "Pending", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "submit_after_import", "fieldtype": "Check", "label": "Submit After Import", "default": "0", "set_only_once": 1},
+  {"fieldname": "mute_emails", "fieldtype": "Check", "label": "Don't Send Emails", "default": "1", "set_only_once": 1},
+  {"fieldname": "template_options", "fieldtype": "Code", "label": "Template Options", "options": "JSON", "hidden": 1},
+  {"fieldname": "template_warnings", "fieldtype": "Code", "label": "Template Warnings", "options": "JSON", "hidden": 1},
+  {"fieldname": "payload_count", "fieldtype": "Int", "label": "Payload Count", "hidden": 1, "read_only": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1, "delete": 1, "share": 1, "report": 1, "export": 1, "print": 1, "email": 1}
+ ]
+}

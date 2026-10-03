@@ -1,0 +1,18 @@
+{
+ "doctype": "DocType",
+ "name": "Data Import Log",
+ "module": "Core",
+ "autoname": "hash",
+ "fields": [
+  {"fieldname": "data_import", "fieldtype": "Link", "label": "Data Import", "options": "Data Import"},
+  {"fieldname": "row_indexes", "fieldtype": "Code", "label": "Row Indexes", "options": "JSON"},
+  {"fieldname": "success", "fieldtype": "Check", "label": "Success"},
+  {"fieldname": "docname", "fieldtype": "Data", "label": "Reference Name"},
+  {"fieldname": "messages", "fieldtype": "Code", "label": "Messages", "options": "JSON"},
+  {"fieldname": "exception", "fieldtype": "Text", "label": "Exception"},
+  {"fieldname": "log_index", "fieldtype": "Int", "label": "Log Index"}
+ ],
+ "permissions": [
+  {"role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1, "delete": 1, "share": 1, "report": 1, "export": 1, "print": 1, "email": 1}
+ ]
+}

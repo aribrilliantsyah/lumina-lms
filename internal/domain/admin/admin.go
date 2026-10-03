@@ -21,6 +21,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerSystem(p)
 	registerCommandPalette(p)
 	registerMetaMethods(p)
+	registerDataImport(p, f)
 	return nil
 }
 
