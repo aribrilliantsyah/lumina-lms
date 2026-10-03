@@ -2,6 +2,7 @@ package course
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"lms/internal/actor"
 	"lms/internal/compat"
@@ -62,6 +65,10 @@ func registerControllers(p *platform.Platform, f *files.Files) {
 		if m := hc.Doc.Str("member"); m != "" {
 			hc.Doc["owner"] = m
 		}
+		// Frappe Float columns are NOT NULL DEFAULT 0.
+		if hc.Doc["progress"] == nil {
+			hc.Doc["progress"] = 0
+		}
 		return nil
 	})
 	p.Hooks.On("LMS Enrollment", hooks.Validate, func(hc *hooks.Ctx) error {
@@ -105,6 +112,42 @@ func registerControllers(p *platform.Platform, f *files.Files) {
 		}
 		return nil
 	})
+}
+
+// ensureEnrollmentUniqueConstraint ports enrollment_constraints._constrain for
+// LMS Enrollment: (course, member) unique at the database, the backstop for any
+// writer that bypasses the controller's locked duplicate check. On dirty data
+// it reports the failure instead of pretending.
+func ensureEnrollmentUniqueConstraint(p *platform.Platform) {
+	if p.Pool == nil {
+		return
+	}
+	ctx := context.Background()
+	if !tableExists(ctx, p.Pool, "lms_enrollment") {
+		return
+	}
+	if _, err := p.Pool.Exec(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS unique_course_member ON lms_enrollment (course, member)`); err != nil {
+		slog.Error("could not add unique (course, member) index on LMS Enrollment", "err", err)
+	}
+}
+
+// shareMissingEnrollments ports patches/v2_0/share_enrollment.py. Frappe gave the
+// member of a legacy enrollment (one created by someone else) a DocShare so their
+// if_owner grant reached it; this port has no DocShare, so the member becomes the
+// owner, which is what before_insert does for every new row. Members without a
+// User row are skipped. Runs under a table lock so overlapping runs serialise.
+func shareMissingEnrollments(ctx context.Context, p *platform.Platform) (int64, error) {
+	var n int64
+	err := p.Model.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `LOCK TABLE lms_enrollment IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE lms_enrollment e SET owner = e.member
+			FROM "user" u WHERE u.name = e.member AND coalesce(e.owner, '') <> e.member`)
+		n = tag.RowsAffected()
+		return err
+	})
+	return n, err
 }
 
 func nilIfEmpty(s string) any {
