@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/flosch/pongo2/v6"
+	"github.com/jackc/pgx/v5"
 	"github.com/labstack/echo/v5"
 
 	"lms/internal/actor"
@@ -336,7 +337,7 @@ func cancelEvaluation(ctx context.Context, p *platform.Platform, a compat.Args) 
 	if n == 0 {
 		return denied
 	}
-	return p.Model.Tx(ctx, func(ctx context.Context, _ pgxTx) error {
+	return p.Model.Tx(ctx, func(ctx context.Context, _ pgx.Tx) error {
 		q := p.Model.DB(ctx)
 		if err := p.Store.SetValue(ctx, q, requestDT, ev.Name(), document.Doc{"status": "Cancelled"}); err != nil {
 			return err

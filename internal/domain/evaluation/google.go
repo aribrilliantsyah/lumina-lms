@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/labstack/echo/v5"
 
 	"lms/internal/actor"
@@ -19,8 +18,6 @@ import (
 	"lms/internal/domain/common"
 	"lms/internal/platform"
 )
-
-type pgxTx = pgx.Tx
 
 // Google endpoints; variables so tests can point them at a fake server.
 var (
