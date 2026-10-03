@@ -8,8 +8,19 @@ import (
 	"lms/internal/platform"
 )
 
+type module struct {
+	p *platform.Platform
+	f *files.Files
+	r rules
+}
+
 // Register registers methods, hooks, permission rules and jobs for this area.
 func Register(p *platform.Platform, f *files.Files) error {
+	m := &module{p: p, f: f, r: rules{p: p}}
+	m.r.register()
+	m.registerHooks()
+	m.registerFileAccess()
+	m.registerMethods()
 	return nil
 }
 
