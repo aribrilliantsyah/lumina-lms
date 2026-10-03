@@ -44,6 +44,50 @@ func registerSignup(p *platform.Platform) {
 	p.Methods.Register(compat.Method{Name: "lms.lms.user.sign_up", AllowGuest: true, Handler: func(c *echo.Context, a compat.Args) (any, error) {
 		return signUp(c, p, a)
 	}})
+	p.Methods.Register(compat.Method{Name: "frappe.core.doctype.user.user.reset_password", AllowGuest: true, Handler: func(c *echo.Context, a compat.Args) (any, error) {
+		return resetPassword(c, p, a.String("user"))
+	}})
+}
+
+// resetPassword ports frappe.core.doctype.user.user.reset_password: mail a
+// reset link to an enabled user. The reply is the same whether or not the
+// account exists, so the form cannot be used to probe for emails.
+func resetPassword(c *echo.Context, p *platform.Platform, who string) (any, error) {
+	ctx := model.Sudo(actor.With(common.Ctx(c), actor.System))
+	who = strings.ToLower(strings.TrimSpace(who))
+	const done = "Password reset instructions have been sent to your email"
+	if who == "" || who == "administrator" || who == "guest" {
+		return done, nil
+	}
+	if !common.OutgoingMailConfigured(ctx, p, nil) {
+		return nil, compat.Validation("Outgoing email is not set up. Please ask your administrator to reset your password.")
+	}
+	users, err := p.Store.List(ctx, p.Model.DB(ctx), store.ListQuery{Doctype: "User", Fields: []string{"name", "email", "full_name", "enabled"},
+		Filters: []store.Filter{{Field: "name", Op: "=", Value: who}}, Limit: 1})
+	if err == nil && len(users) == 0 {
+		users, err = p.Store.List(ctx, p.Model.DB(ctx), store.ListQuery{Doctype: "User", Fields: []string{"name", "email", "full_name", "enabled"},
+			Filters: []store.Filter{{Field: "email", Op: "=", Value: who}}, Limit: 1})
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(users) == 0 || !users[0].Bool("enabled") || users[0].Str("email") == "" {
+		return done, nil
+	}
+	u := users[0]
+	key, err := newResetKey(ctx, p, u.Name())
+	if err != nil {
+		return nil, err
+	}
+	var b strings.Builder
+	if err := pages.ExecuteTemplate(&b, "reset_email.html", map[string]any{"FullName": u.Str("full_name"),
+		"Link": siteURL(c) + "/update-password?key=" + url.QueryEscape(key)}); err != nil {
+		return nil, err
+	}
+	if err := p.Mail.Send(ctx, platform.Mail{To: []string{u.Str("email")}, Subject: "Password Reset", HTML: b.String()}); err != nil {
+		return nil, err
+	}
+	return done, nil
 }
 
 // signUp ports lms/lms/user.py sign_up; returns the same [code, message] tuple.
@@ -195,6 +239,9 @@ func mountPages(p *platform.Platform, e *echo.Echo) {
 	e.GET("/update-password", func(c *echo.Context) error { return updatePasswordPage(c, p, "") })
 	e.POST("/update-password", func(c *echo.Context) error { return updatePassword(c, p) })
 	e.GET("/signup", func(c *echo.Context) error { return signupPage(c, p) })
+	e.GET("/forgot-password", func(c *echo.Context) error {
+		return render(c, http.StatusOK, "forgot_password.html", map[string]any{"LMSPath": common.LMSRoute(p, "")})
+	})
 }
 
 func render(c *echo.Context, status int, name string, data map[string]any) error {

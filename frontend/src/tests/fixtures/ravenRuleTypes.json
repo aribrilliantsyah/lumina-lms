@@ -1,0 +1,179 @@
+[
+ {
+  "type": "Student",
+  "label": "Student",
+  "fields": [
+   {
+    "fieldname": "student_scope",
+    "fieldtype": "Select",
+    "label": "Students",
+    "options": [
+     "All",
+     "Enrolled"
+    ],
+    "reqd": 1,
+    "default": "Enrolled"
+   },
+   {
+    "fieldname": "payment_filter",
+    "fieldtype": "Select",
+    "label": "Payment",
+    "options": [
+     "Any",
+     "Paid",
+     "Free"
+    ],
+    "default": "Any",
+    "depends_on": {
+     "field": "student_scope",
+     "value_in": [
+      "Enrolled"
+     ]
+    }
+   },
+   {
+    "fieldname": "enrolled_in",
+    "fieldtype": "Select",
+    "label": "Enrolled in",
+    "options": [
+     "Any",
+     "Batches",
+     "Courses",
+     "Both"
+    ],
+    "default": "Any",
+    "depends_on": {
+     "field": "student_scope",
+     "value_in": [
+      "Enrolled"
+     ]
+    }
+   },
+   {
+    "fieldname": "batches",
+    "fieldtype": "MultiSelect",
+    "label": "Batches",
+    "options": "LMS Batch",
+    "reqd": 1,
+    "depends_on": {
+     "field": "enrolled_in",
+     "value_in": [
+      "Batches",
+      "Both"
+     ]
+    }
+   },
+   {
+    "fieldname": "courses",
+    "fieldtype": "MultiSelect",
+    "label": "Courses",
+    "options": "LMS Course",
+    "reqd": 1,
+    "depends_on": {
+     "field": "enrolled_in",
+     "value_in": [
+      "Courses",
+      "Both"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "type": "Staff",
+  "label": "Staff",
+  "fields": [
+   {
+    "fieldname": "staff_kind",
+    "fieldtype": "Select",
+    "label": "Staff",
+    "options": [
+     "All",
+     "Platform role",
+     "Assigned on"
+    ],
+    "reqd": 1,
+    "default": "All"
+   },
+   {
+    "fieldname": "platform_roles",
+    "fieldtype": "MultiSelectStatic",
+    "label": "Roles",
+    "options": [
+     "Course Creator",
+     "Evaluator",
+     "Moderator"
+    ],
+    "reqd": 1,
+    "depends_on": {
+     "field": "staff_kind",
+     "value_in": [
+      "Platform role"
+     ]
+    }
+   },
+   {
+    "fieldname": "assigned_as",
+    "fieldtype": "Select",
+    "label": "Assigned as",
+    "options": [
+     "Instructor",
+     "Evaluator"
+    ],
+    "reqd": 1,
+    "depends_on": {
+     "field": "staff_kind",
+     "value_in": [
+      "Assigned on"
+     ]
+    }
+   },
+   {
+    "fieldname": "assigned_scope",
+    "fieldtype": "Select",
+    "label": "On",
+    "options": [
+     "Any",
+     "Batches",
+     "Courses",
+     "Both"
+    ],
+    "default": "Any",
+    "depends_on": {
+     "field": "staff_kind",
+     "value_in": [
+      "Assigned on"
+     ]
+    }
+   },
+   {
+    "fieldname": "staff_scope_batches",
+    "fieldtype": "MultiSelect",
+    "label": "Batches",
+    "options": "LMS Batch",
+    "reqd": 1,
+    "depends_on": {
+     "field": "assigned_scope",
+     "value_in": [
+      "Batches",
+      "Both"
+     ]
+    }
+   },
+   {
+    "fieldname": "staff_scope_courses",
+    "fieldtype": "MultiSelect",
+    "label": "Courses",
+    "options": "LMS Course",
+    "reqd": 1,
+    "depends_on": {
+     "field": "assigned_scope",
+     "value_in": [
+      "Courses",
+      "Both"
+     ]
+    }
+   }
+  ]
+ }
+]

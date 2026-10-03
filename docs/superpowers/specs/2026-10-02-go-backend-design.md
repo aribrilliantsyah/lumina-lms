@@ -43,7 +43,7 @@ lms (single Go binary)
   ├─ hooks       Doc lifecycle events (validate, before_insert, on_update, on_trash…) per doctype
   ├─ auth        Users, argon2id passwords, sessions (Postgres), login/logout, cookies
   ├─ realtime    Socket.IO server (in-process), publish to user / room / all
-  ├─ jobs        River (Postgres-backed) queue + periodic scheduler
+  ├─ jobs        in-process periodic scheduler + goroutine enqueuer (mail durable in mail_outbox)
   ├─ web         SPA host (pongo2-rendered index.html with boot data), login page, static assets
   ├─ i18n        .po translations
   └─ domain/*    Hand-written LMS logic, one package per area (course, quiz, batch, …)
@@ -110,7 +110,7 @@ The frontend calls generic Frappe CRUD methods about 115 times (`frappe.client.i
 | Postgres driver | pgx | v5.11.0 | native, fast, pool |
 | Dynamic SQL | squirrel | v1.5.4 | safe builder for metadata-driven queries (`$n` placeholders) |
 | System migrations | goose | v3.28.0 | embedded SQL for non-doctype tables (sessions, jobs) |
-| Jobs + scheduler | River | v0.48.0 | Postgres-backed, so no Redis; periodic jobs replace Frappe scheduler |
+| Jobs + scheduler | in-process (`internal/jobs`) | — | periodic jobs replace the Frappe scheduler; outgoing mail is a Postgres outbox, so no Redis and no queue service (River was dropped: never needed) |
 | Realtime | zishang520/socket.io servers/socket | v3.0.6 | Socket.IO v4 server in Go, compatible with `socket.io-client` 4.7 in the SPA |
 | Templates | pongo2 | v6.1.0 | Jinja-like; renders frappe-ui boot block and email templates |
 | Passwords | alexedwards/argon2id | v1.0.0 | greenfield, so no Frappe pbkdf2 compatibility needed |
@@ -138,7 +138,6 @@ The frontend calls generic Frappe CRUD methods about 115 times (`frappe.client.i
   migrations/                 goose SQL (system tables)
 frontend/                     unchanged except §6
 lms/                          Python reference implementation; read-only, deleted in P9
-deploy/redis/compose.yaml     optional Redis (Postgres runs on the host: db_lumina_go)
 Makefile
 ```
 

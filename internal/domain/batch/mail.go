@@ -4,7 +4,6 @@ import (
 	"context"
 	"embed"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -130,17 +129,8 @@ func siteURL(p *platform.Platform, path string) string {
 	return "https://" + host + path
 }
 
-// outgoingMailConfigured mirrors the Email Account / mail_login check of send_confirmation_email.
 func outgoingMailConfigured(ctx context.Context, p *platform.Platform) bool {
-	if os.Getenv("LMS_SMTP_HOST") != "" {
-		return true
-	}
-	if _, err := p.Store.Meta("Email Account"); err != nil {
-		return false
-	}
-	n, _ := p.Store.Count(ctx, p.Model.DB(ctx), store.ListQuery{Doctype: "Email Account",
-		Filters: store.Eq(map[string]any{"default_outgoing": 1, "enable_outgoing": 1})})
-	return n > 0
+	return common.OutgoingMailConfigured(ctx, p, nil)
 }
 
 // sendNotificationForPublishedBatch ports lms_batch.send_notification_for_published_batch.

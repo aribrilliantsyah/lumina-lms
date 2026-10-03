@@ -40,7 +40,7 @@ func schemaHash() string {
 }
 
 // bump when system migrations change
-const migrationsSalt = "m2"
+const migrationsSalt = "m3"
 
 // NewSyncedDB returns a fresh database with migrations applied and every
 // doctype table synced. It clones a cached template database, so it is fast.

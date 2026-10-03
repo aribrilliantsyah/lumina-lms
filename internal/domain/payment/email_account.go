@@ -2,6 +2,7 @@ package payment
 
 import (
 	"context"
+	"encoding/json"
 	"sort"
 	"strconv"
 	"strings"
@@ -123,7 +124,22 @@ func asObject(v any) (map[string]any, error) {
 	if !ok {
 		return nil, compat.Validation("data must be an object")
 	}
-	return m, nil
+	// A JSON request body decodes numbers as json.Number; the validators
+	// below speak float64 (what a JSON-string argument decodes to).
+	out := make(map[string]any, len(m))
+	for k, x := range m {
+		out[k] = plainNumber(x)
+	}
+	return out, nil
+}
+
+func plainNumber(v any) any {
+	if n, ok := v.(json.Number); ok {
+		if f, err := n.Float64(); err == nil {
+			return f
+		}
+	}
+	return v
 }
 
 func validateInput(data map[string]any) (string, error) {
@@ -329,7 +345,7 @@ func getEmailAccounts(ctx context.Context, p *platform.Platform, searchV, startV
 		return nil, compat.Validation("search must be a string")
 	}
 	start := 0
-	switch s := startV.(type) {
+	switch s := plainNumber(startV).(type) {
 	case nil:
 	case float64:
 		if s < 0 || s != float64(int64(s)) {

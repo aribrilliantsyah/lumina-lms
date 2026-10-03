@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "serve": "vite preview",
-    "build": "vite build --base=/assets/lms/frontend/",
+    "build": "vite build --base=/assets/lms/frontend/ && node -e \"require('fs').writeFileSync('../web/dist/.gitkeep', '')\"",
     "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run",
     "test:watch": "NODE_OPTIONS=--no-experimental-webstorage vitest"
   },

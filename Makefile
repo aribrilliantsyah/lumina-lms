@@ -1,5 +1,5 @@
 # Settings come from .env (copy .env.example). The binary reads .env itself;
-# make only needs it for psql (db target) and the Redis port.
+# make only needs it for psql (db target).
 -include .env
 export
 
@@ -9,7 +9,7 @@ LMS_TEST_DATABASE_URL ?= postgres://postgres:postgres@localhost:5432/postgres?ss
 PGDB := $(lastword $(subst /, ,$(firstword $(subst ?, ,$(LMS_DATABASE_URL)))))
 ADMIN_URL := $(subst /$(PGDB)?,/postgres?,$(LMS_DATABASE_URL))
 
-.PHONY: env db redis test test-frontend lint frontend build run migrate
+.PHONY: env db test test-frontend lint frontend build run migrate
 
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
@@ -17,9 +17,6 @@ env:
 db: env
 	@psql "$(ADMIN_URL)" -tAc "SELECT 1 FROM pg_database WHERE datname='$(PGDB)'" | grep -q 1 \
 	  || psql "$(ADMIN_URL)" -c "CREATE DATABASE $(PGDB)"
-
-redis: env
-	cd deploy/redis && docker compose --env-file ../../.env up -d
 
 test:
 	go test ./...

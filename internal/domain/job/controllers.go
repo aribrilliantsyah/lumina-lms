@@ -14,6 +14,7 @@ import (
 
 	"lms/internal/compat"
 	"lms/internal/document"
+	"lms/internal/domain/common"
 	"lms/internal/files"
 	"lms/internal/hooks"
 	"lms/internal/model"
@@ -182,17 +183,8 @@ func readFile(f *files.Files, fileURL string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// outgoingMailConfigured mirrors the default outgoing Email Account / mail_login check.
 func outgoingMailConfigured(ctx context.Context, p *platform.Platform, q store.DB) bool {
-	if os.Getenv("LMS_SMTP_HOST") != "" {
-		return true
-	}
-	if _, err := p.Store.Meta("Email Account"); err != nil {
-		return false
-	}
-	n, _ := p.Store.Count(ctx, q, store.ListQuery{Doctype: "Email Account",
-		Filters: store.Eq(map[string]any{"default_outgoing": 1, "enable_outgoing": 1})})
-	return n > 0
+	return common.OutgoingMailConfigured(ctx, p, q)
 }
 
 // attachableFile ports utils.get_attachable_file: the File row at exactly

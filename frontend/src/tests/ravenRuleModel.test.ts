@@ -2,12 +2,11 @@
  * The Raven rule model with nothing mounted: the wire adapter, the URLs out to
  * Raven, and the provider declaration read as the condition row reads it.
  *
- * The declaration fixture is extracted from lms/raven_provider.py rather than
- * retyped, because every cascade rule here is a claim about what that file
- * declares. A retyped copy stops being one the day the provider changes.
+ * The declaration fixture is the provider's RULE_TYPES exported verbatim to
+ * JSON (src/tests/fixtures), not retyped, because every cascade rule here is a
+ * claim about what the provider declares.
  */
 import { describe, expect, it, test, vi } from 'vitest'
-import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import {
@@ -31,6 +30,7 @@ import {
 	withoutHiddenFields,
 } from '@/composables/raven/providerSchema'
 import { openInRavenOptions, ravenHref } from '@/utils/raven/openInRaven'
+import ruleTypesFixture from './fixtures/ravenRuleTypes.json'
 import type {
 	ApiRule,
 	ApiRuleGroup,
@@ -48,40 +48,10 @@ const open = vi.fn()
 vi.stubGlobal('open', open)
 
 const SRC = resolve(process.cwd(), 'src')
-const PROVIDER = resolve(process.cwd(), '..', 'lms', 'raven_provider.py')
-
-// Only the two assignments are executed, so `import frappe` and the rest of the
-// module never run: this needs a python that can parse the file, not a bench.
-const EXTRACT_RULE_TYPES = `
-import ast, json, sys
-tree = ast.parse(open(sys.argv[1]).read())
-wanted = ('PLATFORM_ROLES', 'RULE_TYPES')
-body = [n for n in tree.body
-        if isinstance(n, ast.Assign)
-        and any(getattr(t, 'id', '') in wanted for t in n.targets)]
-ns = {}
-exec(compile(ast.Module(body=body, type_ignores=[]), '<provider>', 'exec'), ns)
-print(json.dumps(ns['RULE_TYPES']))
-`
-
-// Named, so a missing interpreter says so instead of failing as an ENOENT at import.
-const readRuleTypes = (): ProviderRuleType[] => {
-	try {
-		return JSON.parse(
-			execFileSync('python3', ['-c', EXTRACT_RULE_TYPES, PROVIDER], {
-				encoding: 'utf8',
-			})
-		)
-	} catch (error) {
-		throw new Error(
-			`Could not read RULE_TYPES from ${PROVIDER} with python3, which this ` +
-				`suite needs on PATH because it parses the provider rather than ` +
-				`retyping it.\n${(error as Error).message}`
-		)
-	}
-}
-
-const ruleTypes: ProviderRuleType[] = readRuleTypes()
+// The provider declaration (RULE_TYPES of the Raven provider in the original
+// Frappe app), frozen as JSON when the backend moved to Go: there is no Python
+// file left to parse. Re-export it if the provider's vocabulary changes.
+const ruleTypes = ruleTypesFixture as ProviderRuleType[]
 
 const names = (fields: { fieldname: string }[]) =>
 	fields.map((f) => f.fieldname).join(' ')

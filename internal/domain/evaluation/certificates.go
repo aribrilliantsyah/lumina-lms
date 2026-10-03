@@ -151,14 +151,8 @@ func validateDuplicateCertificate(ctx context.Context, p *platform.Platform, d d
 	return nil
 }
 
-// outgoingMailConfigured mirrors the Email Account / mail_login check.
 func outgoingMailConfigured(ctx context.Context, p *platform.Platform) bool {
-	if _, err := p.Store.Meta("Email Account"); err != nil {
-		return false
-	}
-	n, _ := p.Store.Count(ctx, p.Model.DB(ctx), store.ListQuery{Doctype: "Email Account",
-		Filters: store.Eq(map[string]any{"default_outgoing": 1, "enable_outgoing": 1})})
-	return n > 0
+	return common.OutgoingMailConfigured(ctx, p, nil)
 }
 
 func sendCertificationMail(ctx context.Context, p *platform.Platform, d document.Doc) error {

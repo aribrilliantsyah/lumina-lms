@@ -436,13 +436,8 @@ func handleNotifications(p *platform.Platform, hc *hooks.Ctx) error {
 
 // mailMentions ports notify_mentions_via_email (only with a default outgoing Email Account).
 func mailMentions(ctx context.Context, p *platform.Platform, mentions []string, sender, content, link string) error {
-	if _, ok := p.Reg.Get("Email Account"); !ok {
+	if !common.OutgoingMailConfigured(ctx, p, nil) {
 		return nil
-	}
-	n, err := p.Store.Count(ctx, p.Model.DB(ctx), store.ListQuery{Doctype: "Email Account",
-		Filters: store.Eq(map[string]any{"default_outgoing": 1, "enable_outgoing": 1})})
-	if err != nil || n == 0 {
-		return err
 	}
 	var to []string
 	for _, u := range common.UserFields(ctx, p, mentions, "name", "email", "enabled") {

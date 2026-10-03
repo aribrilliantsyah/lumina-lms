@@ -145,6 +145,7 @@ P5	auth	fe	lms.lms.api.update_meta_info
 P5	auth	fe	lms.lms.api.update_sidebar_item
 P5	auth	be	lms.lms.doctype.lms_badge.lms_badge.assign_badge
 P5	guest	be	lms.lms.user.sign_up
+P5	guest	be	frappe.core.doctype.user.user.reset_password
 P5	guest	fe	lms.lms.utils.get_chart_data
 P5	auth	fe	lms.lms.utils.get_discussion_replies
 P5	auth	fe	lms.lms.utils.get_discussion_topics

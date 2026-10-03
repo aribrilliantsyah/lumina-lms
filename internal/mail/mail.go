@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	gomail "github.com/wneessen/go-mail"
@@ -48,23 +49,77 @@ func (m *Mailer) Send(ctx context.Context, msg platform.Mail) error {
 	return err
 }
 
-// Flush delivers queued mail via SMTP settings from env (LMS_SMTP_*).
-// Without LMS_SMTP_HOST mail stays queued (status 'queued').
-func (m *Mailer) Flush(ctx context.Context) error {
+// SMTP is the resolved outgoing server.
+type SMTP struct {
+	Host, User, Password, From string
+	Port                       int
+	SSL                        bool // implicit TLS (465); otherwise STARTTLS when offered
+	NoAuth                     bool
+}
+
+// Resolve picks the SMTP server: the default outgoing Email Account from
+// Settings first (what the UI configures), then LMS_SMTP_* from the env.
+// ok is false when neither is configured; mail then stays queued.
+func (m *Mailer) Resolve(ctx context.Context) (SMTP, bool) {
+	if s, ok := m.fromEmailAccount(ctx); ok {
+		return s, true
+	}
 	host := os.Getenv("LMS_SMTP_HOST")
 	if host == "" {
-		return nil
+		return SMTP{}, false
 	}
 	port, _ := strconv.Atoi(os.Getenv("LMS_SMTP_PORT"))
 	if port == 0 {
 		port = 587
 	}
-	from := os.Getenv("LMS_SMTP_FROM")
-	opts := []gomail.Option{gomail.WithPort(port), gomail.WithTLSPolicy(gomail.TLSOpportunistic)}
-	if u := os.Getenv("LMS_SMTP_USER"); u != "" {
-		opts = append(opts, gomail.WithSMTPAuth(gomail.SMTPAuthPlain), gomail.WithUsername(u), gomail.WithPassword(os.Getenv("LMS_SMTP_PASSWORD")))
+	return SMTP{Host: host, Port: port, User: os.Getenv("LMS_SMTP_USER"), Password: os.Getenv("LMS_SMTP_PASSWORD"),
+		From: os.Getenv("LMS_SMTP_FROM"), SSL: port == 465, NoAuth: os.Getenv("LMS_SMTP_USER") == ""}, true
+}
+
+func (m *Mailer) fromEmailAccount(ctx context.Context) (SMTP, bool) {
+	var (
+		emailID, loginID, password, server, port string
+		diff, ssl, noAuth                        int
+	)
+	err := m.Pool.QueryRow(ctx, `SELECT coalesce(email_id,''), coalesce(login_id,''), login_id_is_different,
+		coalesce(password,''), coalesce(smtp_server,''), coalesce(smtp_port,''), use_ssl_for_outgoing, no_smtp_authentication
+		FROM email_account WHERE enable_outgoing = 1 AND default_outgoing = 1 ORDER BY modified DESC LIMIT 1`).
+		Scan(&emailID, &loginID, &diff, &password, &server, &port, &ssl, &noAuth)
+	if err != nil || server == "" {
+		return SMTP{}, false
 	}
-	cl, err := gomail.NewClient(host, opts...)
+	n, _ := strconv.Atoi(port)
+	if n == 0 {
+		n = 587
+		if ssl == 1 {
+			n = 465
+		}
+	}
+	user := emailID
+	if diff == 1 && loginID != "" {
+		user = loginID
+	}
+	return SMTP{Host: server, Port: n, User: user, Password: password, From: emailID, SSL: ssl == 1, NoAuth: noAuth == 1}, true
+}
+
+// Flush delivers queued mail. Without a configured server mail stays queued
+// and goes out once one is set up.
+func (m *Mailer) Flush(ctx context.Context) error {
+	srv, ok := m.Resolve(ctx)
+	if !ok {
+		return nil
+	}
+	from := srv.From
+	opts := []gomail.Option{gomail.WithPort(srv.Port), gomail.WithTimeout(20 * time.Second)}
+	if srv.SSL {
+		opts = append(opts, gomail.WithSSL())
+	} else {
+		opts = append(opts, gomail.WithTLSPolicy(gomail.TLSOpportunistic))
+	}
+	if !srv.NoAuth && srv.User != "" {
+		opts = append(opts, gomail.WithSMTPAuth(gomail.SMTPAuthAutoDiscover), gomail.WithUsername(srv.User), gomail.WithPassword(srv.Password))
+	}
+	cl, err := gomail.NewClient(srv.Host, opts...)
 	if err != nil {
 		return err
 	}

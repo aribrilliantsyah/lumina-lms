@@ -15,6 +15,10 @@ func TestLoadRequiresDatabaseURL(t *testing.T) {
 }
 
 func TestLoadDefaults(t *testing.T) {
+	// make (and a developer shell) export .env; defaults are about an empty env.
+	for _, k := range []string{"LMS_ADDR", "LMS_PORT", "LMS_SITE_NAME", "LMS_PATH", "LMS_FILES_DIR"} {
+		t.Setenv(k, "")
+	}
 	t.Setenv("LMS_DATABASE_URL", "postgres://x")
 	c, err := config.Load()
 	require.NoError(t, err)
