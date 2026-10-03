@@ -20,6 +20,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerMeta(p)
 	registerSystem(p)
 	registerCommandPalette(p)
+	registerMetaMethods(p)
 	return nil
 }
 
