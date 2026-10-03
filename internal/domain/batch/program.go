@@ -1,12 +1,19 @@
 package batch
 
 import (
+	"context"
 	"fmt"
 
+	"github.com/labstack/echo/v5"
+
+	"lms/internal/actor"
 	"lms/internal/compat"
 	"lms/internal/document"
+	"lms/internal/domain/common"
 	"lms/internal/hooks"
+	"lms/internal/model"
 	"lms/internal/platform"
+	"lms/internal/store"
 )
 
 // registerProgram ports the LMS Program controller (lms_program.py) and its
@@ -19,6 +26,122 @@ func registerProgram(p *platform.Platform) {
 		return nil
 	})
 	p.Hooks.On("LMS Program", hooks.Validate, validateProgram)
+	p.Methods.Add("lms.lms.utils.get_programs", func(c *echo.Context, a compat.Args) (any, error) {
+		return getPrograms(common.Ctx(c), p)
+	})
+	p.Methods.Add("lms.lms.utils.get_program_details", func(c *echo.Context, a compat.Args) (any, error) {
+		return getProgramDetails(common.Ctx(c), p, a.String("program_name"))
+	})
+	p.Methods.Add("lms.lms.utils.enroll_in_program", func(c *echo.Context, a compat.Args) (any, error) {
+		return nil, enrollInProgram(common.Ctx(c), p, a.String("program"))
+	})
+}
+
+// getPrograms ports utils.get_programs.
+func getPrograms(ctx context.Context, p *platform.Platform) (any, error) {
+	if !guestAllowed(ctx, p) {
+		return nil, compat.Validation("Please login to view programs.")
+	}
+	q := p.Model.DB(ctx)
+	members, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program Member", Fields: []string{"parent", "progress"},
+		Filters: store.Eq(map[string]any{"member": actor.From(ctx).User})})
+	if err != nil {
+		return nil, err
+	}
+	enrolled := []document.Doc{}
+	seen := map[string]bool{}
+	for _, m := range members {
+		prog := document.Doc{"name": m["parent"], "progress": m["progress"]}
+		rows, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count"},
+			Filters: store.Eq(map[string]any{"name": m.Str("parent")}), Limit: 1})
+		if err != nil {
+			return nil, err
+		}
+		if len(rows) == 0 {
+			return nil, compat.Validation("LMS Program %s not found", m.Str("parent"))
+		}
+		for k, v := range rows[0] {
+			prog[k] = v
+		}
+		seen[m.Str("parent")] = true
+		enrolled = append(enrolled, prog)
+	}
+	published, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count"},
+		Filters: store.Eq(map[string]any{"published": 1})})
+	if err != nil {
+		return nil, err
+	}
+	rest := []document.Doc{}
+	for _, pr := range published {
+		if !seen[pr.Name()] {
+			rest = append(rest, pr)
+		}
+	}
+	return map[string]any{"enrolled": enrolled, "published": rest}, nil
+}
+
+// getProgramDetails ports utils.get_program_details.
+func getProgramDetails(ctx context.Context, p *platform.Platform, name string) (any, error) {
+	if !guestAllowed(ctx, p) {
+		return nil, compat.Validation("Please login to view program details.")
+	}
+	q := p.Model.DB(ctx)
+	user := actor.From(ctx).User
+	isMember := exists(ctx, p, `SELECT 1 FROM lms_program_member WHERE parent = $1 AND member = $2`, name, user)
+	if !exists(ctx, p, `SELECT 1 FROM lms_program WHERE name = $1 AND published = 1`, name) && !isMember {
+		return nil, compat.Validation("You are not authorized to view the details of this program.")
+	}
+	rows, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program",
+		Fields:  []string{"name", "member_count", "course_count", "published", "enforce_course_order"},
+		Filters: store.Eq(map[string]any{"name": name}), Limit: 1})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	prog := rows[0]
+	courses, err := p.Store.Pluck(ctx, q, "LMS Program Course", "course", store.Eq(map[string]any{"parent": name}))
+	if err != nil {
+		return nil, err
+	}
+	list := []document.Doc{}
+	previous := 0.0
+	for i, c := range courses {
+		d, err := courseDetails(ctx, p, c)
+		if err != nil {
+			return nil, err
+		}
+		d["eligible"] = i == 0 || previous == 100
+		previous = 0
+		if m, ok := d["membership"].(document.Doc); ok {
+			previous = m.Float("progress")
+		}
+		list = append(list, d)
+		if !actor.From(ctx).IsGuest() {
+			var progress any
+			if r, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program Member", Fields: []string{"progress"},
+				Filters: store.Eq(map[string]any{"parent": name, "member": user}), Limit: 1}); err == nil && len(r) > 0 {
+				progress = r[0]["progress"]
+			}
+			prog["progress"] = progress
+		}
+	}
+	prog["courses"] = list
+	return prog, nil
+}
+
+// enrollInProgram ports utils.enroll_in_program.
+func enrollInProgram(ctx context.Context, p *platform.Platform, program string) error {
+	if !exists(ctx, p, `SELECT 1 FROM lms_program WHERE name = $1 AND published = 1`, program) {
+		return compat.Validation("You cannot enroll in an unpublished program.")
+	}
+	user := actor.From(ctx).User
+	if exists(ctx, p, `SELECT 1 FROM lms_program_member WHERE parent = $1 AND member = $2`, program, user) {
+		return nil
+	}
+	// Python saves the row under parentfield "members", which LMS Program does not
+	// have; the row is stored under program_members so the program counts it.
+	_, err := p.Model.Insert(model.Sudo(ctx), document.Doc{"doctype": "LMS Program Member", "parent": program,
+		"parenttype": "LMS Program", "parentfield": "program_members", "member": user})
+	return err
 }
 
 func validateProgram(hc *hooks.Ctx) error {
