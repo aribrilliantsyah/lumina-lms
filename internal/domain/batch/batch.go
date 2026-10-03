@@ -14,6 +14,8 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerBatch(p)
 	registerProgram(p)
 	registerLiveClass(p)
+	registerEnrollment(p)
+	registerBatchReads(p)
 	return nil
 }
 
