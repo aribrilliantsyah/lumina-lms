@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "Google Calendar",
+ "module": "Core",
+ "autoname": "field:calendar_name",
+ "fields": [
+  {"fieldname": "enable", "fieldtype": "Check", "label": "Enable", "default": "1"},
+  {"fieldname": "calendar_name", "fieldtype": "Data", "label": "Calendar Name", "reqd": 1, "unique": 1},
+  {"fieldname": "user", "fieldtype": "Link", "label": "User", "options": "User", "reqd": 1},
+  {"fieldname": "pull_from_google_calendar", "fieldtype": "Check", "label": "Pull from Google Calendar", "default": "1"},
+  {"fieldname": "push_to_google_calendar", "fieldtype": "Check", "label": "Push to Google Calendar", "default": "1"},
+  {"fieldname": "google_calendar_id", "fieldtype": "Data", "label": "Google Calendar ID"},
+  {"fieldname": "refresh_token", "fieldtype": "Password", "label": "Refresh Token"},
+  {"fieldname": "authorization_code", "fieldtype": "Password", "label": "Authorization Code"},
+  {"fieldname": "next_sync_token", "fieldtype": "Password", "label": "Next Sync Token"}
+ ],
+ "permissions": [
+  {"role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1, "delete": 1, "share": 1, "report": 1, "export": 1, "print": 1, "email": 1, "select": 1}
+ ]
+}

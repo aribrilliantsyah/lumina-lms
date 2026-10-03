@@ -87,6 +87,10 @@ func ToDB(fieldtype string, v any) (any, error) {
 		switch x := v.(type) {
 		case time.Time:
 			return x, nil
+		case compat.Date:
+			return time.Time(x), nil
+		case compat.Datetime:
+			return time.Time(x), nil
 		case string:
 			if strings.TrimSpace(x) == "" {
 				return nil, nil
@@ -111,6 +115,8 @@ func ToDB(fieldtype string, v any) (any, error) {
 			return pgtype.Time{Microseconds: d.Microseconds(), Valid: true}, nil
 		case time.Duration:
 			return pgtype.Time{Microseconds: x.Microseconds(), Valid: true}, nil
+		case compat.Time:
+			return pgtype.Time{Microseconds: time.Duration(x).Microseconds(), Valid: true}, nil
 		case pgtype.Time:
 			return x, nil
 		}
