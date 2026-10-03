@@ -1,0 +1,49 @@
+{
+ "doctype": "DocType",
+ "name": "Country",
+ "module": "Core",
+ "autoname": "field:country_name",
+ "fields": [
+  {
+   "fieldname": "country_name",
+   "fieldtype": "Data",
+   "label": "Country Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code"
+  },
+  {
+   "fieldname": "date_format",
+   "fieldtype": "Data",
+   "label": "Date Format"
+  },
+  {
+   "fieldname": "time_format",
+   "fieldtype": "Data",
+   "label": "Time Format"
+  },
+  {
+   "fieldname": "time_zones",
+   "fieldtype": "Text",
+   "label": "Time Zones"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "doctype": "DocType",
+ "name": "Currency",
+ "module": "Core",
+ "autoname": "field:currency_name",
+ "fields": [
+  {
+   "fieldname": "currency_name",
+   "fieldtype": "Data",
+   "label": "Currency Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "fraction",
+   "fieldtype": "Data",
+   "label": "Fraction"
+  },
+  {
+   "fieldname": "fraction_units",
+   "fieldtype": "Int",
+   "label": "Fraction Units"
+  },
+  {
+   "fieldname": "symbol",
+   "fieldtype": "Data",
+   "label": "Symbol"
+  },
+  {
+   "fieldname": "number_format",
+   "fieldtype": "Data",
+   "label": "Number Format"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "All",
+   "permlevel": 0,
+   "read": 1
+  }
+ ]
+}

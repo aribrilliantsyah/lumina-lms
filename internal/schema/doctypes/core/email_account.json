@@ -1,0 +1,174 @@
+{
+ "doctype": "DocType",
+ "name": "Email Account",
+ "module": "Core",
+ "autoname": "field:email_account_name",
+ "allow_rename": 1,
+ "fields": [
+  {
+   "fieldname": "email_id",
+   "fieldtype": "Data",
+   "label": "Email Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email_account_name",
+   "fieldtype": "Data",
+   "label": "Email Account Name"
+  },
+  {
+   "fieldname": "service",
+   "fieldtype": "Select",
+   "label": "Service",
+   "options": "\nFrappe Mail\nGMail\nSendgrid\nSparkPost\nYahoo Mail\nOutlook.com\nYandex.Mail"
+  },
+  {
+   "fieldname": "login_id_is_different",
+   "fieldtype": "Check",
+   "label": "Use different Email ID"
+  },
+  {
+   "fieldname": "login_id",
+   "fieldtype": "Data",
+   "label": "Alternative Email ID"
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Data",
+   "label": "API Key"
+  },
+  {
+   "fieldname": "api_secret",
+   "fieldtype": "Password",
+   "label": "API Secret"
+  },
+  {
+   "fieldname": "frappe_mail_site",
+   "fieldtype": "Data",
+   "label": "Frappe Mail Site"
+  },
+  {
+   "fieldname": "enable_incoming",
+   "fieldtype": "Check",
+   "label": "Enable Incoming"
+  },
+  {
+   "fieldname": "default_incoming",
+   "fieldtype": "Check",
+   "label": "Default Incoming"
+  },
+  {
+   "fieldname": "use_imap",
+   "fieldtype": "Check",
+   "label": "Use IMAP"
+  },
+  {
+   "fieldname": "use_ssl",
+   "fieldtype": "Check",
+   "label": "Use SSL"
+  },
+  {
+   "fieldname": "validate_ssl_certificate",
+   "fieldtype": "Check",
+   "label": "Validate Ssl Certificate"
+  },
+  {
+   "fieldname": "use_starttls",
+   "fieldtype": "Check",
+   "label": "Use STARTTLS"
+  },
+  {
+   "fieldname": "email_server",
+   "fieldtype": "Data",
+   "label": "Incoming Server"
+  },
+  {
+   "fieldname": "incoming_port",
+   "fieldtype": "Data",
+   "label": "Incoming Port"
+  },
+  {
+   "fieldname": "email_sync_option",
+   "fieldtype": "Select",
+   "label": "Email Sync Option",
+   "options": "ALL\nUNSEEN"
+  },
+  {
+   "fieldname": "initial_sync_count",
+   "fieldtype": "Select",
+   "label": "Initial Sync Count",
+   "options": "100\n250\n500"
+  },
+  {
+   "fieldname": "imap_folder",
+   "fieldtype": "Table",
+   "label": "IMAP Folder",
+   "options": "IMAP Folder"
+  },
+  {
+   "fieldname": "enable_outgoing",
+   "fieldtype": "Check",
+   "label": "Enable Outgoing"
+  },
+  {
+   "fieldname": "default_outgoing",
+   "fieldtype": "Check",
+   "label": "Default Outgoing"
+  },
+  {
+   "fieldname": "use_tls",
+   "fieldtype": "Check",
+   "label": "Use TLS"
+  },
+  {
+   "fieldname": "use_ssl_for_outgoing",
+   "fieldtype": "Check",
+   "label": "Use SSL for Outgoing"
+  },
+  {
+   "fieldname": "smtp_server",
+   "fieldtype": "Data",
+   "label": "Outgoing Server"
+  },
+  {
+   "fieldname": "smtp_port",
+   "fieldtype": "Data",
+   "label": "Port"
+  },
+  {
+   "fieldname": "no_smtp_authentication",
+   "fieldtype": "Check",
+   "label": "Disable SMTP server authentication"
+  },
+  {
+   "fieldname": "always_use_account_email_id_as_sender",
+   "fieldtype": "Check",
+   "label": "Always Use Account Email Id As Sender"
+  },
+  {
+   "fieldname": "track_email_status",
+   "fieldtype": "Check",
+   "label": "Track Email Status"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Inbox User",
+   "permlevel": 0,
+   "read": 1
+  }
+ ]
+}

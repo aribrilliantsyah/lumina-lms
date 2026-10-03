@@ -1,0 +1,20 @@
+{
+ "doctype": "DocType",
+ "name": "IMAP Folder",
+ "module": "Core",
+ "istable": 1,
+ "fields": [
+  {
+   "fieldname": "folder_name",
+   "fieldtype": "Data",
+   "label": "Folder Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "append_to",
+   "fieldtype": "Data",
+   "label": "Append To"
+  }
+ ],
+ "permissions": []
+}
