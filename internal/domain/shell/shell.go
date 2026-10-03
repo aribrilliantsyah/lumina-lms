@@ -44,6 +44,7 @@ var lmsSettingsFields = []string{
 
 // Register adds the shell methods.
 func Register(p *platform.Platform, _ *files.Files) error {
+	registerUserHooks(p)
 	r := p.Methods
 	r.Add("lms.lms.api.get_user_info", func(c *echo.Context, _ compat.Args) (any, error) { return UserInfo(c.Request().Context(), p) })
 	r.AddGuest("lms.lms.api.get_lms_settings", func(c *echo.Context, _ compat.Args) (any, error) {
