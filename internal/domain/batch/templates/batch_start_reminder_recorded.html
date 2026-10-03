@@ -1,0 +1,35 @@
+<p>
+    Dear  {{ student_name }},
+</p>
+<br>
+<p>
+    You're enrolled and all set! The course content is ready, so you can start learning right away and go at your own pace.
+</p>
+{% if evaluation %}
+<br>
+<p>
+    When you feel ready, you can schedule an evaluation to get certified.
+    {% if evaluation_end_date %}
+    The last day to schedule your evaluation is {{ evaluation_end_date_long }}.
+    {% endif %}
+</p>
+{% endif %}
+<br>
+<p>
+    <b>Batch:</b> {{ title }}
+</p>
+<p>
+    <b>Medium:</b> {{ medium }}
+</p>
+<br>
+<p>
+    <a href="{{ batch_route }}">👉 Visit your batch</a>
+</p>
+<br>
+<p>
+    If you have any questions or require assistance, feel free to contact us.
+</p>
+<br>
+<p>
+    Best Regards
+</p>

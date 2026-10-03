@@ -1,0 +1,34 @@
+<p>
+    Dear  {{ student_name }},
+</p>
+<br>
+<p>
+    We are pleased to inform you that you have been enrolled in our upcoming batch. Congratulations!
+</p>
+<br>
+
+<p>
+    <b>Batch Start Date:</b> {{ start_date_medium }}
+</p>
+
+{% if medium %}
+<p>
+    <b>Medium:</b> {{ medium }}
+</p>
+{% endif %}
+
+<p>
+    <b>Timings:</b> {{ start_time_12h }}
+</p>
+<br>
+<p>
+    Visit the following link to view your 
+    <a href="{{ batch_route }}">Batch Details</a>
+</p>
+<p>
+    If you have any questions or require assistance, feel free to contact us.
+</p>
+<br>
+<p>
+    Best Regards
+</p>
