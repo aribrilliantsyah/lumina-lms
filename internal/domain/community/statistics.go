@@ -156,7 +156,9 @@ func today() time.Time {
 }
 
 // localDay re-anchors a Postgres date (decoded as UTC midnight) to local midnight.
-func localDay(d time.Time) time.Time { return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.Local) }
+func localDay(d time.Time) time.Time {
+	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.Local)
+}
 
 func parseDay(s string) (time.Time, error) {
 	t, err := compat.ParseDatetime(s)

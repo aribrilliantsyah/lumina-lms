@@ -1,0 +1,80 @@
+{
+ "doctype": "DocType",
+ "name": "Dashboard Chart",
+ "module": "Core",
+ "autoname": "field:chart_name",
+ "fields": [
+  {
+   "fieldname": "chart_name",
+   "fieldtype": "Data",
+   "label": "Chart Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "chart_type",
+   "fieldtype": "Select",
+   "label": "Chart Type",
+   "options": "Count\nSum\nAverage\nGroup By\nCustom\nReport"
+  },
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Data",
+   "label": "Document Type"
+  },
+  {
+   "fieldname": "based_on",
+   "fieldtype": "Data",
+   "label": "Based On"
+  },
+  {
+   "fieldname": "value_based_on",
+   "fieldtype": "Data",
+   "label": "Value Based On"
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Code",
+   "label": "Filters Json"
+  },
+  {
+   "fieldname": "is_public",
+   "fieldtype": "Check",
+   "label": "Is Public"
+  },
+  {
+   "fieldname": "timespan",
+   "fieldtype": "Select",
+   "label": "Timespan",
+   "options": "Last Year\nLast Quarter\nLast Month\nLast Week\nSelect Date Range"
+  },
+  {
+   "fieldname": "time_interval",
+   "fieldtype": "Select",
+   "label": "Time Interval",
+   "options": "Yearly\nQuarterly\nMonthly\nWeekly\nDaily"
+  },
+  {
+   "fieldname": "type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Line\nBar\nPercentage\nPie\nDonut\nHeatmap"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "select": 1
+  }
+ ]
+}
