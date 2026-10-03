@@ -124,3 +124,12 @@ func Normalize(v any) any {
 
 // FormatDate formats a date as YYYY-MM-DD.
 func FormatDate(t time.Time) string { return t.Format("2006-01-02") }
+
+// String renders the value as Frappe does in str().
+func (d Datetime) String() string { return FormatDatetime(time.Time(d)) }
+
+// String renders YYYY-MM-DD.
+func (d Date) String() string { return FormatDate(time.Time(d)) }
+
+// String renders HH:MM:SS[.ffffff].
+func (t Time) String() string { return FormatTime(time.Duration(t)) }

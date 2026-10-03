@@ -25,4 +25,6 @@ func RunDailyReminders(ctx context.Context, p *platform.Platform) error {
 }
 
 // RunUpdateAttendance runs the hourly Zoom attendance job.
-func RunUpdateAttendance(ctx context.Context, p *platform.Platform) error { return updateAttendance(ctx, p) }
+func RunUpdateAttendance(ctx context.Context, p *platform.Platform) error {
+	return updateAttendance(ctx, p)
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -85,6 +86,9 @@ func ErrorBody(err error, dev bool) (int, map[string]any) {
 // WriteError writes a Frappe-shaped error response.
 func WriteError(c *echo.Context, err error, dev bool) error {
 	status, body := ErrorBody(err, dev)
+	if dev && status != http.StatusUnauthorized {
+		slog.Warn("api error", "path", c.Request().URL.Path, "status", status, "err", err)
+	}
 	return c.JSON(status, body)
 }
 

@@ -122,12 +122,12 @@ func normalizeField(f string) string {
 
 // ParseFields accepts "*", list, or JSON string.
 func ParseFields(dt *schema.DocType, raw any) ([]string, error) {
+	if s, ok := raw.(string); ok && !strings.HasPrefix(strings.TrimSpace(s), "[") {
+		raw = []any{s}
+	}
 	v, err := decodeRaw(raw)
 	if err != nil {
 		return nil, err
-	}
-	if s, ok := raw.(string); ok && !strings.HasPrefix(strings.TrimSpace(s), "[") {
-		v = []any{s}
 	}
 	if v == nil {
 		return []string{"name"}, nil

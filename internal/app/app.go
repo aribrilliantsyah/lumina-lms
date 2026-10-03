@@ -120,6 +120,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 	e.Use(middleware.Recover())
 	e.Use(middleware.BodyLimit(300 << 20))
 	e.Use(au.Middleware(cfg.Dev))
+	e.Use(logFailures)
 
 	e.Any("/api/method/:name", methods.Handler(cfg.Dev))
 	sock := rt.Handler()
