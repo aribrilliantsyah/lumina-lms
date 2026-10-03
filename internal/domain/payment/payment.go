@@ -13,6 +13,8 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerCoupon(p)
 	registerBilling(p)
 	registerEmailAccount(p)
+	registerCommunication(p)
+	registerIntegrations(p)
 	return nil
 }
 
