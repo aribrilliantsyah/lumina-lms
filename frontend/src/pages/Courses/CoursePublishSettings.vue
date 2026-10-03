@@ -147,7 +147,7 @@
 					<span>
 						{{
 							__(
-								'Certificates render from a Print Format. Build or customize templates from the desk.'
+								'Certificates render from a certificate template. See the guide to customize one.'
 							)
 						}}
 					</span>
@@ -156,7 +156,7 @@
 						class="font-medium text-ink-gray-8 underline"
 						@click="openPrintFormats"
 					>
-						{{ __('Manage templates') }}
+						{{ __('Certificate templates guide') }}
 					</button>
 				</div>
 			</div>

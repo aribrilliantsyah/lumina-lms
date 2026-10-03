@@ -227,7 +227,7 @@ function warnUnreadable() {
 	warnedAbout = fields
 	toast.error(__('Lesson content could not be read'), {
 		description: __(
-			'The stored {0} of this lesson could not be read, so the editor is showing it as empty. It is left untouched and will not be overwritten; anything else you edit still saves. Reload the page; if it still fails, restore the lesson from its version history in Desk.'
+			'The stored {0} of this lesson could not be read, so the editor is showing it as empty. It is left untouched and will not be overwritten; anything else you edit still saves. Reload the page; if it still fails, ask an administrator to restore the lesson from a backup.'
 		).format(fields),
 	})
 }
