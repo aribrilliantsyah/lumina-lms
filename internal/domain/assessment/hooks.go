@@ -32,6 +32,7 @@ func (m *module) registerHooks() {
 	h := m.p.Hooks
 	for _, dt := range authoredDoctypes {
 		h.On(dt, hooks.BeforeInsert, seedAuthors)
+		h.On(dt, hooks.Validate, requireAuthorRows)
 		h.On(dt, hooks.Validate, m.childRowMoveGate)
 	}
 	h.On(dtQuiz, hooks.BeforeInsert, m.slugName(dtQuiz, nil))
@@ -54,6 +55,17 @@ func (m *module) registerHooks() {
 func seedAuthors(hc *hooks.Ctx) error {
 	if len(hc.Doc.Children("authors")) == 0 {
 		hc.Doc["authors"] = []document.Doc{{"author": hc.Actor.User}}
+	}
+	return nil
+}
+
+// requireAuthorRows enforces LMS Content Author.author reqd=1 (the generic store
+// checks mandatory fields on parents only).
+func requireAuthorRows(hc *hooks.Ctx) error {
+	for i, row := range hc.Doc.Children("authors") {
+		if strings.TrimSpace(row.Str("author")) == "" {
+			return compat.Mandatory("Error: Value missing for LMS Content Author: Author (row %d)", i+1)
+		}
 	}
 	return nil
 }

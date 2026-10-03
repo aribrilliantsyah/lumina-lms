@@ -223,3 +223,5 @@ func (f *fx) update(user, doctype, name string, values document.Doc) error {
 }
 
 func (f *fx) sudoAs(user string) context.Context { return model.Sudo(f.as(user)) }
+
+func actorOf(ctx context.Context) actor.Actor { return actor.From(ctx) }
