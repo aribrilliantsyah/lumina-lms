@@ -34,7 +34,7 @@ On the **Settings** tab you can edit:
 - **Course overview**: Course Description, **Related Courses** and **Meta Tags** (Meta description, Meta keywords) for search engines.
 - **Visibility**:
   - **Upcoming**: listed, but not yet open for enrolment.
-  - **Featured**: highlighted on the homepage.
+  - **Featured**: highlighted at the top of the course list.
   - **Self enrollment**: lets users enroll themselves.
   - **Enforce Lesson Completion**: students must finish each lesson before the next one opens.
 - **Pricing and certification**: **Paid course**, **Completion certificate** and **Paid certificate**. See [Setting up a payment gateway](/docs/setting-up-payment-gateway) and [Issue a certificate](/docs/issue-a-certificate).

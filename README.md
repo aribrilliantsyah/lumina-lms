@@ -4,7 +4,7 @@
 
 Lumina is a self-hosted learning management system. Use it to run courses, batches, live classes, quizzes, assignments, programming exercises and certificates, all from one Go binary and one PostgreSQL database. Python, Redis and a separate Node service are not needed at runtime.
 
-The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kept as is. The backend has been rewritten in Go and speaks the same API, so the frontend runs unchanged. The product is white-label: you set the name, logo, homepage and help links, and nothing points back to Frappe.
+The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kept as is. The backend has been rewritten in Go and speaks the same API, so the frontend runs unchanged. The product is white-label: you set the name, logo and help links, and nothing points back to Frappe. Lumina is the course app only; a marketing or landing site lives separately and links to it.
 
 ## Features
 
@@ -14,7 +14,7 @@ The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kep
 | Batches & programs | Cohorts with schedules, seats, live classes (Zoom / Google Meet), announcements, learning paths |
 | Assessments | Quizzes, assignments, programming exercises with a self-hosted code runner |
 | Certificates | Automatic on completion, after an evaluation, in bulk for a batch, or issued by hand (generated from a template **or** an uploaded PDF) with a unique certificate number and a public **/verify** page |
-| Public site | Homepage (`/`), course catalog (`/catalog`), built-in Help Center (`/docs`). All server-rendered and configurable in Settings → Website |
+| Course access | `/` opens the course list. With guest access on, visitors browse courses in the normal app layout before signing in. Built-in Help Center at `/docs` |
 | People | Sign up, forgot password, roles (student, instructor, moderator, evaluator), profiles, jobs board |
 | Payments | Razorpay and Stripe, coupons, transactions |
 | Admin | Branding, sidebar, email accounts and templates, data import, statistics |
@@ -35,7 +35,7 @@ Open `http://localhost:8000` (or whatever `LMS_PORT` is set to). A new database 
 2. **Organisation**: company or institution name, an optional logo (PNG, JPG, WebP or SVG; a square logo also becomes the favicon), time zone and contact email.
 3. **Review** the details and finish. You are signed in and land in the app at `/lms`.
 
-The wizard runs only once; after that `/setup` redirects to the login page. The public homepage lives at `/` and the app at `/lms`. To start over from an empty database, run `make reset-db`, which writes a `pg_dump` backup to `data/backups/` first.
+The wizard runs only once; after that `/setup` redirects to the login page. The site root `/` opens the course list (`/lms/courses`). To start over from an empty database, run `make reset-db`, which writes a `pg_dump` backup to `data/backups/` first.
 
 To add users from the CLI (you can also sign up at `/signup` or use Settings → Members):
 
@@ -89,7 +89,7 @@ All settings live in `.env`. On start the binary reads `./.env`, or the file nam
 | `LMS_COOKIE_SECURE` | | set to `1` when running behind HTTPS |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
 
-Branding (name, logo, favicon), homepage content, the sidebar and integrations are configured in the app under **Settings**.
+Branding (name, logo, favicon), guest access, the sidebar and integrations are configured in the app under **Settings**.
 
 ## Tech stack
 
@@ -125,7 +125,7 @@ internal/
   web/                login page, app shell + boot data, embedded assets
   domain/<area>/      business logic: course, lesson, assessment, batch, evaluation
                       (incl. certificates), community, admin, payment, job, shell,
-                      site (homepage, catalog, /docs, /verify)
+                      site (/docs, /verify)
 migrations/           system tables (sessions, passwords, mail outbox)
 frontend/             Vue app (pnpm), builds into web/dist
 branding/             Lumina logo sources

@@ -57,9 +57,9 @@ input.q:focus{outline:none;border-color:#a3a3a3}
 
 {{define "topbar"}}
 <header class="top"><div class="wrap">
-  <a class="brand" href="/">{{if .Brand.Logo}}<img src="{{.Brand.Logo}}" alt="" />{{else}}<img src="/assets/lms/frontend/favicon.svg" alt="" />{{end}}{{.Brand.Name}}</a>
+  <a class="brand" href="{{.Brand.LMSPath}}/courses">{{if .Brand.Logo}}<img src="{{.Brand.Logo}}" alt="" />{{else}}<img src="/assets/lms/frontend/favicon.svg" alt="" />{{end}}{{.Brand.Name}}</a>
   <nav class="nav">
-    <a href="/catalog">Courses</a>
+    <a href="{{.Brand.LMSPath}}/courses">Courses</a>
     <a href="{{.Brand.LMSPath}}/batches">Batches</a>
     <a href="{{.Brand.LMSPath}}/programs">Programs</a>
     <a href="/docs">Help</a>
@@ -72,29 +72,10 @@ input.q:focus{outline:none;border-color:#a3a3a3}
 
 {{define "footer"}}
 <footer class="foot"><div class="wrap">
-  <span>© {{year}} {{.Brand.Name}}{{if .Brand.Footer}} · {{.Brand.Footer}}{{end}}</span>
+  <span>© {{year}} {{.Brand.Name}}</span>
   <span class="sp"></span>
-  <a href="/catalog">Courses</a>
+  <a href="{{.Brand.LMSPath}}/courses">Courses</a>
   <a href="/docs">Help Center</a>
   {{if .Brand.ContactURL}}<a href="{{.Brand.ContactURL}}" rel="noopener">Contact</a>{{else if .Brand.ContactEmail}}<a href="mailto:{{.Brand.ContactEmail}}">Contact</a>{{end}}
 </div></footer>
-{{end}}
-
-{{define "course-card"}}
-<a class="card" href="{{.URL}}">
-  <div class="thumb" style="background:linear-gradient(135deg,{{.Gradient}})">
-    {{if .Image}}<img src="{{.Image}}" alt="" loading="lazy" />{{else}}<span>{{.Title}}</span>{{end}}
-    {{if .Upcoming}}<span class="badge">Upcoming</span>{{else if .Featured}}<span class="badge">Featured</span>{{end}}
-  </div>
-  <div class="cb">
-    <h3>{{.Title}}</h3>
-    {{if .Intro}}<p>{{.Intro}}</p>{{end}}
-    <div class="meta">
-      <span>{{.Lessons}} lessons</span>
-      {{if .Students}}<span>{{.Students}} learners</span>{{end}}
-      <span class="pr">{{if .Price}}{{.Price}}{{else}}Free{{end}}</span>
-    </div>
-    {{if .Instructors}}<div class="muted" style="font-size:12px">{{index .Instructors 0}}{{if gt (len .Instructors) 1}} +{{len .Instructors}}{{end}}</div>{{end}}
-  </div>
-</a>
 {{end}}

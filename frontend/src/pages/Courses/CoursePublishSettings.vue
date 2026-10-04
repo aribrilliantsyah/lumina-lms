@@ -13,7 +13,7 @@
 					size="sm"
 					v-model="doc.featured"
 					:label="__('Featured')"
-					:description="__('Highlight on the homepage.')"
+					:description="__('Highlight at the top of the course list.')"
 					@update:modelValue="markDirty()"
 				/>
 				<BooleanSwitch

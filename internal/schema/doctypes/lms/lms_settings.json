@@ -88,17 +88,7 @@
 		"column_break_gcgv",
 		"contact_us_url",
 		"jobs_tab",
-		"allow_job_posting",
-		"website_tab",
-		"enable_homepage",
-		"home_headline",
-		"home_subheadline",
-		"home_hero_image",
-		"home_cta_label",
-		"home_about",
-		"home_show_batches",
-		"home_show_programs",
-		"home_footer_text"
+		"allow_job_posting"
 	],
 	"fields": [
 		{
@@ -570,60 +560,6 @@
 			"fieldname": "enforce_assignment_completion",
 			"fieldtype": "Check",
 			"label": "Enforce Assignment Completion"
-		},
-		{
-			"fieldname": "website_tab",
-			"fieldtype": "Tab Break",
-			"label": "Website"
-		},
-		{
-			"fieldname": "enable_homepage",
-			"fieldtype": "Check",
-			"label": "Enable Homepage",
-			"default": "1",
-			"description": "Show the public homepage at / instead of redirecting to the app."
-		},
-		{
-			"fieldname": "home_headline",
-			"fieldtype": "Data",
-			"label": "Headline"
-		},
-		{
-			"fieldname": "home_subheadline",
-			"fieldtype": "Small Text",
-			"label": "Subheadline"
-		},
-		{
-			"fieldname": "home_hero_image",
-			"fieldtype": "Attach Image",
-			"label": "Hero Image"
-		},
-		{
-			"fieldname": "home_cta_label",
-			"fieldtype": "Data",
-			"label": "Call to Action Label"
-		},
-		{
-			"fieldname": "home_about",
-			"fieldtype": "Text Editor",
-			"label": "About"
-		},
-		{
-			"fieldname": "home_show_batches",
-			"fieldtype": "Check",
-			"label": "Show Upcoming Batches",
-			"default": "1"
-		},
-		{
-			"fieldname": "home_show_programs",
-			"fieldtype": "Check",
-			"label": "Show Programs",
-			"default": "1"
-		},
-		{
-			"fieldname": "home_footer_text",
-			"fieldtype": "Small Text",
-			"label": "Footer Text"
 		}
 	],
 	"grid_page_length": 50,

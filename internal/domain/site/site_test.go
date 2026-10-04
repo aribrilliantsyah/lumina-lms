@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"lms/internal/actor"
 	"lms/internal/apptest"
 	"lms/internal/document"
 	"lms/internal/domain"
+	"lms/internal/domain/all"
 	"lms/internal/domain/site"
 	"lms/internal/helpdocs"
 )
@@ -20,59 +20,37 @@ func newEnv(t *testing.T) *apptest.Env {
 	return apptest.New(t, domain.Area{Name: "site", Register: site.Register, Mount: site.Mount})
 }
 
-func course(t *testing.T, env *apptest.Env, title string, published, featured, paid int, price float64) {
-	env.Insert(t, document.Doc{"doctype": "LMS Course", "title": title, "short_introduction": title + " intro",
-		"description": "<p>d</p>", "published": published, "featured": featured, "paid_course": paid,
-		"course_price": price, "currency": "USD"})
-}
-
 var frappeRe = regexp.MustCompile(`(?i)frappe|erpnext`)
 
-func TestHomepageListsOnlyPublishedCoursesAndIsBranded(t *testing.T) {
-	env := newEnv(t)
-	course(t, env, "Go Basics", 1, 1, 0, 0)
-	course(t, env, "Advanced SQL", 1, 0, 1, 49)
-	course(t, env, "Secret Draft", 0, 0, 0, 0)
-
+func TestRootOpensTheCourseList(t *testing.T) {
+	env := apptest.New(t, all.Areas()...)
 	g := env.Guest()
-	resp, body := g.GetURL("/")
+	for _, path := range []string{"/", "/catalog"} {
+		resp, _ := g.GetURL(path)
+		require.Equal(t, 302, resp.StatusCode, path)
+		require.Equal(t, "/lms/courses", resp.Header.Get("Location"), path)
+	}
+	// Guests browse published courses in the app itself (guest access is on by default).
+	_, err := env.P.Model.Insert(env.Ctx, document.Doc{"doctype": "LMS Course", "title": "Go Basics",
+		"short_introduction": "intro", "description": "<p>d</p>", "published": 1})
+	require.NoError(t, err)
+	_, err = env.P.Model.Insert(env.Ctx, document.Doc{"doctype": "LMS Course", "title": "Draft Only",
+		"short_introduction": "intro", "description": "<p>d</p>", "published": 0})
+	require.NoError(t, err)
+	var settings map[string]any
+	g.Call(t, "lms.lms.api.get_lms_settings", nil, &settings)
+	require.EqualValues(t, 1, settings["allow_guest_access"])
+	var list []map[string]any
+	g.Call(t, "lms.lms.utils.get_courses", map[string]any{"filters": map[string]any{}, "limit_page_length": 50}, &list)
+	var titles []string
+	for _, c := range list {
+		titles = append(titles, c["title"].(string))
+	}
+	require.Contains(t, titles, "Go Basics")
+	require.NotContains(t, titles, "Draft Only")
+	resp, body := g.GetURL("/lms/courses")
 	require.Equal(t, 200, resp.StatusCode)
-	html := string(body)
-	require.Contains(t, html, "Go Basics")
-	require.Contains(t, html, "Advanced SQL")
-	require.Contains(t, html, "$49")
-	require.NotContains(t, html, "Secret Draft")
-	require.Contains(t, html, "<title>Lumina")
-	require.Contains(t, html, `href="/lms/courses/`)
-	require.False(t, frappeRe.MatchString(html), "homepage must not mention Frappe")
-
-	// Brand name follows Website Settings.
-	_, err := env.P.Store.Update(env.Ctx, env.P.Pool, actor.System, "Website Settings", "Website Settings", document.Doc{"app_name": "Akademi Kita"})
-	require.NoError(t, err)
-	_, body = g.GetURL("/")
-	require.Contains(t, string(body), "Akademi Kita")
-}
-
-func TestHomepageCanBeTurnedOff(t *testing.T) {
-	env := newEnv(t)
-	_, err := env.P.Store.Update(env.Ctx, env.P.Pool, actor.System, "LMS Settings", "LMS Settings", document.Doc{"enable_homepage": 0})
-	require.NoError(t, err)
-	resp, _ := env.Guest().GetURL("/")
-	require.Equal(t, 302, resp.StatusCode)
-	require.Equal(t, "/lms", resp.Header.Get("Location"))
-}
-
-func TestCatalogFiltersAndSearches(t *testing.T) {
-	env := newEnv(t)
-	course(t, env, "Go Basics", 1, 0, 0, 0)
-	course(t, env, "Advanced SQL", 1, 0, 0, 0)
-	g := env.Guest()
-	_, body := g.GetURL("/catalog?q=sql")
-	require.Contains(t, string(body), "Advanced SQL")
-	require.NotContains(t, string(body), "Go Basics")
-	require.Contains(t, string(body), "1 course")
-	_, body = g.GetURL("/catalog?q=%3Cscript%3E")
-	require.NotContains(t, string(body), "<script>", "search echo must be escaped")
+	require.Contains(t, string(body), `id="app"`)
 }
 
 func TestHelpCenterRendersEveryArticleWithoutFrappeLinks(t *testing.T) {

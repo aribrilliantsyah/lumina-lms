@@ -158,10 +158,10 @@ func TestFirstRunWizard(t *testing.T) {
 	require.Equal(t, "/login", resp.Header.Get("Location"))
 	resp, err = client(t).Get(base + "/")
 	require.NoError(t, err)
-	b, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	require.Equal(t, 200, resp.StatusCode)
-	require.Contains(t, string(b), "Akademi Nusantara")
+	require.Equal(t, "/lms/courses", resp.Header.Get("Location"), "after setup the root opens the course list")
+	ws, _ = env.P.Store.GetSingle(env.Ctx, env.P.Pool, "Website Settings")
+	require.Equal(t, "Akademi Nusantara", ws.Str("app_name"))
 }
 
 func TestExistingSitesSkipTheWizard(t *testing.T) {
