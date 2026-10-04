@@ -4,7 +4,18 @@
 
 Lumina is a self-hosted learning management system. Use it to run courses, batches, live classes, quizzes, assignments, programming exercises and certificates, all from one Go binary and one PostgreSQL database. Python, Redis and a separate Node service are not needed at runtime.
 
-The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kept as is. The backend has been rewritten in Go and speaks the same API, so the frontend runs unchanged. The product is white-label: you set the name, logo and help links, and nothing points back to Frappe. Lumina is the course app only; a marketing or landing site lives separately and links to it.
+> **A fork of Frappe Learning, rewritten in Go.** Lumina started from [Frappe Learning](https://github.com/frappe/lms) (Frappe LMS), whose backend runs on the Python [Frappe Framework](https://github.com/frappe/frappe) with MariaDB and Redis. In Lumina that backend has been rewritten from scratch in Go on PostgreSQL. The Vue frontend and its UI library [`frappe-ui`](https://github.com/frappe/frappe-ui) are kept from upstream, and the Go server speaks the same API (`/api/method/*`, `/api/resource/*`), so the frontend runs with few changes. Lumina is not affiliated with or endorsed by Frappe Technologies.
+
+| | Frappe Learning (upstream) | Lumina (this fork) |
+|---|---|---|
+| Backend | Python, Frappe Framework | Go, Echo |
+| Database | MariaDB | PostgreSQL |
+| Background jobs / cache | Redis + RQ workers | in-process scheduler, Postgres outbox |
+| Realtime | Node.js Socket.IO service | Socket.IO inside the Go binary |
+| Deploy | bench, several processes | one binary + PostgreSQL |
+| Frontend | Vue 3 + frappe-ui | same, rebranded and extended |
+
+The product is white-label: you set the name, logo and help links in the app. Lumina is the course app only; a marketing or landing site lives separately and can show the catalogue through the API.
 
 ## Features
 
@@ -14,10 +25,13 @@ The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kep
 | Batches & programs | Cohorts with schedules, seats, live classes (Zoom / Google Meet), announcements, learning paths |
 | Assessments | Quizzes, assignments, programming exercises with a self-hosted code runner |
 | Certificates | Automatic on completion, after an evaluation, in bulk for a batch, or issued by hand (generated from a template **or** an uploaded PDF) with a unique certificate number and a public **/verify** page |
-| Course access | `/` opens the course list. With guest access on, visitors browse courses in the normal app layout before signing in. Built-in Help Center at `/docs` |
+| Course access | `/` opens the course list. With guest access on, visitors browse courses in the normal app layout before signing in. Courses without an image get a flat cover (icon and half-circles in the course colour). Built-in Help Center at `/docs` |
+| Getting started | First-run setup wizard (`/setup`) and a quick-start checklist for admins that ticks itself as courses, chapters, lessons, quizzes, students and batches are added |
+| Lumina API | REST API at `/api/v1` for other platforms: published courses for another website, and participant accounts and enrollments. Hashed, scoped, IP- or website-restricted, rate-limited keys; a log of every call with leak alerts (Settings → API). Guide at `/docs/lumina-api`, spec at `/api/v1/openapi.json` |
 | People | Sign up, forgot password, roles (student, instructor, moderator, evaluator), profiles, jobs board |
 | Payments | Razorpay and Stripe, coupons, transactions |
-| Admin | Branding, sidebar, email accounts and templates, data import, statistics |
+| Admin | Branding, sidebar, email accounts and templates, data import, statistics, API keys and API logs |
+| Operations | JSON log files with request ids, daily rotation and monthly archive (see Logs) |
 | Realtime | In-app notifications and live updates over Socket.IO |
 
 ## Quick start
@@ -134,7 +148,9 @@ Rotation: at the first write of a new day `lumina.log` is renamed to `lumina-YYY
 ```
 cmd/lms/              entry point: serve | migrate | user add | user passwd
 internal/
-  app/                wiring: Echo, middleware, areas, scheduler
+  app/                wiring: Echo, middleware (request id, access log), areas, scheduler
+  logging/            log setup, rotation and archive
+  extapi/             Lumina API /api/v1: keys, courses, participants, request log
   compat/             wire protocol, errors, method registry
   schema/             embedded DocType JSON → Postgres tables
   store/ model/       SQL access, document lifecycle (validate, hooks, naming, permissions)
@@ -146,7 +162,7 @@ internal/
   domain/<area>/      business logic: course, lesson, assessment, batch, evaluation
                       (incl. certificates), community, admin, payment, job, shell,
                       site (/docs, /verify)
-migrations/           system tables (sessions, passwords, mail outbox)
+migrations/           system tables (sessions, passwords, mail outbox, API keys and log)
 frontend/             Vue app (pnpm), builds into web/dist
 branding/             Lumina logo sources
 e2e/                  Playwright specs
@@ -173,7 +189,8 @@ To edit the Help Center, change the Markdown files in `internal/helpdocs/content
 
 - AI features (course assistant, semantic search with pgvector)
 - Hardening: login rate limits, audit log, Dockerfile, CI, backups
+- Certificate template editor in the app
 
 ## License
 
-AGPL-3.0, the same as the upstream frontend. See [LICENSE](LICENSE).
+AGPL-3.0, the same as upstream Frappe Learning, from which this project is forked. See [LICENSE](LICENSE). "Frappe" is a trademark of Frappe Technologies; it appears here only to name the upstream project and the `frappe-ui` library.
