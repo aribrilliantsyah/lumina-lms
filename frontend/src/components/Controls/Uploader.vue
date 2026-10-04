@@ -15,10 +15,10 @@
 			@failure="onUploadFailure"
 		>
 			<template v-slot="{ uploading, progress, openFileSelector }">
-				<div class="flex items-start gap-4">
+				<div class="flex flex-wrap items-center gap-3">
 					<div
 						:class="[
-							'relative shrink-0 border rounded-5 bg-surface-gray-2 grid place-items-center overflow-hidden',
+							'relative shrink-0 border border-outline-gray-2 bg-surface-gray-2 grid place-items-center overflow-hidden',
 							previewBoxClasses,
 						]"
 					>
@@ -40,12 +40,15 @@
 							class="size-5 text-ink-gray-5"
 						/>
 					</div>
-					<div class="flex items-center gap-2">
+					<div class="flex min-w-[7rem] flex-col items-start gap-2">
 						<Button
 							:id="inputId"
 							@click="openFileSelector"
 							:loading="uploading"
 						>
+							<template #prefix>
+								<span class="lucide-upload size-4" aria-hidden="true" />
+							</template>
 							{{
 								uploading
 									? `${__('Uploading')} ${progress}%`
@@ -60,6 +63,9 @@
 							theme="red"
 							@click="removeImage()"
 						>
+							<template #prefix>
+								<span class="lucide-trash-2 size-4" aria-hidden="true" />
+							</template>
 							{{ __('Remove') }}
 						</Button>
 					</div>
@@ -125,7 +131,9 @@ const fileType = computed<string>(() =>
 
 const previewBoxClasses = computed<string>(() => {
 	if (props.shape === 'circle') return 'size-24 rounded-full'
-	return 'w-56 aspect-[750/422] rounded-5'
+	// 176px wide leaves room for the stacked buttons inside a half-width form
+	// column; the row wraps below that instead of pushing buttons off-screen.
+	return 'w-44 aspect-[750/422] rounded-6'
 })
 
 const saveFile = (file: { file_url: string }) => {

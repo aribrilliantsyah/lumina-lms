@@ -6,7 +6,7 @@
 		@success="(file) => emit('upload', file.file_url)"
 	>
 		<template #default="{ progress, uploading, openFileSelector }">
-			<div class="flex items-end space-x-1 rtl:space-x-reverse">
+			<div class="flex flex-wrap items-center justify-end gap-2">
 				<Button
 					:data-testid="testid ? `${testid}-upload` : undefined"
 					iconLeft="lucide-image-up"

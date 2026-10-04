@@ -1,18 +1,18 @@
 <template>
 	<div
-		class="flex items-center justify-between gap-8"
+		class="flex flex-wrap items-center gap-x-4 gap-y-3"
 		role="group"
 		:aria-labelledby="labelId"
 	>
 		<div
 			:data-testid="testid"
-			class="flex size-20 shrink-0 items-center justify-center rounded-4 border border-outline-elevation-2"
+			class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-6 border border-outline-elevation-2 bg-surface-gray-1"
 		>
 			<img
 				v-if="image_url"
 				:src="safeUrl(image_url)"
 				:alt="label"
-				class="size-8 rounded-4"
+				class="max-h-12 max-w-12 object-contain"
 			/>
 			<span
 				v-else
@@ -21,7 +21,7 @@
 				aria-hidden="true"
 			/>
 		</div>
-		<div class="flex min-w-0 flex-1 flex-col gap-1">
+		<div class="flex min-w-[10rem] flex-1 flex-col gap-1">
 			<InputLabel
 				:id="labelId"
 				:label="label"

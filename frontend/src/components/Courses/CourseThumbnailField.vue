@@ -6,14 +6,14 @@
 	>
 		<InputLabel :id="thumbnailLabelId" :label="__('Course thumbnail')" />
 
-		<div v-if="hasImage" class="flex flex-col gap-4 sm:flex-row sm:items-start">
+		<div v-if="hasImage" class="flex flex-wrap items-start gap-4">
 			<div
 				class="relative aspect-[750/422] w-full shrink-0 grid place-items-center overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-gray-2 sm:w-56"
 			>
 				<img :src="safeUrl(doc.image)" alt="" class="size-full object-cover" />
 			</div>
 
-			<div class="min-w-0 space-y-3 sm:flex-1">
+			<div class="min-w-[12rem] flex-1 space-y-3">
 				<div class="space-y-0.5 text-sm">
 					<div class="text-ink-gray-9 font-medium break-all leading-5">
 						{{ filename }}
@@ -22,7 +22,7 @@
 						</span>
 					</div>
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center gap-2">
 					<FileUploader
 						:fileTypes="['.jpg,.jpeg,.gif,.png']"
 						:private="false"
@@ -57,7 +57,7 @@
 
 		<FileUploader
 			v-else
-			class="flex flex-col gap-4 sm:flex-row sm:items-start"
+			class="flex flex-wrap items-start gap-4"
 			:fileTypes="['.jpg,.jpeg,.gif,.png']"
 			:private="false"
 			@success="(file) => onUploaded(file.file_url)"
@@ -86,7 +86,7 @@
 					</button>
 				</div>
 
-				<div class="min-w-0 space-y-3 sm:flex-1">
+				<div class="min-w-[12rem] flex-1 space-y-3">
 					<div class="space-y-2">
 						<div class="text-xs text-ink-gray-5">
 							{{ __('Color') }}
