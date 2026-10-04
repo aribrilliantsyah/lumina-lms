@@ -25,7 +25,7 @@ var SystemRoles = []string{"System Manager", "Administrator", "Guest", "All", "W
 
 // StandardSidebar are the built-in sidebar rows.
 var StandardSidebar = []string{"home", "search", "notifications", "courses", "programs", "batches",
-	"certifications", "jobs", "statistics", "contact_us", "quizzes", "assignments", "programming_exercises"}
+	"certifications", "jobs", "statistics", "contact_us", "quizzes", "assignments", "programming_exercises", "certificates"}
 
 // Run makes the database usable: roles, Administrator, settings defaults, fixtures.
 // It is idempotent.
@@ -65,10 +65,22 @@ func Run(ctx context.Context, m *model.Model, adminPassword string) error {
 	if err != nil {
 		return err
 	}
-	if len(ls.Children("sidebar_items")) == 0 {
+	existing := ls.Children("sidebar_items")
+	have := map[string]bool{}
+	for _, r := range existing {
+		have[r.Str("name1")] = true
+	}
+	// Seed every built-in row on a fresh site; on an existing one append only
+	// built-ins added since (e.g. Certificates), keeping the admin's rows.
+	if len(existing) == 0 || len(have) > 0 && !allPresent(have) {
 		var rows []any
+		for _, r := range existing {
+			rows = append(rows, map[string]any(r))
+		}
 		for _, n := range StandardSidebar {
-			rows = append(rows, map[string]any{"name1": n, "is_standard": 1, "item_type": "Built-in", "hidden": 0})
+			if !have[n] {
+				rows = append(rows, map[string]any{"name1": n, "is_standard": 1, "item_type": "Built-in", "hidden": 0})
+			}
 		}
 		if _, err := m.Store.Update(ctx, q, actor.System, "LMS Settings", "LMS Settings", document.Doc{"sidebar_items": rows}); err != nil {
 			return fmt.Errorf("sidebar: %w", err)
@@ -134,4 +146,13 @@ func loadFixtures(ctx context.Context, m *model.Model) error {
 		}
 	}
 	return nil
+}
+
+func allPresent(have map[string]bool) bool {
+	for _, n := range StandardSidebar {
+		if !have[n] {
+			return false
+		}
+	}
+	return true
 }

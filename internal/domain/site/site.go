@@ -9,6 +9,7 @@ import (
 	"embed"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"lms/internal/compat"
 	"lms/internal/document"
 	"lms/internal/domain/common"
+	"lms/internal/domain/evaluation"
 	"lms/internal/files"
 	"lms/internal/platform"
 )
@@ -60,6 +62,35 @@ func Mount(p *platform.Platform, e *echo.Echo, _ *files.Files) {
 	e.GET("/docs", func(c *echo.Context) error { return docsIndex(c, p) })
 	e.GET("/docs/:slug", func(c *echo.Context) error { return docsArticle(c, p, c.Param("slug")) })
 	e.GET("/docs/", func(c *echo.Context) error { return c.Redirect(http.StatusMovedPermanently, "/docs") })
+	e.GET("/verify", func(c *echo.Context) error { return verify(c, p, c.QueryParam("number")) })
+	e.GET("/verify/:number", func(c *echo.Context) error {
+		// Numbers may contain "/"; an escaped one (%2F) arrives still encoded.
+		n, err := url.PathUnescape(c.Param("number"))
+		if err != nil {
+			n = c.Param("number")
+		}
+		return verify(c, p, n)
+	})
+}
+
+type verifyData struct {
+	Brand  Brand
+	Number string
+	Result *evaluation.Verification
+}
+
+// verify is the public certificate check: a number in, published facts out.
+func verify(c *echo.Context, p *platform.Platform, number string) error {
+	ctx := model(c)
+	d := verifyData{Brand: brand(ctx, p), Number: strings.TrimSpace(number)}
+	if d.Number != "" {
+		res, err := evaluation.VerifyCertificate(ctx, p, d.Number)
+		if err != nil {
+			return err
+		}
+		d.Result = res
+	}
+	return render(c, http.StatusOK, "verify.html", d)
 }
 
 // Brand is what every public page shows in its header and footer.

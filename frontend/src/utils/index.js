@@ -632,6 +632,15 @@ const getSidebarItems = (forMobile = false) => {
 						'ProgrammingExerciseSubmission',
 					],
 				},
+				{
+					label: 'Certificates',
+					icon: 'Award',
+					to: 'Certificates',
+					condition: () => {
+						return !forMobile && isAdmin()
+					},
+					activeFor: ['Certificates', 'NewCertificate', 'CertificateForm'],
+				},
 			],
 		},
 	]

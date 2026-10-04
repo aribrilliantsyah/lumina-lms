@@ -76,6 +76,7 @@ const SECTION_MAP: Record<string, readonly string[]> = {
 		'Quizzes',
 		'Assignments',
 		'Programming Exercises',
+		'Certificates',
 	],
 	DISCOVER: ['Jobs', 'Statistics'],
 }

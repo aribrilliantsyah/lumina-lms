@@ -98,3 +98,39 @@ func TestHelpCenterRendersEveryArticleWithoutFrappeLinks(t *testing.T) {
 	resp, _ = g.GetURL("/docs/does-not-exist")
 	require.Equal(t, 404, resp.StatusCode)
 }
+
+func TestVerifyShowsOnlyPublishedCertificates(t *testing.T) {
+	env := newEnv(t)
+	env.User(t, "lulus@example.com", "LMS Student")
+	ins := func(num string, published int, expiry any) {
+		_, err := env.P.Model.Insert(env.Ctx, document.Doc{"doctype": "LMS Certificate", "member": "lulus@example.com",
+			"certificate_title": "K3 Umum", "certificate_number": num, "source": "Uploaded",
+			"certificate_file": "/files/k3.pdf", "issue_date": "2026-01-05", "expiry_date": expiry, "published": published})
+		require.NoError(t, err)
+	}
+	ins("K3-2026-001", 1, nil)
+	ins("K3-2026-002", 0, nil)
+	ins("K3-2020-001", 1, "2021-01-01")
+	ins("K3/2026/009", 1, nil)
+
+	g := env.Guest()
+	resp, body := g.GetURL("/verify")
+	require.Equal(t, 200, resp.StatusCode)
+	require.Contains(t, string(body), "Verify a certificate")
+
+	_, body = g.GetURL("/verify?number=k3-2026-001")
+	require.Contains(t, string(body), "Valid certificate")
+	require.Contains(t, string(body), "K3 Umum")
+	require.Contains(t, string(body), "Jan 5, 2026")
+
+	_, body = g.GetURL("/verify/K3%2F2026%2F009")
+	require.Contains(t, string(body), "Valid certificate", "an escaped slash in the path must still verify")
+
+	_, body = g.GetURL("/verify/K3-2020-001")
+	require.Contains(t, string(body), "expired")
+
+	_, body = g.GetURL("/verify?number=K3-2026-002")
+	require.Contains(t, string(body), "No published certificate")
+	require.NotContains(t, string(body), "K3 Umum")
+	require.False(t, frappeRe.MatchString(string(body)))
+}

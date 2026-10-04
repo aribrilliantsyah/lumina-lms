@@ -122,6 +122,7 @@ export async function loadMobileNavLinks(
 		addLink(others, 'Quizzes', 'CircleHelp', 'Quizzes')
 		addLink(others, 'Assignments', 'Pencil', 'Assignments')
 		addLink(others, 'Programming Exercises', 'Code', 'ProgrammingExercises')
+		addLink(others, 'Certificates', 'Award', 'Certificates')
 	}
 
 	addSessionLinks(others, viewer)

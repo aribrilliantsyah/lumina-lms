@@ -45,8 +45,8 @@ func TestSidebarItems(t *testing.T) {
 	var out map[string]any
 	mod.Call(t, "lms.lms.api.update_sidebar_item", map[string]any{"webpage": hb, "icon": "book"}, &out)
 	rows := sidebarRows(t, out)
-	require.Len(t, rows, 14)
-	last := rows[13]
+	require.Len(t, rows, 15)
+	last := rows[14]
 	require.Equal(t, strings.ToLower(hb), last["name1"])
 	require.Equal(t, hb, last["web_page"])
 	require.Equal(t, "Handbook", last["label"])
@@ -56,8 +56,8 @@ func TestSidebarItems(t *testing.T) {
 	// Re-icon keeps a single row.
 	mod.Call(t, "lms.lms.api.update_sidebar_item", map[string]any{"webpage": hb, "icon": "star"}, &out)
 	rows = sidebarRows(t, out)
-	require.Len(t, rows, 14)
-	require.Equal(t, "star", rows[13]["icon"])
+	require.Len(t, rows, 15)
+	require.Equal(t, "star", rows[14]["icon"])
 
 	// Reorder + hide via save_sidebar_items.
 	payload := []any{}
@@ -98,7 +98,7 @@ func TestSidebarItems(t *testing.T) {
 
 	mod.Call(t, "lms.lms.api.delete_sidebar_item", map[string]any{"webpage": hb}, nil)
 	mod.Call(t, "lms.lms.api.get_sidebar_settings", nil, &out)
-	require.Len(t, sidebarRows(t, out), 13)
+	require.Len(t, sidebarRows(t, out), 14)
 }
 
 func TestLMSSettingsValidate(t *testing.T) {

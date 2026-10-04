@@ -137,6 +137,7 @@ describe('loadMobileNavLinks', () => {
 			'Quizzes',
 			'Assignments',
 			'Programming Exercises',
+			'Certificates',
 			'Notifications',
 			'Profile',
 			'Log out',

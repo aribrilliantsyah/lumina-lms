@@ -91,6 +91,11 @@ func registerCertificateHooks(p *platform.Platform) {
 
 func validateCertificateCriteria(ctx context.Context, p *platform.Platform, a actor.Actor, d document.Doc) error {
 	course, batch, member := d.Str("course"), d.Str("batch_name"), d.Str("member")
+	// An uploaded certificate is its own evidence (offline or earlier training),
+	// so staff may record it without the enrollment/completion checks.
+	if d.Str("source") == sourceUploaded && a.HasAnyRole(common.RoleModerator, common.RoleInstructor, common.RoleEvaluator, "System Manager") {
+		return nil
+	}
 	if course == "" && batch == "" && !a.HasAnyRole(common.RoleModerator, common.RoleInstructor, common.RoleEvaluator) {
 		return compat.Validation("Course or Batch is required to issue a certificate.")
 	}

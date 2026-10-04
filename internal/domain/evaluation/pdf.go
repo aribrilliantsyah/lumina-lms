@@ -66,6 +66,9 @@ func downloadPDF(c *echo.Context, p *platform.Platform, f *files.Files, a compat
 	if !p.Perm.Can(ctx, actor.From(ctx), doctype, perm.Print, doc) {
 		return compat.Permission("No permission for %s", doctype)
 	}
+	if handled, err := uploadedPDF(c, f, doc); handled {
+		return err
+	}
 	html, err := certificateHTML(ctx, p, f, doc, a.String("format"))
 	if err != nil {
 		return err

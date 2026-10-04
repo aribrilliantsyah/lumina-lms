@@ -128,7 +128,7 @@ func TestSidebarAndUploads(t *testing.T) {
 	mod := env.Login(t, "m@x.com")
 	var sb map[string]any
 	mod.Call(t, "lms.lms.api.get_sidebar_settings", nil, &sb)
-	require.Len(t, sb["sidebar_rows"], 13)
+	require.Len(t, sb["sidebar_rows"], 14)
 	r := mod.Upload(t, "a.txt", []byte("hello"), map[string]string{"is_private": "1"})
 	require.Equal(t, 200, r.Status, string(r.Body))
 	var f map[string]any

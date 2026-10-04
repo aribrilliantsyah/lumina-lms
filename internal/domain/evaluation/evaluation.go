@@ -13,6 +13,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerEvaluator(p)
 	registerPermissions(p)
 	registerCertificates(p)
+	registerManualCertificates(p)
 	registerRequests(p)
 	registerGoogle(p)
 	registerPDF(p, f)

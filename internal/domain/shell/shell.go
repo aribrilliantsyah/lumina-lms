@@ -34,7 +34,7 @@ var LegacyVisibilityFields = []string{"courses", "batches", "certifications", "j
 
 // StandardSidebarItems are the built-in sidebar rows.
 var StandardSidebarItems = []string{"home", "search", "notifications", "courses", "programs", "batches",
-	"certifications", "jobs", "statistics", "contact_us", "quizzes", "assignments", "programming_exercises"}
+	"certifications", "jobs", "statistics", "contact_us", "quizzes", "assignments", "programming_exercises", "certificates"}
 
 var lmsSettingsFields = []string{
 	"allow_guest_access", "prevent_skipping_videos", "contact_us_email", "contact_us_url",

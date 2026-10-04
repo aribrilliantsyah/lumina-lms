@@ -31,6 +31,7 @@ const BUILT_IN_LABELS: Record<string, () => string> = {
 	quizzes: () => __('Quizzes'),
 	assignments: () => __('Assignments'),
 	programming_exercises: () => __('Programming Exercises'),
+	certificates: () => __('Certificates'),
 }
 
 export const builtInLabel = (name1: string): string =>
@@ -53,6 +54,7 @@ const BUILT_IN_ICONS: Record<string, string> = {
 	quizzes: 'CircleHelp',
 	assignments: 'Pencil',
 	programming_exercises: 'Code',
+	certificates: 'Award',
 }
 
 export const builtInIcon = (name1: string): string | undefined =>

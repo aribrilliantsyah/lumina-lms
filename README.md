@@ -1,55 +1,35 @@
-# lumina-go
+# Lumina
 
-An LMS (Frappe Learning's Vue frontend) running on a Go backend. There is no Python, no Frappe/bench, no Redis and no Node at runtime. It ships as **one binary plus one PostgreSQL database**.
+Lumina is a self-hosted learning management system. Use it to run courses, batches, live classes, quizzes, assignments, programming exercises and certificates, all from one Go binary and one PostgreSQL database. Python, Redis and a separate Node service are not needed at runtime.
 
-## Tech stack
+The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kept as is. The backend has been rewritten in Go and speaks the same API, so the frontend runs unchanged. The product is white-label: you set the name, logo, homepage and help links, and nothing points back to Frappe.
 
-| Layer | Technology |
+## Features
+
+| Area | What you get |
 |---|---|
-| Language / runtime | Go 1.27, a single static binary (`bin/lms`) |
-| HTTP server | [Echo v5](https://github.com/labstack/echo) that speaks Frappe's wire protocol (`/api/method/*`, `/api/resource/*`) unchanged for the frontend |
-| Database | PostgreSQL (host install), driver [pgx v5](https://github.com/jackc/pgx), SQL builder [squirrel](https://github.com/Masterminds/squirrel) |
-| Schema / migrations | DocType JSON is embedded and synced to tables on start. System tables use [goose](https://github.com/pressly/goose) (`migrations/`) |
-| Realtime (WebSocket) | Socket.IO server in Go ([zishang520/socket.io](https://github.com/zishang520/socket.io)), namespace `/<site>`, same process and port as HTTP |
-| Background jobs | In-process scheduler (`internal/jobs`: hourly/daily jobs that replace the Frappe scheduler) plus goroutine enqueue for one-off work |
-| Email | Postgres outbox (`mail_outbox`), sent every 30 s over SMTP with [go-mail](https://github.com/wneessen/go-mail) |
-| Auth | Session cookie and CSRF token stored in Postgres (`sessions`), passwords hashed with argon2id |
-| Templates | `html/template` for server pages, [pongo2](https://github.com/flosch/pongo2) for Jinja-style email/certificate templates, [bluemonday](https://github.com/microcosm-cc/bluemonday) for HTML sanitising |
-| Files | Local disk (`LMS_FILES_DIR`), served at `/files` and `/private/files` with permission checks |
-| Certificate PDF | Headless Chrome/Chromium or wkhtmltopdf, whichever is on `PATH` |
-| Frontend | Vue 3, vue-router, Pinia, frappe-ui, `@framework/ui` (vendored), Tailwind CSS 3, `@lucide/vue` icons, socket.io-client |
-| Frontend build | Vite 7 + PWA plugin, pnpm. The output (`web/dist`) is embedded into the binary with `go:embed` |
-| Tests | Go `testing` + testify (each test gets a throwaway Postgres DB cloned from a template), Vitest, Playwright |
+| Courses | Chapters, lessons (rich text, video, embeds, SCORM), progress tracking, reviews, paid courses |
+| Batches & programs | Cohorts with schedules, seats, live classes (Zoom / Google Meet), announcements, learning paths |
+| Assessments | Quizzes, assignments, programming exercises with a self-hosted code runner |
+| Certificates | Automatic on completion, after an evaluation, in bulk for a batch, or issued by hand (generated from a template **or** an uploaded PDF) with a unique certificate number and a public **/verify** page |
+| Public site | Homepage (`/`), course catalog (`/catalog`), built-in Help Center (`/docs`). All server-rendered and configurable in Settings → Website |
+| People | Sign up, forgot password, roles (student, instructor, moderator, evaluator), profiles, jobs board |
+| Payments | Razorpay and Stripe, coupons, transactions |
+| Admin | Branding, sidebar, email accounts and templates, data import, statistics |
+| Realtime | In-app notifications and live updates over Socket.IO |
 
-### What replaced what
+## Quick start
 
-| Frappe LMS (Python) | lumina-go |
-|---|---|
-| Frappe framework + bench | `cmd/lms` (one binary) |
-| MariaDB | PostgreSQL |
-| Python whitelisted methods (`lms.lms.api.*`, `frappe.client.*`) | Go handlers under the same names. All 175 methods the frontend calls are implemented |
-| Redis cache / queue + RQ workers | Not needed: sessions and mail outbox live in Postgres, jobs run inside the process |
-| Frappe scheduler | `internal/jobs` |
-| Node socket.io server (`realtime/`) | Socket.IO inside the Go binary |
-| Jinja (www/, emails) | `html/template` / pongo2 |
-| Desk UI (`/app`) | Not shipped. Every setting the LMS needs lives in the LMS Settings dialog |
-
-## Requirements
-
-- Go 1.27, Node 24 + pnpm (needed to build the frontend only)
-- PostgreSQL on the host. Default `postgres:postgres@localhost:5432`, database `db_lumina_go` (created automatically)
-- Optional: Chrome/Chromium or wkhtmltopdf on `PATH` for certificate PDFs
-
-## Run locally
+Requirements: Go 1.27, Node 24+ with pnpm (only to build the frontend), and PostgreSQL running on the host.
 
 ```bash
-cp .env.example .env   # port, database, admin password
-make run               # build frontend + binary, create DB if missing, migrate, serve
+cp .env.example .env     # set the port, database URL and admin password
+make run                 # builds frontend + binary, creates the DB if missing, migrates, serves
 ```
 
-Open http://localhost:8000 (or your `LMS_PORT`). Log in as `Administrator` with the password from `LMS_ADMIN_PASSWORD`.
+Open `http://localhost:8000` (or whatever `LMS_PORT` is set to). The public homepage lives at `/` and the app at `/lms`. Log in as `Administrator` with the password from `LMS_ADMIN_PASSWORD`.
 
-Add users from the CLI (or sign up at `/signup`, or use Settings → Members):
+To add users from the CLI (you can also sign up at `/signup` or use Settings → Members):
 
 ```bash
 LMS_PASSWORD=secret ./bin/lms user add teacher@example.com Teacher "Course Creator"
@@ -58,34 +38,69 @@ LMS_PASSWORD=secret ./bin/lms user passwd teacher@example.com
 
 Roles: `LMS Student` (default), `Course Creator`, `Moderator`, `Batch Evaluator`, `System Manager`.
 
-Frontend dev with hot reload: keep the server running, then run `cd frontend && pnpm dev` (port 8080, which proxies `/api`, `/socket.io` and files to the server).
+## Certificates
 
-### Email
+Lumina can issue a certificate in four ways:
 
-Signup, forgot-password, enrolment and certificate mails are queued in Postgres and go out once a mail server is configured:
+1. **On completion.** Turn on *Completion certificate* in a course's settings. Learners get the certificate when they reach 100%.
+2. **After an evaluation.** For paid or batch certificates, an evaluator records a pass and issues the certificate.
+3. **In bulk.** Batch → *Generate Certificates* issues one certificate per student.
+4. **By hand.** Sidebar → **Certificates** → *Issue Certificate*:
+   - *Generate*: the PDF is rendered from a certificate template whenever it is downloaded.
+   - *Upload PDF*: store a finished PDF, for example a signed certificate or one from offline training.
+   - Fill in the member, a course, batch or free title, the issue and expiry dates, evaluator, grade and remarks.
+   - Leave **Certificate number** empty to get `CERT-<year>-00001` (counted per year), or type your own. Numbers are unique regardless of case.
 
-1. **In the app** (preferred): Settings → Email Accounts → add an account with *Enable Outgoing* and *Default Outgoing* checked.
-2. **Or in `.env`**: `LMS_SMTP_HOST`, `LMS_SMTP_PORT`, `LMS_SMTP_USER`, `LMS_SMTP_PASSWORD`, `LMS_SMTP_FROM`. These are used only when no default outgoing account exists.
+Every published certificate can be checked at `/verify?number=<number>`. The check works without logging in and shows the holder, the course, the dates and whether the certificate has expired.
 
-Mail queued before a server was configured is sent once one is set. Failed sends are retried up to 5 times.
+Generated PDFs need Chrome/Chromium or wkhtmltopdf on the server's `PATH`. Uploaded PDFs do not.
+
+## Email
+
+Signup, password reset, enrolment and certificate emails are queued in Postgres and sent once a mail server is configured. There are two ways to configure one:
+
+1. **In the app** (preferred): Settings → Email Accounts, then add an account with *Enable Outgoing* and *Default Outgoing* checked.
+2. **In `.env`**: set `LMS_SMTP_HOST`, `LMS_SMTP_PORT`, `LMS_SMTP_USER`, `LMS_SMTP_PASSWORD` and `LMS_SMTP_FROM`. These are used only when no default outgoing account exists.
+
+Mail queued before a server was configured goes out once one is set. A failed send is retried up to 5 times.
 
 ## Configuration
 
-Everything is set in `.env`. The binary reads `./.env` on start, or the file named in `LMS_ENV_FILE`. Shell-exported variables override the file.
+All settings live in `.env`. On start the binary reads `./.env`, or the file named in `LMS_ENV_FILE`. Variables exported in the shell take precedence over the file.
 
-| Var | Default | |
+| Variable | Default | |
 |---|---|---|
 | `LMS_PORT` | `8000` | listen port |
-| `LMS_ADDR` | `:$LMS_PORT` | full listen address, overrides the port |
+| `LMS_ADDR` | `:$LMS_PORT` | full listen address; overrides the port |
 | `LMS_DATABASE_URL` | (required) | Postgres DSN |
-| `LMS_TEST_DATABASE_URL` | | admin DSN used by Go tests to create throwaway DBs |
-| `LMS_PATH` | `lms` | SPA URL prefix |
-| `LMS_SITE_NAME` | `lms.localhost` | boot site name and Socket.IO namespace |
-| `LMS_FILES_DIR` | `./data/files` | uploads |
+| `LMS_TEST_DATABASE_URL` | | admin DSN the Go tests use to create throwaway databases |
+| `LMS_PATH` | `lms` | URL prefix of the app |
+| `LMS_SITE_NAME` | `lms.localhost` | site name and Socket.IO namespace |
+| `LMS_FILES_DIR` | `./data/files` | where uploads are stored |
 | `LMS_ADMIN_PASSWORD` | | applied to Administrator on every start |
-| `LMS_DEV` | | `1` = debug logs, log every failing API call |
-| `LMS_COOKIE_SECURE` | | `1` behind HTTPS |
+| `LMS_DEV` | | `1` turns on debug logs and logs every failing API call |
+| `LMS_COOKIE_SECURE` | | set to `1` when running behind HTTPS |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
+
+Branding (name, logo, favicon), homepage content, the sidebar and integrations are configured in the app under **Settings**.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Go 1.27, one static binary (`bin/lms`) |
+| HTTP | [Echo v5](https://github.com/labstack/echo). Serves the API the frontend expects (`/api/method/*`, `/api/resource/*`) |
+| Database | PostgreSQL via [pgx v5](https://github.com/jackc/pgx) and [squirrel](https://github.com/Masterminds/squirrel) |
+| Schema | Embedded DocType JSON, synced to tables on start. System tables use [goose](https://github.com/pressly/goose) migrations |
+| Realtime | Socket.IO in Go ([zishang520/socket.io](https://github.com/zishang520/socket.io)), on the same port as HTTP |
+| Jobs | In-process scheduler (`internal/jobs`) plus goroutines for one-off work. No queue server |
+| Email | Postgres outbox, sent over SMTP with [go-mail](https://github.com/wneessen/go-mail) |
+| Auth | Session cookie and CSRF token stored in Postgres; argon2id password hashes |
+| Templates | `html/template` (public site, Help Center), [pongo2](https://github.com/flosch/pongo2) (emails, certificates), [goldmark](https://github.com/yuin/goldmark) (Help Center Markdown), [bluemonday](https://github.com/microcosm-cc/bluemonday) (sanitising) |
+| Files | Local disk, served at `/files` and `/private/files` with permission checks |
+| Frontend | Vue 3, vue-router, Pinia, frappe-ui, Tailwind CSS, `@lucide/vue`, socket.io-client |
+| Frontend build | Vite 7 + PWA, pnpm. The build output (`web/dist`) is embedded with `go:embed` |
+| Tests | Go `testing` + testify (each test gets its own Postgres database), Vitest, Playwright |
 
 ## Project layout
 
@@ -93,35 +108,44 @@ Everything is set in `.env`. The binary reads `./.env` on start, or the file nam
 cmd/lms/              entry point: serve | migrate | user add | user passwd
 internal/
   app/                wiring: Echo, middleware, areas, scheduler
-  compat/             Frappe wire protocol, errors, method registry, inventory.tsv
-  schema/             embedded DocType JSON (72 LMS + 33 core) → Postgres tables
+  compat/             wire protocol, errors, method registry
+  schema/             embedded DocType JSON → Postgres tables
   store/ model/       SQL access, document lifecycle (validate, hooks, naming, permissions)
-  perm/               role permissions (same matrix as Frappe docperms)
-  auth/ realtime/     sessions/CSRF/login, Socket.IO
+  perm/               role permissions
+  auth/ realtime/     sessions, CSRF, login; Socket.IO
   files/ mail/ jobs/  uploads, mail outbox, scheduler
-  web/                login page, SPA shell + boot data, embedded assets
-  domain/<area>/      business logic per area: course, lesson, assessment, batch,
-                      evaluation, community, admin, payment, job, shell
+  helpdocs/           Help Center articles (Markdown, embedded)
+  web/                login page, app shell + boot data, embedded assets
+  domain/<area>/      business logic: course, lesson, assessment, batch, evaluation
+                      (incl. certificates), community, admin, payment, job, shell,
+                      site (homepage, catalog, /docs, /verify)
 migrations/           system tables (sessions, passwords, mail outbox)
 frontend/             Vue app (pnpm), builds into web/dist
+branding/             Lumina logo sources
 e2e/                  Playwright specs
 ```
 
-## Make targets
+## Development
 
-| | |
+| Command | |
 |---|---|
 | `make run` | build everything and serve |
 | `make build` | `pnpm install && pnpm build`, then `go build -o bin/lms` |
-| `make migrate` | create DB if missing, migrate, sync schema, seed |
-| `make db` | create the database if missing |
+| `make migrate` | create the DB if missing, migrate, sync schema, seed |
 | `make test` | Go tests |
 | `make test-frontend` | Vitest |
 
-E2E against a running server: `PLAYWRIGHT_BASE_URL=http://localhost:8000 npx playwright test`.
+For frontend hot reload, keep the server running and run `cd frontend && pnpm dev` (port 8080; it proxies `/api`, `/socket.io` and file requests to the server).
 
-## Docs
+To run E2E tests against a running server: `PLAYWRIGHT_BASE_URL=http://localhost:8000 npx playwright test`.
 
-- `docs/superpowers/specs/2026-10-02-go-backend-design.md`: architecture and decisions
-- `docs/superpowers/plans/`: roadmap and method inventory
-- `docs/superpowers/AGENT_BRIEF.md`: conventions for working on an area
+To edit the Help Center, change the Markdown files in `internal/helpdocs/content/` and rebuild.
+
+## Roadmap
+
+- AI features (course assistant, semantic search with pgvector)
+- Hardening: login rate limits, audit log, Dockerfile, CI, backups
+
+## License
+
+AGPL-3.0, the same as the upstream frontend. See [LICENSE](LICENSE).

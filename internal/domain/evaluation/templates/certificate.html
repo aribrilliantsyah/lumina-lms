@@ -22,7 +22,7 @@
 
     <div style="margin-bottom: 12rem; width: 70%;">
         has successfully completed the
-        <span style="font-weight: 900;"> {{ course.title }} </span> course
+        <span style="font-weight: 900;"> {% if course.title %}{{ course.title }}{% else %}{{ doc.certificate_title }}{% endif %} </span> course
         including all required assessments
         on {{ issue_date }}.
     </div>
@@ -50,4 +50,9 @@
         </div>
         {% endif %}
     </div>
+    {% if doc.certificate_number %}
+    <div style="margin-top: 3rem; font-size: 0.75rem; color: gray;">
+        Certificate No. {{ doc.certificate_number }}{% if doc.grade %} · Grade {{ doc.grade }}{% endif %}
+    </div>
+    {% endif %}
 </div>

@@ -132,6 +132,12 @@ export const NAV_TARGETS: NavTarget[] = [
 		icon: 'lucide-code',
 		route: 'ProgrammingExercises',
 	},
+	{
+		id: 'certificates',
+		label: 'Certificates',
+		icon: 'lucide-award',
+		route: 'Certificates',
+	},
 ]
 
 /** Nav targets whose page this user is being offered in the sidebar. */

@@ -1,0 +1,57 @@
+{{template "head" .}}
+<title>Verify a certificate · {{.Brand.Name}}</title>
+<meta name="robots" content="noindex" />
+<style>
+.vh{padding:36px 0 20px;border-bottom:1px solid var(--line)}
+.vh h1{font-size:26px}
+.vf{display:flex;gap:8px;margin-top:16px;max-width:460px}
+.vf input{flex:1}
+.res{max-width:620px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.res .hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:#16a34a;flex:none}
+.dot.warn{background:#d97706}.dot.bad{background:#dc2626}
+.res dl{display:grid;grid-template-columns:160px 1fr;margin:0}
+.res dt,.res dd{margin:0;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.res dt{color:var(--ink3)}
+.res dd{font-variant-numeric:tabular-nums}
+.res dl>*:nth-last-child(-n+2){border-bottom:0}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+</style>
+</head>
+<body>
+{{template "topbar" .}}
+<div class="vh"><div class="wrap">
+  <div class="kicker">Certificates</div>
+  <h1 style="margin-top:6px">Verify a certificate</h1>
+  <p class="muted" style="margin:6px 0 0">Enter the certificate number printed on the certificate.</p>
+  <form class="vf" method="get" action="/verify">
+    <input class="q mono" type="search" name="number" value="{{.Number}}" placeholder="CERT-2026-00001" aria-label="Certificate number" required />
+    <button class="btn solid" type="submit">Verify</button>
+  </form>
+</div></div>
+<section><div class="wrap">
+{{if .Number}}
+  {{with .Result}}
+  <div class="res">
+    <div class="hd">{{if .Expired}}<span class="dot warn"></span>Valid certificate, expired{{else}}<span class="dot"></span>Valid certificate{{end}}</div>
+    <dl>
+      <dt>Certificate No.</dt><dd class="mono">{{.Number}}</dd>
+      <dt>Issued to</dt><dd>{{.Member}}</dd>
+      {{if .Course}}<dt>Course</dt><dd>{{.Course}}</dd>{{end}}
+      {{if .Batch}}<dt>Batch</dt><dd>{{.Batch}}</dd>{{end}}
+      {{if .Grade}}<dt>Grade</dt><dd>{{.Grade}}</dd>{{end}}
+      {{if .Evaluator}}<dt>Evaluated by</dt><dd>{{.Evaluator}}</dd>{{end}}
+      <dt>Issue date</dt><dd>{{.IssueDate}}</dd>
+      {{if .ExpiryDate}}<dt>Expiry date</dt><dd>{{.ExpiryDate}}</dd>{{end}}
+    </dl>
+  </div>
+  {{else}}
+  <div class="res"><div class="hd" style="border-bottom:0"><span class="dot bad"></span>No published certificate has the number <span class="mono">{{.Number}}</span>.</div></div>
+  {{end}}
+{{else}}
+  <p class="muted" style="margin:0">Certificates issued by {{.Brand.Name}} carry a number such as <span class="mono">CERT-2026-00001</span>.</p>
+{{end}}
+</div></section>
+{{template "footer" .}}
+</body>
+</html>

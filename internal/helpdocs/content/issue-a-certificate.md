@@ -1,6 +1,6 @@
 # Issue a certificate
 
-Lumina can issue certificates in three ways: automatically when a learner completes a course, after a one-to-one evaluation, or in bulk for everyone in a batch. Learners can download their certificates as PDFs and find them on the **Certificates** tab of their profile.
+Lumina can issue certificates in four ways: automatically when a learner completes a course, after a one-to-one evaluation, in bulk for everyone in a batch, or by hand from the **Certificates** page. Learners can download their certificates as PDFs and find them on the **Certificates** tab of their profile.
 
 ## Completion certificates (courses)
 
@@ -44,6 +44,26 @@ Evaluators set their hours on their profile's **Slots** tab: click **Add Slot** 
 3. Choose the **Course**, **Evaluator**, **Issue Date**, optional **Expiry Date** and **Template**.
 4. Leave **Published** on to list certificates on the certified participants page.
 5. Click **Save**.
+
+## Issue a certificate by hand
+
+Moderators, instructors and evaluators see **Certificates** in the sidebar. It lists every certificate with its number, member, course and source.
+
+1. Click **Issue Certificate**.
+2. Choose the **Certificate source**:
+   - **Generate** builds the PDF from a certificate template each time it is downloaded. Leave **Template** empty for the standard design.
+   - **Upload PDF** stores a finished PDF you already have, such as a signed certificate or one from an offline training. Upload it under **Certificate PDF**.
+3. Pick the **Member**, then a **Course** or **Batch**. For a certificate that belongs to neither, fill in **Certificate title** instead.
+4. Set the **Issue date**, plus an optional **Expiry date**, **Evaluator**, **Grade** and **Remarks**.
+5. Enter a **Certificate number**, or leave it empty to have one assigned (`CERT-<year>-00001`, counting up per year). Numbers are unique and may contain letters, digits and `. _ / -`.
+6. Leave **Published** on to list the certificate on Certified Members and make its number verifiable.
+7. Click **Save**.
+
+Certificates issued from a template still require the member to have completed the course. Uploaded certificates are the evidence themselves, so they can be recorded for anyone.
+
+## Verify a certificate
+
+Anyone can check a certificate at **/verify** (for example `https://your-site/verify?number=CERT-2026-00001`). The page confirms the holder, course, grade and dates of a **published** certificate, and says when it has expired. Unpublished certificates are reported as not found.
 
 ## Where certificates appear
 

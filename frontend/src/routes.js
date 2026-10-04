@@ -344,6 +344,24 @@ export const routes = [
 		],
 	},
 	{
+		path: '/certificates',
+		name: 'Certificates',
+		component: () => import('@/pages/Certificates.vue'),
+		children: [
+			{
+				path: 'new',
+				name: 'NewCertificate',
+				component: () => import('@/pages/Forms/CertificateForm.vue'),
+			},
+			{
+				path: 'edit/:certificateName',
+				name: 'CertificateForm',
+				component: () => import('@/pages/Forms/CertificateForm.vue'),
+				props: true,
+			},
+		],
+	},
+	{
 		path: '/assignments/submissions',
 		name: 'AssignmentSubmissions',
 		component: () => import('@/pages/AssignmentSubmissions.vue'),
