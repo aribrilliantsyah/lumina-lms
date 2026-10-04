@@ -15,6 +15,8 @@ type StoredStatus = Record<string, Record<string, StoredStep[]>>;
 
 const onboardings = reactive<Record<string, OnboardingStep[]>>({});
 const onboardingStatus = useStorage<StoredStatus>("onboardingStatus", {});
+// Many components call useOnboarding; ask the server once per page load.
+const fetchedFor = new Set<string>();
 
 /**
  * Read and write the signed-in user's getting-started checklist for one app.
@@ -41,7 +43,12 @@ export function useOnboarding(appName: string): UseOnboarding | undefined {
       onboardingStatus.value?.[userId]?.[appName + "_onboarding_status"] || [],
   );
 
-  if (!onboardingSteps.value.length && !isOnboardingStepsCompleted.value) {
+  // Always ask the server while the checklist is open: it works out which
+  // steps are done from the data (a course, chapter, lesson exists), so a
+  // step finished on another device, by import, or through a path that never
+  // ticked it still shows as done. A copy in localStorage alone went stale.
+  if (!isOnboardingStepsCompleted.value && !fetchedFor.has(userId + appName)) {
+    fetchedFor.add(userId + appName);
     createResource({
       url: "frappe.onboarding.get_onboarding_status",
       cache: "onboarding_status",
@@ -50,6 +57,7 @@ export function useOnboarding(appName: string): UseOnboarding | undefined {
         onboardingStatus.value[userId] = data;
         syncStatus();
       },
+      onError: () => {},
     });
   }
 

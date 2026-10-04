@@ -2,6 +2,7 @@
 package desk
 
 import (
+	"context"
 	"encoding/json"
 	"sort"
 	"strings"
@@ -54,13 +55,16 @@ func Register(p *platform.Platform) {
 	r.Add("frappe.onboarding.get_onboarding_status", func(c *echo.Context, a compat.Args) (any, error) {
 		ctx := c.Request().Context()
 		v, err := m.Store.Value(ctx, m.DB(ctx), "User", actor.From(ctx).User, "onboarding_status")
-		if err != nil {
-			return map[string]any{}, nil
-		}
 		out := map[string]any{}
-		if s := document.ToString(v); s != "" {
-			_ = json.Unmarshal([]byte(s), &out)
+		if err == nil {
+			if s := document.ToString(v); s != "" {
+				_ = json.Unmarshal([]byte(s), &out)
+			}
 		}
+		// A step is done when what it asks for exists, however it was made
+		// (outline button, form, import, API). Stored ticks still count, so
+		// a skipped step stays skipped.
+		out["learning_onboarding_status"] = mergeLearningSteps(out["learning_onboarding_status"], learningFacts(ctx, m))
 		return out, nil
 	})
 	r.Add("frappe.onboarding.update_user_onboarding_status", func(c *echo.Context, a compat.Args) (any, error) {
@@ -201,5 +205,48 @@ func AllTimezones() []string {
 	}
 	sort.Strings(out)
 	tzOnce = out
+	return out
+}
+
+// learningSteps is the order of the Getting started checklist (AppSidebar.vue).
+var learningSteps = []struct{ name, query string }{
+	{"create_first_course", `SELECT EXISTS(SELECT 1 FROM lms_course)`},
+	{"create_first_chapter", `SELECT EXISTS(SELECT 1 FROM course_chapter)`},
+	{"create_first_lesson", `SELECT EXISTS(SELECT 1 FROM course_lesson)`},
+	{"create_first_quiz", `SELECT EXISTS(SELECT 1 FROM lms_quiz)`},
+	{"invite_students", `SELECT EXISTS(SELECT 1 FROM "user" u WHERE u.name NOT IN ('Administrator','Guest')
+		AND EXISTS(SELECT 1 FROM has_role r WHERE r.parent = u.name AND r.role = 'LMS Student')
+		AND NOT EXISTS(SELECT 1 FROM has_role r WHERE r.parent = u.name AND r.role = 'System Manager'))`},
+	{"create_first_batch", `SELECT EXISTS(SELECT 1 FROM lms_batch)`},
+	{"add_batch_student", `SELECT EXISTS(SELECT 1 FROM lms_batch_enrollment)`},
+	{"add_batch_course", `SELECT EXISTS(SELECT 1 FROM batch_course)`},
+}
+
+func learningFacts(ctx context.Context, m *model.Model) map[string]bool {
+	done := map[string]bool{}
+	for _, s := range learningSteps {
+		var ok bool
+		if err := m.DB(ctx).QueryRow(ctx, s.query).Scan(&ok); err == nil {
+			done[s.name] = ok
+		}
+	}
+	return done
+}
+
+// mergeLearningSteps returns the checklist in its canonical order with every
+// step completed that is stored as completed or exists in the data.
+func mergeLearningSteps(stored any, facts map[string]bool) []map[string]any {
+	prev := map[string]bool{}
+	if list, ok := stored.([]any); ok {
+		for _, it := range list {
+			if row, ok := it.(map[string]any); ok {
+				prev[document.ToString(row["name"])] = compat.Truthy(row["completed"])
+			}
+		}
+	}
+	out := make([]map[string]any, 0, len(learningSteps))
+	for _, s := range learningSteps {
+		out = append(out, map[string]any{"name": s.name, "completed": prev[s.name] || facts[s.name]})
+	}
 	return out
 }

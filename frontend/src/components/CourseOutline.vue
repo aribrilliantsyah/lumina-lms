@@ -87,6 +87,7 @@ import Draggable from 'vuedraggable'
 import ChapterRow from '@/components/ChapterRow.vue'
 import { openFormRoute } from '@/composables/useFormRoute'
 import type { OutlineChapter, OutlineLesson, Resource } from '@/types'
+import { useOnboarding } from '@framework/ui/components/Onboarding/index'
 
 interface DraggableEvent {
 	item: { __draggable_context: { element: OutlineChapter | OutlineLesson } }
@@ -278,6 +279,18 @@ const addLesson = createResource({
 	},
 })
 
+// Ticks the Getting started step. Guests have no checklist (useOnboarding
+// returns undefined), and before the sidebar registers the steps the call
+// throws; neither may break adding a lesson.
+const onboarding = useOnboarding('learning')
+function markOnboarding(step: string) {
+	try {
+		onboarding?.updateOnboardingStep(step)
+	} catch {
+		// checklist not set up yet; the server derives the step from the data
+	}
+}
+
 // Create the lesson immediately as "Untitled lesson", then open it in the
 // editor so the title is edited inline on the lesson itself.
 function createLessonInline(payload: {
@@ -290,6 +303,7 @@ function createLessonInline(payload: {
 		{
 			onSuccess(lessonName: string) {
 				creatingLessonChapter.value = ''
+				markOnboarding('create_first_lesson')
 				outline.reload().then(() => {
 					const created = (outline.data ?? [])
 						.flatMap((c) => c.lessons ?? [])
