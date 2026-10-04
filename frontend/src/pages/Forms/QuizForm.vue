@@ -409,6 +409,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { sanitizeOnWrite } from '@/utils/sanitizeOnWrite'
 import { useTelemetry } from '@framework/ui/telemetry/index'
+import { useOnboarding } from '@framework/ui/components/Onboarding/index'
 import { resourceErrorMessage, submitResource } from '@/utils/resource'
 
 const { brand } = sessionStore()
@@ -842,6 +843,16 @@ useKeyboardShortcuts({
 // Created on the title's blur, not on a keystroke: the docname comes from the title.
 const creating = ref(false)
 
+// Getting started: "Create your first quiz". Never let the checklist break a save.
+const onboarding = useOnboarding('learning')
+const markQuizStep = () => {
+	try {
+		onboarding?.updateOnboardingStep('create_first_quiz')
+	} catch {
+		// checklist not registered yet; the server derives the step from the data
+	}
+}
+
 const createIfNamed = async () => {
 	if (!isNew.value || creating.value) return
 	newQuiz.title = sanitizeOnWrite(newQuiz.title.trim())
@@ -853,6 +864,7 @@ const createIfNamed = async () => {
 			auto: false,
 		}).submit({ doc: { doctype: 'LMS Quiz', ...newQuiz } })
 		capture('quiz_created')
+		markQuizStep()
 		// The page is not remounted by this: the quizID watch above picks the quiz up.
 		router.replace({ name: 'QuizForm', params: { quizID: created.name } })
 	} catch (error) {

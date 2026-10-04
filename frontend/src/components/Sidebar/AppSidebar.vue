@@ -303,10 +303,11 @@ const steps = reactive([
 			minimize.value = true
 			let course = await getFirstCourse()
 			if (course) {
+				// Chapters and lessons are built in the Course editor tab.
 				router.push({
 					name: 'CourseDetail',
 					params: { courseName: course },
-					hash: '#settings',
+					hash: '#editor',
 				})
 			} else {
 				openFormRoute(router, { name: 'NewCourse' })
@@ -326,7 +327,7 @@ const steps = reactive([
 				router.push({
 					name: 'CourseDetail',
 					params: { courseName: course },
-					hash: '#settings',
+					hash: '#editor',
 				})
 			} else {
 				openFormRoute(router, { name: 'NewCourse' })
@@ -400,7 +401,8 @@ const steps = reactive([
 					params: {
 						batchName: batch,
 					},
-					hash: '#courses',
+					// Batch courses are managed in the batch's Settings tab.
+					hash: '#settings',
 				})
 			} else {
 				router.push({ name: 'Batches' })
