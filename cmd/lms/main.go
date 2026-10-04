@@ -90,7 +90,7 @@ func run() error {
 		return err
 	}
 	m := a.Platform.Model
-	if err := install.Run(ctx, m, os.Getenv("LMS_ADMIN_PASSWORD")); err != nil {
+	if err := install.Run(ctx, m, ""); err != nil {
 		return fmt.Errorf("install: %w", err)
 	}
 	switch os.Args[1] {

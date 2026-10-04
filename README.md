@@ -85,7 +85,6 @@ All settings live in `.env`. On start the binary reads `./.env`, or the file nam
 | `LMS_PATH` | `lms` | URL prefix of the app |
 | `LMS_SITE_NAME` | `lms.localhost` | site name and Socket.IO namespace |
 | `LMS_FILES_DIR` | `./data/files` | where uploads are stored |
-| `LMS_ADMIN_PASSWORD` | | recovery only: sets a password on the built-in `Administrator` system account. Leave empty normally |
 | `LMS_DEV` | | `1` turns on debug logs and logs every failing API call |
 | `LMS_COOKIE_SECURE` | | set to `1` when running behind HTTPS |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
