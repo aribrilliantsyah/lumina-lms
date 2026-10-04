@@ -66,6 +66,7 @@ func New(t *testing.T, areas ...domain.Area) *Env {
 	require.NoError(t, err)
 	ctx := model.Sudo(actor.With(context.Background(), actor.System))
 	require.NoError(t, install.Run(ctx, a.Platform.Model, "admin"))
+	require.NoError(t, install.MarkSetupComplete(ctx, a.Platform.Model))
 	srv := httptest.NewServer(a.Echo)
 	t.Cleanup(srv.Close)
 	return &Env{App: a, P: a.Platform, Server: srv, Mail: capture, Ctx: ctx}

@@ -33,6 +33,13 @@
    "fieldtype": "Int",
    "label": "Max Signups Allowed Per Hour",
    "default": "300"
+  },
+  {
+   "fieldname": "setup_complete",
+   "fieldtype": "Check",
+   "label": "Setup Complete",
+   "default": "0",
+   "read_only": 1
   }
  ],
  "permissions": [
@@ -51,5 +58,8 @@
    "select": 1
   }
  ],
- "issingle": 1
+ "issingle": 1,
+ "field_order": [
+  "setup_complete"
+ ]
 }

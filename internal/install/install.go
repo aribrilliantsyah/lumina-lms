@@ -89,6 +89,9 @@ func Run(ctx context.Context, m *model.Model, adminPassword string) error {
 	if err := loadFixtures(ctx, m); err != nil {
 		return err
 	}
+	if err := markExistingSitesSetUp(ctx, m); err != nil {
+		return err
+	}
 	// "Learning" was the upstream default name; an install that never chose
 	// its own name follows the product rename to Lumina.
 	ws, _ := m.Store.GetSingle(ctx, q, "Website Settings")
@@ -98,6 +101,32 @@ func Run(ctx context.Context, m *model.Model, adminPassword string) error {
 		}
 	}
 	return nil
+}
+
+// SetupComplete reports whether the first-run wizard has been finished.
+func SetupComplete(ctx context.Context, m *model.Model) bool {
+	v, err := m.Store.SingleValue(ctx, m.DB(ctx), "System Settings", "setup_complete")
+	return err == nil && document.ToInt(v) == 1
+}
+
+// MarkSetupComplete closes the first-run wizard (used by tests and upgrades).
+func MarkSetupComplete(ctx context.Context, m *model.Model) error {
+	_, err := m.Store.Update(ctx, m.DB(ctx), actor.System, "System Settings", "System Settings", document.Doc{"setup_complete": 1})
+	return err
+}
+
+// markExistingSitesSetUp: a database that already has real users predates the
+// wizard, so it must not be sent back through it.
+func markExistingSitesSetUp(ctx context.Context, m *model.Model) error {
+	if SetupComplete(ctx, m) {
+		return nil
+	}
+	var n int64
+	_ = m.DB(ctx).QueryRow(ctx, `SELECT count(*) FROM "user" WHERE name NOT IN ('Administrator', 'Guest')`).Scan(&n)
+	if n == 0 {
+		return nil
+	}
+	return MarkSetupComplete(ctx, m)
 }
 
 // DefaultAppName is the product name shown until a site sets its own.

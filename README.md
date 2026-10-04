@@ -25,11 +25,17 @@ The Vue frontend comes from Frappe Learning, with its UI library `frappe-ui` kep
 Requirements: Go 1.27, Node 24+ with pnpm (only to build the frontend), and PostgreSQL running on the host.
 
 ```bash
-cp .env.example .env     # set the port, database URL and admin password
+cp .env.example .env     # set the port and database URL
 make run                 # builds frontend + binary, creates the DB if missing, migrates, serves
 ```
 
-Open `http://localhost:8000` (or whatever `LMS_PORT` is set to). The public homepage lives at `/` and the app at `/lms`. Log in as `Administrator` with the password from `LMS_ADMIN_PASSWORD`.
+Open `http://localhost:8000` (or whatever `LMS_PORT` is set to). A new database sends every page to the **setup wizard** (`/setup`):
+
+1. **Administrator account**: full name, username, email and password. This account gets every role (System Manager, Moderator, Course Creator, Evaluator).
+2. **Organisation**: company or institution name, an optional logo (PNG, JPG, WebP or SVG; a square logo also becomes the favicon), time zone and contact email.
+3. **Review** the details and finish. You are signed in and land in the app at `/lms`.
+
+The wizard runs only once; after that `/setup` redirects to the login page. The public homepage lives at `/` and the app at `/lms`. To start over from an empty database, run `make reset-db`, which writes a `pg_dump` backup to `data/backups/` first.
 
 To add users from the CLI (you can also sign up at `/signup` or use Settings → Members):
 
@@ -79,7 +85,7 @@ All settings live in `.env`. On start the binary reads `./.env`, or the file nam
 | `LMS_PATH` | `lms` | URL prefix of the app |
 | `LMS_SITE_NAME` | `lms.localhost` | site name and Socket.IO namespace |
 | `LMS_FILES_DIR` | `./data/files` | where uploads are stored |
-| `LMS_ADMIN_PASSWORD` | | applied to Administrator on every start |
+| `LMS_ADMIN_PASSWORD` | | recovery only: sets a password on the built-in `Administrator` system account. Leave empty normally |
 | `LMS_DEV` | | `1` turns on debug logs and logs every failing API call |
 | `LMS_COOKIE_SECURE` | | set to `1` when running behind HTTPS |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
@@ -134,6 +140,7 @@ e2e/                  Playwright specs
 | `make run` | build everything and serve |
 | `make build` | `pnpm install && pnpm build`, then `go build -o bin/lms` |
 | `make migrate` | create the DB if missing, migrate, sync schema, seed |
+| `make reset-db` | back up, then drop and recreate the DB and uploads (next start opens `/setup`) |
 | `make test` | Go tests |
 | `make test-frontend` | Vitest |
 
