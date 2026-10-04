@@ -13,6 +13,7 @@ import (
 	"lms/internal/domain/lesson"
 	"lms/internal/domain/payment"
 	"lms/internal/domain/site"
+	"lms/internal/extapi"
 	"lms/internal/setup"
 )
 
@@ -30,5 +31,6 @@ func Areas() []domain.Area {
 		{Name: "job", Register: job.Register, Mount: job.Mount},
 		{Name: "site", Register: site.Register, Mount: site.Mount},
 		{Name: "setup", Register: setup.Register, Mount: setup.Mount},
+		{Name: "extapi", Register: extapi.Register, Mount: extapi.Mount},
 	}
 }

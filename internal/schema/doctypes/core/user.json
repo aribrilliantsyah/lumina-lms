@@ -245,6 +245,14 @@
    "fieldname": "branch",
    "fieldtype": "Data",
    "label": "Branch"
+  },
+  {
+   "fieldname": "external_id",
+   "fieldtype": "Data",
+   "label": "External ID",
+   "search_index": 1,
+   "read_only": 1,
+   "description": "Identifier of this person in the platform that created them through the API."
   }
  ],
  "permissions": [
@@ -299,5 +307,8 @@
  "autoname": "prompt",
  "title_field": "full_name",
  "search_fields": "full_name",
- "show_title_field_in_link": 1
+ "show_title_field_in_link": 1,
+ "field_order": [
+  "external_id"
+ ]
 }

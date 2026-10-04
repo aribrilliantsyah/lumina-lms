@@ -344,3 +344,20 @@ func signupData(ctx context.Context, p *platform.Platform) map[string]any {
 		"LMSPath":             common.LMSRoute(p, ""),
 	}
 }
+
+// SendInvite emails a "set your password" link to an existing user; used by
+// the participant API. It reports false when no outgoing mail is configured.
+func SendInvite(ctx context.Context, p *platform.Platform, c *echo.Context, user string) (bool, error) {
+	ctx = model.Sudo(actor.With(ctx, actor.System))
+	if !common.OutgoingMailConfigured(ctx, p, nil) {
+		return false, nil
+	}
+	doc, err := p.Store.Get(ctx, p.Model.DB(ctx), "User", user)
+	if err != nil {
+		return false, err
+	}
+	if err := sendWelcome(ctx, p, c, doc); err != nil {
+		return false, err
+	}
+	return true, nil
+}

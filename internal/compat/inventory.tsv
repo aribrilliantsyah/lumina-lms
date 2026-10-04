@@ -173,3 +173,10 @@ P7	auth	fe	lms.lms.api.get_application_users
 P7	guest	fe	lms.lms.api.get_job_details
 P7	guest	fe	lms.lms.api.get_job_opportunities
 P7	guest	fe	lms.lms.api.get_job_opportunities_count
+P10	auth	fe	lms.api_keys.alerts
+P10	auth	fe	lms.api_keys.create
+P10	auth	fe	lms.api_keys.list
+P10	auth	fe	lms.api_keys.logs
+P10	auth	fe	lms.api_keys.revoke
+P10	auth	fe	lms.api_keys.rotate
+P10	auth	fe	lms.api_keys.update
