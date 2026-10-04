@@ -40,6 +40,7 @@ declare module 'vue' {
     Coupons: typeof import('./src/components/Settings/Coupons/Coupons.vue')['default']
     CourseCard: typeof import('./src/components/CourseCard.vue')['default']
     CourseCardOverlay: typeof import('./src/components/CourseCardOverlay.vue')['default']
+    CourseCover: typeof import('./src/components/Courses/CourseCover.vue')['default']
     CourseCreatorCard: typeof import('./src/components/CourseCreatorCard.vue')['default']
     CourseDetailsSection: typeof import('./src/components/Courses/CourseDetailsSection.vue')['default']
     CourseInstructors: typeof import('./src/components/CourseInstructors.vue')['default']

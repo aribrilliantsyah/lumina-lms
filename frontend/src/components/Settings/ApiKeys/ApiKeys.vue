@@ -46,25 +46,18 @@
 			</div>
 			<div class="flex flex-col gap-2">
 				<span class="text-xs text-ink-gray-5">{{ __('Permissions') }}</span>
-				<label
+				<div
 					v-for="s in apiScopes"
 					:key="s.value"
-					class="flex items-start gap-2 rounded border border-outline-gray-1 px-3 py-2"
+					class="rounded border border-outline-gray-1 px-3 py-2"
 				>
-					<input
-						v-model="form.scopes"
-						type="checkbox"
-						:value="s.value"
-						class="mt-0.5 rounded border-outline-gray-3"
+					<Checkbox
+						:modelValue="form.scopes.includes(s.value)"
+						:label="`${__(s.label)} · ${s.value}`"
+						:description="__(s.description)"
+						@update:modelValue="(on: boolean) => toggleScope(s.value, on)"
 					/>
-					<span class="flex flex-col">
-						<span class="text-sm text-ink-gray-8">
-							{{ __(s.label) }}
-							<code class="ms-1 text-xs text-ink-gray-5">{{ s.value }}</code>
-						</span>
-						<span class="text-xs text-ink-gray-5">{{ __(s.description) }}</span>
-					</span>
-				</label>
+				</div>
 			</div>
 			<FormControl
 				v-model="form.allowed_ips"
@@ -245,7 +238,7 @@
 </template>
 
 <script setup lang="ts">
-import { Badge, Button, Dialog, Dropdown, FormControl, createResource, toast } from 'frappe-ui'
+import { Badge, Button, Checkbox, Dialog, Dropdown, FormControl, createResource, toast } from 'frappe-ui'
 import { computed, reactive, ref, watch } from 'vue'
 import SettingsLayout from '@/components/Layouts/settings/desktop/SettingsLayout.vue'
 // @ts-expect-error utils/dialogs.js is still plain JS, so it has no declarations
@@ -297,6 +290,12 @@ const canSave = computed(
 		originErrors.value.length === 0 &&
 		unsafeScopes.value.length === 0
 )
+
+function toggleScope(scope: ApiScope, on: boolean) {
+	form.scopes = on
+		? [...new Set([...form.scopes, scope])]
+		: form.scopes.filter((s) => s !== scope)
+}
 
 function startNew() {
 	Object.assign(form, {

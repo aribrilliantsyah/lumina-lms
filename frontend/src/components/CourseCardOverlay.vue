@@ -1,9 +1,13 @@
 <template>
 	<div class="border-2 rounded-5 min-w-80 max-w-sm">
 		<VideoPreview
+			v-if="course.data?.video_link || course.data?.image"
 			:video-link="course.data?.video_link"
 			:fallback-image="course.data?.image"
 		/>
+		<div v-else class="aspect-[750/422] w-full overflow-hidden rounded-t-5">
+			<CourseCover :color="course.data?.card_gradient" :label="course.data?.category" />
+		</div>
 		<div class="p-5">
 			<div class="text-3xl-semibold text-ink-gray-9 mb-4">
 				{{ priceLabel }}
@@ -152,6 +156,7 @@ import { resourceErrorMessage } from '@/utils/resource'
 import { useRouter } from 'vue-router'
 import CertificationLinks from '@/components/CertificationLinks.vue'
 import VideoPreview from '@/components/VideoPreview.vue'
+import CourseCover from '@/components/Courses/CourseCover.vue'
 import { useTelemetry } from '@framework/ui/telemetry/index'
 import { openExternal } from '@/utils/openExternal'
 import type {

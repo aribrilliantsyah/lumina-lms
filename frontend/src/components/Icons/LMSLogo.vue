@@ -12,18 +12,22 @@
 	>
 		<rect width="256" height="256" rx="56" class="lumina-tile" />
 		<g transform="translate(17.92 16.4) scale(0.86)">
-			<path d="M50 36 L102 88 L102 164 L206 164 L206 216 L50 216 Z" fill="#FFFFFF" />
+			<path d="M50 36 L102 88 L102 164 L206 164 L206 216 L50 216 Z" class="lumina-mark" />
 			<circle cx="162" cy="104" r="26" class="lumina-light" />
 		</g>
 	</svg>
 </template>
 
 <style scoped>
-/* token-exempt: the brand mark, fixed by definition */
+/* token-exempt-start: the brand mark keeps its colours in every theme */
 .lumina-tile {
 	fill: #4338ca;
+}
+.lumina-mark {
+	fill: #ffffff;
 }
 .lumina-light {
 	fill: #fbbf24;
 }
+/* token-exempt-end */
 </style>

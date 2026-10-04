@@ -65,24 +65,15 @@
 		>
 			<template #default="{ openFileSelector, uploading }">
 				<div
-					class="relative aspect-[750/422] w-full shrink-0 grid place-items-center overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-gray-2 sm:w-56"
-					:style="
-						doc?.card_gradient ? { backgroundColor: wellColor } : undefined
-					"
+					class="relative aspect-[750/422] w-full shrink-0 overflow-hidden rounded-6 border border-outline-gray-2 sm:w-56"
 				>
 					<button
 						type="button"
-						class="grid size-full place-items-center transition hover:opacity-95 focus-visible:-outline-offset-2"
+						class="block size-full transition hover:opacity-95 focus-visible:-outline-offset-2"
 						:aria-label="__('Upload a course thumbnail image')"
 						@click="openFileSelector"
 					>
-						<span
-							v-if="!doc?.card_gradient"
-							class="flex flex-col items-center gap-1 text-ink-gray-5"
-						>
-							<span class="lucide-image size-5" aria-hidden="true" />
-							<span class="text-xs">{{ __('No thumbnail') }}</span>
-						</span>
+						<CourseCover :color="doc?.card_gradient" :label="doc?.category" compact />
 					</button>
 				</div>
 
@@ -116,7 +107,7 @@
 							{{ uploading ? __('Uploading') : __('Upload image instead') }}
 						</Button>
 						<p class="text-p-xs text-ink-gray-5">
-							{{ __('Upload an image to replace the color.') }}
+							{{ __('Without an image, the cover shows an icon in this color.') }}
 						</p>
 					</div>
 				</div>
@@ -137,6 +128,7 @@ import { computed, inject, ref, useId, watch } from 'vue'
 import type { CourseFormContext, Resource } from '@/types'
 import { InputLabel } from 'frappe-ui/experimental'
 import { safeUrl } from '@/utils/safeUrl'
+import CourseCover from '@/components/Courses/CourseCover.vue'
 
 // Layout mirrors VideoPreviewField (the sibling field in the same form row):
 // the well is full-width on phones and settles back to w-56 from `sm` up, so the
@@ -163,13 +155,8 @@ const colors = [
 
 const hasImage = computed<boolean>(() => Boolean(doc.value?.image))
 
-// token-exempt: previews CourseCard's gradient, which keeps the raw ramp in both themes.
-const cardColor = (c: string): string => `var(--${c.toLowerCase()}-400)`
-
-const wellColor = computed<string>(() => {
-	const c = doc.value?.card_gradient
-	return c ? cardColor(String(c)) : ''
-})
+// Swatches show the colour the cover's icon and half-circles are drawn in.
+const cardColor = (c: string): string => `var(--${c.toLowerCase()}-500)`
 
 const filename = computed<string>(() => {
 	const url = doc.value?.image || ''
