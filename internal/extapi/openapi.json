@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Lumina Participant API",
+    "title": "Lumina API",
     "version": "1.0.0",
-    "description": "Manage learners (participants) of a Lumina site from another platform: create accounts, update them, deactivate them and enroll them in courses or batches.\n\nAuthentication: create a key in Settings > API Keys and send it on every request as `Authorization: Bearer <key>` (or `X-API-Key: <key>`). Never put the key in a URL: such requests are refused and flagged. The key is shown once; Lumina stores only a hash.\n\nEach key has scopes (participants:read, participants:write, enrollments:write), an optional IP/CIDR allowlist, a per-minute rate limit and an optional expiry. Every request, accepted or refused, is written to Settings > API Logs.\n\nOnly learner accounts are reachable. Staff accounts (System Manager, Moderator, Course Creator, Evaluator) are never returned or changed.\n\nErrors have the shape {\"error\": {\"code\", \"message\"}}; validation errors add `field`."
+    "description": "Show a Lumina site's published courses on another website, and manage its learners (participants) from another platform: create accounts, update them, deactivate them and enroll them in courses or batches.\n\nAuthentication: create a key in Settings > API Keys and send it on every request as `Authorization: Bearer <key>` (or `X-API-Key: <key>`). Never put the key in a URL: such requests are refused and flagged. The key is shown once; Lumina stores only a hash.\n\nEach key has scopes (courses:read, participants:read, participants:write, enrollments:write), an optional IP/CIDR allowlist, a per-minute rate limit and an optional expiry. Every request, accepted or refused, is written to Settings > API Logs.\n\nOnly learner accounts are reachable. Staff accounts (System Manager, Moderator, Course Creator, Evaluator) are never returned or changed.\n\nErrors have the shape {\"error\": {\"code\", \"message\"}}; validation errors add `field`.\n\nBrowser calls: a key can list allowed website origins (CORS). Only give such a key courses:read, since anything a browser holds is public."
   },
   "servers": [
     {
@@ -184,6 +184,150 @@
             }
           }
         }
+      },
+      "Instructor": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string"
+          }
+        }
+      },
+      "Lesson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Free preview lesson."
+          }
+        }
+      },
+      "Chapter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lesson"
+            }
+          }
+        }
+      },
+      "Course": {
+        "type": "object",
+        "description": "A published course. Drafts are never returned. Lesson content is never returned, only the outline.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "intro-to-python"
+          },
+          "title": {
+            "type": "string"
+          },
+          "short_introduction": {
+            "type": "string"
+          },
+          "description_html": {
+            "type": "string",
+            "description": "Only on GET /courses/{id}. Sanitise before inserting into your page."
+          },
+          "image_url": {
+            "type": "string",
+            "description": "Absolute URL of the thumbnail (750x422)."
+          },
+          "video_url": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Link to the course page in Lumina, for the Enroll button."
+          },
+          "category": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "upcoming": {
+            "type": "boolean"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "certificate": {
+            "type": "boolean"
+          },
+          "paid_certificate": {
+            "type": "boolean"
+          },
+          "lessons": {
+            "type": "integer"
+          },
+          "enrollments": {
+            "type": "integer"
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "description": "Average review rating out of 5."
+          },
+          "reviews": {
+            "type": "integer"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "instructors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Instructor"
+            }
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chapter"
+            },
+            "description": "Only on GET /courses/{id}."
+          }
+        }
       }
     }
   },
@@ -239,7 +383,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "any"
+        "x-required-scope": "any",
+        "tags": [
+          "Key"
+        ]
       }
     },
     "/participants": {
@@ -356,7 +503,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "participants:read"
+        "x-required-scope": "participants:read",
+        "tags": [
+          "Participants"
+        ]
       },
       "post": {
         "summary": "Create a participant",
@@ -459,7 +609,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "participants:write"
+        "x-required-scope": "participants:write",
+        "tags": [
+          "Participants"
+        ]
       }
     },
     "/participants/{id}": {
@@ -546,7 +699,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "participants:read"
+        "x-required-scope": "participants:read",
+        "tags": [
+          "Participants"
+        ]
       },
       "patch": {
         "summary": "Update a participant",
@@ -628,7 +784,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "participants:write"
+        "x-required-scope": "participants:write",
+        "tags": [
+          "Participants"
+        ]
       },
       "delete": {
         "summary": "Deactivate a participant",
@@ -691,7 +850,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "participants:write"
+        "x-required-scope": "participants:write",
+        "tags": [
+          "Participants"
+        ]
       }
     },
     "/participants/{id}/enrollments": {
@@ -802,7 +964,10 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "enrollments:write"
+        "x-required-scope": "enrollments:write",
+        "tags": [
+          "Participants"
+        ]
       }
     },
     "/participants/{id}/enrollments/{type}/{target}": {
@@ -898,8 +1063,336 @@
             "bearer": []
           }
         ],
-        "x-required-scope": "enrollments:write"
+        "x-required-scope": "enrollments:write",
+        "tags": [
+          "Participants"
+        ]
+      }
+    },
+    "/courses": {
+      "get": {
+        "summary": "List published courses",
+        "operationId": "listCourses",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search title, introduction and tags."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "paid",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "upcoming",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default",
+                "newest",
+                "popular",
+                "title"
+              ]
+            },
+            "description": "default: featured first, then newest."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of courses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Course"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, revoked or expired key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "IP not allowed, or key lacks courses:read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-required-scope": "courses:read",
+        "tags": [
+          "Courses"
+        ]
+      }
+    },
+    "/courses/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Course id (last part of its URL)."
+        }
+      ],
+      "get": {
+        "summary": "One published course with description and outline",
+        "operationId": "getCourse",
+        "responses": {
+          "200": {
+            "description": "The course.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Course"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published course with that id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, revoked or expired key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "IP not allowed, or key lacks courses:read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-required-scope": "courses:read",
+        "tags": [
+          "Courses"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "summary": "Categories that have published courses",
+        "operationId": "listCategories",
+        "responses": {
+          "200": {
+            "description": "Category names with course counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "courses": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, revoked or expired key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "IP not allowed, or key lacks courses:read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-required-scope": "courses:read",
+        "tags": [
+          "Courses"
+        ]
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Courses",
+      "description": "Show the course catalogue on another website."
+    },
+    {
+      "name": "Participants",
+      "description": "Manage learner accounts and enrollments."
+    },
+    {
+      "name": "Key",
+      "description": "About the calling key."
+    }
+  ]
 }

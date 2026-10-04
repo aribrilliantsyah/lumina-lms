@@ -265,3 +265,97 @@ func must(b []byte, err error) []byte {
 	}
 	return b
 }
+
+func TestCoursesForAnotherWebsite(t *testing.T) {
+	env := apptest.New(t, all.Areas()...)
+	teacher := env.User(t, "guru@example.com", "Course Creator")
+	admin := env.Login(t, "Administrator")
+	_, key := newKey(t, admin, map[string]any{"name": "landing page", "scopes": []string{extapi.ScopeCoursesRead}})
+	_, noCourses := newKey(t, admin, map[string]any{"name": "hr", "scopes": []string{extapi.ScopeParticipantsRead}})
+
+	pub := env.Insert(t, document.Doc{"doctype": "LMS Course", "name": "go-dasar", "title": "Go Dasar",
+		"short_introduction": "Belajar Go", "description": "<p>Isi lengkap</p>", "published": 1, "featured": 1,
+		"tags": "go, backend", "image": "/files/go.png", "instructors": []any{map[string]any{"instructor": teacher}}})
+	ch := env.Insert(t, document.Doc{"doctype": "Course Chapter", "course": pub.Name(), "title": "Pengenalan"})
+	env.Insert(t, document.Doc{"doctype": "Chapter Reference", "parent": pub.Name(), "parenttype": "LMS Course",
+		"parentfield": "chapters", "chapter": ch.Name()})
+	ls1 := env.Insert(t, document.Doc{"doctype": "Course Lesson", "course": pub.Name(), "chapter": ch.Name(), "title": "Halo Go",
+		"include_in_preview": 1, "body": "rahasia isi lesson"})
+	env.Insert(t, document.Doc{"doctype": "Lesson Reference", "parent": ch.Name(), "parenttype": "Course Chapter",
+		"parentfield": "lessons", "lesson": ls1.Name()})
+	env.Insert(t, document.Doc{"doctype": "LMS Course", "name": "draft", "title": "Draft", "short_introduction": "x",
+		"description": "<p>x</p>", "published": 0})
+
+	require.Equal(t, 403, call(t, env, "GET", "/api/v1/courses", noCourses, nil).Status, "needs courses:read")
+	require.Equal(t, 401, call(t, env, "GET", "/api/v1/courses", "", nil).Status)
+
+	r := call(t, env, "GET", "/api/v1/courses", key, nil)
+	require.Equal(t, 200, r.Status, r.Body)
+	list := r.Body["data"].([]any)
+	require.Len(t, list, 1, "drafts are never exposed")
+	c := list[0].(map[string]any)
+	require.Equal(t, "Go Dasar", c["title"])
+	require.Equal(t, env.Server.URL+"/lms/courses/go-dasar", c["url"])
+	require.Equal(t, env.Server.URL+"/files/go.png", c["image_url"])
+	require.Equal(t, []any{"go", "backend"}, c["tags"])
+	require.Equal(t, true, c["featured"])
+	ins := c["instructors"].([]any)
+	require.Len(t, ins, 1)
+	require.NotContains(t, ins[0], "email", "instructor email is not published")
+
+	require.EqualValues(t, 1, call(t, env, "GET", "/api/v1/courses?tag=backend", key, nil).Body["meta"].(map[string]any)["total"])
+	require.EqualValues(t, 0, call(t, env, "GET", "/api/v1/courses?q=python", key, nil).Body["meta"].(map[string]any)["total"])
+
+	r = call(t, env, "GET", "/api/v1/courses/go-dasar", key, nil)
+	require.Equal(t, 200, r.Status, r.Body)
+	d := r.Body["data"].(map[string]any)
+	require.Equal(t, "<p>Isi lengkap</p>", d["description_html"])
+	chs := d["chapters"].([]any)
+	require.Len(t, chs, 1)
+	ls := chs[0].(map[string]any)["lessons"].([]any)
+	require.Len(t, ls, 1)
+	require.Equal(t, "Halo Go", ls[0].(map[string]any)["title"])
+	require.Equal(t, true, ls[0].(map[string]any)["preview"])
+	require.NotContains(t, string(must(json.Marshal(d))), "rahasia", "lesson content stays in Lumina")
+
+	require.Equal(t, 404, call(t, env, "GET", "/api/v1/courses/draft", key, nil).Status)
+}
+
+func TestBrowserKeysAreReadOnlyAndOriginBound(t *testing.T) {
+	env := apptest.New(t, all.Areas()...)
+	admin := env.Login(t, "Administrator")
+	admin.Fail(t, "lms.api_keys.create", map[string]any{"name": "web", "scopes": []string{extapi.ScopeParticipantsRead},
+		"allowed_origins": "https://www.example.com"}, "ValidationError")
+	admin.Fail(t, "lms.api_keys.create", map[string]any{"name": "web", "scopes": []string{extapi.ScopeCoursesRead},
+		"allowed_origins": "https://www.example.com/page"}, "ValidationError")
+	webID, web := newKey(t, admin, map[string]any{"name": "landing", "scopes": []string{extapi.ScopeCoursesRead},
+		"allowed_origins": "https://www.Example.com/"})
+	_, server := newKey(t, admin, map[string]any{"name": "server", "scopes": []string{extapi.ScopeCoursesRead}})
+	admin.Fail(t, "lms.api_keys.update", map[string]any{"id": webID, "scopes": []string{extapi.ScopeCoursesRead, extapi.ScopeParticipantsWrite}}, "ValidationError")
+
+	// Preflight from a listed origin is answered; from others refused.
+	r := call(t, env, "OPTIONS", "/api/v1/courses", "", nil, "Origin", "https://www.example.com", "Access-Control-Request-Method", "GET")
+	require.Equal(t, 204, r.Status)
+	require.Equal(t, "https://www.example.com", r.Header.Get("Access-Control-Allow-Origin"))
+	r = call(t, env, "OPTIONS", "/api/v1/courses", "", nil, "Origin", "https://evil.example", "Access-Control-Request-Method", "GET")
+	require.Equal(t, 403, r.Status)
+
+	r = call(t, env, "GET", "/api/v1/courses", web, nil, "Origin", "https://www.example.com")
+	require.Equal(t, 200, r.Status, r.Body)
+	require.Equal(t, "https://www.example.com", r.Header.Get("Access-Control-Allow-Origin"))
+	r = call(t, env, "GET", "/api/v1/courses", web, nil, "Origin", "https://evil.example")
+	require.Equal(t, 403, r.Status)
+	require.Equal(t, "origin_not_allowed", errCode(r))
+	// A server key turning up in a web page is refused too.
+	r = call(t, env, "GET", "/api/v1/courses", server, nil, "Origin", "https://www.example.com")
+	require.Equal(t, 403, r.Status)
+	require.Equal(t, 200, call(t, env, "GET", "/api/v1/courses", server, nil).Status)
+
+	alerts, err := extapi.Alerts(env.Ctx, env.P)
+	require.NoError(t, err)
+	found := false
+	for _, a := range alerts {
+		found = found || a.Kind == "origin_denied"
+	}
+	require.True(t, found, alerts)
+}

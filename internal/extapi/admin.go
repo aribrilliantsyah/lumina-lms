@@ -52,11 +52,14 @@ func Register(p *platform.Platform, _ *files.Files) error {
 // Mount adds the /api/v1 routes.
 func Mount(p *platform.Platform, e *echo.Echo, _ *files.Files) {
 	a := New(p)
-	g := e.Group("/api/v1", a.logMiddleware, noStore)
+	g := e.Group("/api/v1", a.logMiddleware, noStore, a.corsPreflight)
 	g.GET("", a.index)
 	g.GET("/openapi.json", a.openapi)
 	k := g.Group("", a.authMiddleware)
 	k.GET("/me", a.whoami)
+	k.GET("/courses", requireScope(ScopeCoursesRead, a.listCourses))
+	k.GET("/courses/:id", requireScope(ScopeCoursesRead, a.getCourse))
+	k.GET("/categories", requireScope(ScopeCoursesRead, a.listCategories))
 	k.GET("/participants", requireScope(ScopeParticipantsRead, a.listParticipants))
 	k.GET("/participants/:id", requireScope(ScopeParticipantsRead, a.getParticipant))
 	k.POST("/participants", requireScope(ScopeParticipantsWrite, a.createParticipant))
@@ -118,6 +121,7 @@ type keyInput struct {
 	name      string
 	scopes    []string
 	ips       []string
+	origins   []string
 	rateLimit int
 	expiresAt *time.Time
 }
@@ -149,6 +153,12 @@ func parseKeyInput(args compat.Args, partial bool) (keyInput, error) {
 			return in, compat.Validation("%s is not an IP address or CIDR range.", ip)
 		}
 		in.ips = append(in.ips, ip)
+	}
+	for _, o := range listArg(args, "allowed_origins") {
+		if !ValidOrigin(o) {
+			return in, compat.Validation("%s is not a website origin. Use the form https://www.example.com, without a path.", o)
+		}
+		in.origins = append(in.origins, strings.TrimRight(strings.ToLower(o), "/"))
 	}
 	in.rateLimit = args.Int("rate_limit", 0)
 	if in.rateLimit == 0 && !partial {
@@ -203,9 +213,15 @@ func (a *API) createKey(c *echo.Context, args compat.Args) (any, error) {
 	if in.ips == nil {
 		in.ips = []string{}
 	}
+	if in.origins == nil {
+		in.origins = []string{}
+	}
+	if err := browserSafe(in.scopes, in.origins); err != nil {
+		return nil, err
+	}
 	var id int64
-	if err := a.P.Pool.QueryRow(ctx, `INSERT INTO api_keys (name, prefix, key_hash, scopes, allowed_ips, rate_limit, expires_at, created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, in.name, prefix, Hash(full), in.scopes, in.ips, in.rateLimit,
+	if err := a.P.Pool.QueryRow(ctx, `INSERT INTO api_keys (name, prefix, key_hash, scopes, allowed_ips, allowed_origins, rate_limit, expires_at, created_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, in.name, prefix, Hash(full), in.scopes, in.ips, in.origins, in.rateLimit,
 		in.expiresAt, actor.From(ctx).User).Scan(&id); err != nil {
 		return nil, err
 	}
@@ -240,6 +256,27 @@ func (a *API) updateKey(c *echo.Context, args compat.Args) (any, error) {
 			in.ips = []string{}
 		}
 		add("allowed_ips", in.ips)
+	}
+	if _, ok := args["allowed_origins"]; ok {
+		if in.origins == nil {
+			in.origins = []string{}
+		}
+		add("allowed_origins", in.origins)
+	}
+	// Check the combination the key will end up with.
+	cur, err := scanKey(a.P.Pool.QueryRow(ctx, `SELECT `+keyCols+` FROM api_keys WHERE id = $1`, id))
+	if err != nil {
+		return nil, compat.Validation("Key not found.")
+	}
+	scopes, origins := cur.Scopes, cur.AllowedOrigins
+	if _, ok := args["scopes"]; ok {
+		scopes = in.scopes
+	}
+	if _, ok := args["allowed_origins"]; ok {
+		origins = in.origins
+	}
+	if err := browserSafe(scopes, origins); err != nil {
+		return nil, err
 	}
 	if in.rateLimit > 0 {
 		add("rate_limit", in.rateLimit)
@@ -292,14 +329,28 @@ func (a *API) rotateKey(c *echo.Context, args compat.Args) (any, error) {
 	var id int64
 	err = a.P.Pool.QueryRow(ctx, `WITH r AS (UPDATE api_keys SET revoked_at = coalesce(revoked_at, now()),
 			revoked_reason = CASE WHEN revoked_at IS NULL THEN 'Rotated' ELSE revoked_reason END WHERE id = $1)
-		INSERT INTO api_keys (name, prefix, key_hash, scopes, allowed_ips, rate_limit, expires_at, created_by)
-		VALUES ($2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, old.ID, old.Name, prefix, Hash(full), old.Scopes, old.AllowedIPs,
-		old.RateLimit, old.ExpiresAt, actor.From(ctx).User).Scan(&id)
+		INSERT INTO api_keys (name, prefix, key_hash, scopes, allowed_ips, allowed_origins, rate_limit, expires_at, created_by)
+		VALUES ($2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, old.ID, old.Name, prefix, Hash(full), old.Scopes, old.AllowedIPs,
+		old.AllowedOrigins, old.RateLimit, old.ExpiresAt, actor.From(ctx).User).Scan(&id)
 	if err != nil {
 		return nil, err
 	}
 	a.P.Log.Warn("api key rotated", "old", old.Prefix, "new", prefix, "by", actor.From(ctx).User)
 	return map[string]any{"id": id, "prefix": prefix, "secret": full}, nil
+}
+
+// browserSafe refuses write or participant scopes on a key meant for web
+// pages: anything a browser holds can be read by every visitor.
+func browserSafe(scopes, origins []string) error {
+	if len(origins) == 0 {
+		return nil
+	}
+	for _, s := range scopes {
+		if s != ScopeCoursesRead {
+			return compat.Validation("A key used from websites (allowed origins) can only read courses. Use a separate server key for participants.")
+		}
+	}
+	return nil
 }
 
 // ---- admin: logs ----
@@ -424,6 +475,21 @@ func Alerts(ctx context.Context, p *platform.Platform) ([]Alert, error) {
 			}
 			a.Level, a.Kind = "danger", "ip_denied"
 			a.Message = "Key " + a.Key + " was used from an IP outside its allowlist (" + a.IP + ", " + itoa(int(a.Count)) + " requests). Rotate it if that IP is not yours."
+			out = append(out, a)
+			return nil
+		}); err != nil {
+		return nil, err
+	}
+	// A key used from a website it is not meant for: probably copied into a page.
+	if err := q(`SELECT l.key_id, k.prefix, count(*) FROM api_request_log l JOIN api_keys k ON k.id = l.key_id
+		WHERE l.at > now() - interval '24 hours' AND l.outcome = 'origin_denied' GROUP BY 1,2 ORDER BY 3 DESC`,
+		func(scan func(...any) error) error {
+			var a Alert
+			if err := scan(&a.KeyID, &a.Key, &a.Count); err != nil {
+				return err
+			}
+			a.Level, a.Kind = "danger", "origin_denied"
+			a.Message = "Key " + a.Key + " was used from a website it is not allowed on (" + times(a.Count) + "). If that site is not yours, the key is in someone's web page: rotate it."
 			out = append(out, a)
 			return nil
 		}); err != nil {

@@ -17,8 +17,10 @@ vi.mock('@/stores/user', () => ({
 
 import {
 	apiScopes,
+	browserUnsafeScopes,
 	canManageApiKeys,
 	invalidIps,
+	invalidOrigins,
 	outcomeLabels,
 	outcomeTheme,
 	parseIpList,
@@ -44,8 +46,27 @@ describe('API key helpers', () => {
 		])
 	})
 
+	it('accepts only bare website origins', () => {
+		expect(invalidOrigins(['https://www.example.com', 'http://localhost:5173', 'https://a.b.co/'])).toEqual([])
+		expect(invalidOrigins(['example.com', 'https://x.com/page', 'ftp://x.com', 'https://x.com?a=1'])).toEqual([
+			'example.com',
+			'https://x.com/page',
+			'ftp://x.com',
+			'https://x.com?a=1',
+		])
+	})
+
+	it('keeps browser keys read-only', () => {
+		expect(browserUnsafeScopes(['courses:read'], ['https://x.com'])).toEqual([])
+		expect(browserUnsafeScopes(['courses:read', 'participants:write'], ['https://x.com'])).toEqual([
+			'participants:write',
+		])
+		expect(browserUnsafeScopes(['participants:write'], [])).toEqual([])
+	})
+
 	it('matches the scopes the server accepts', () => {
 		expect(apiScopes.map((s) => s.value)).toEqual([
+			'courses:read',
 			'participants:read',
 			'participants:write',
 			'enrollments:write',
@@ -60,6 +81,7 @@ describe('API key helpers', () => {
 			'revoked',
 			'expired',
 			'ip_denied',
+			'origin_denied',
 			'scope_denied',
 			'rate_limited',
 			'client_error',

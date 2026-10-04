@@ -19,6 +19,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -34,28 +35,30 @@ const (
 	ScopeParticipantsRead  = "participants:read"
 	ScopeParticipantsWrite = "participants:write"
 	ScopeEnrollmentsWrite  = "enrollments:write"
+	ScopeCoursesRead       = "courses:read"
 )
 
 // AllScopes lists every scope, in display order.
-var AllScopes = []string{ScopeParticipantsRead, ScopeParticipantsWrite, ScopeEnrollmentsWrite}
+var AllScopes = []string{ScopeCoursesRead, ScopeParticipantsRead, ScopeParticipantsWrite, ScopeEnrollmentsWrite}
 
 const keyPrefix = "lmk_"
 
 // Key is an API key row (never the secret itself).
 type Key struct {
-	ID            int64      `json:"id"`
-	Name          string     `json:"name"`
-	Prefix        string     `json:"prefix"`
-	Scopes        []string   `json:"scopes"`
-	AllowedIPs    []string   `json:"allowed_ips"`
-	RateLimit     int        `json:"rate_limit"`
-	ExpiresAt     *time.Time `json:"expires_at"`
-	RevokedAt     *time.Time `json:"revoked_at"`
-	RevokedReason string     `json:"revoked_reason"`
-	LastUsedAt    *time.Time `json:"last_used_at"`
-	LastUsedIP    string     `json:"last_used_ip"`
-	CreatedBy     string     `json:"created_by"`
-	CreatedAt     time.Time  `json:"created_at"`
+	ID             int64      `json:"id"`
+	Name           string     `json:"name"`
+	Prefix         string     `json:"prefix"`
+	Scopes         []string   `json:"scopes"`
+	AllowedIPs     []string   `json:"allowed_ips"`
+	AllowedOrigins []string   `json:"allowed_origins"`
+	RateLimit      int        `json:"rate_limit"`
+	ExpiresAt      *time.Time `json:"expires_at"`
+	RevokedAt      *time.Time `json:"revoked_at"`
+	RevokedReason  string     `json:"revoked_reason"`
+	LastUsedAt     *time.Time `json:"last_used_at"`
+	LastUsedIP     string     `json:"last_used_ip"`
+	CreatedBy      string     `json:"created_by"`
+	CreatedAt      time.Time  `json:"created_at"`
 }
 
 // Status is "active", "revoked" or "expired".
@@ -108,28 +111,29 @@ func Hash(full string) string {
 	return hex.EncodeToString(h[:])
 }
 
-const keyCols = `id, name, prefix, scopes, allowed_ips, rate_limit, expires_at, revoked_at, revoked_reason,
+const keyCols = `id, name, prefix, scopes, allowed_ips, allowed_origins, rate_limit, expires_at, revoked_at, revoked_reason,
 	last_used_at, last_used_ip, created_by, created_at`
 
 func scanKey(row pgx.Row) (Key, error) {
 	var k Key
-	err := row.Scan(&k.ID, &k.Name, &k.Prefix, &k.Scopes, &k.AllowedIPs, &k.RateLimit, &k.ExpiresAt, &k.RevokedAt,
+	err := row.Scan(&k.ID, &k.Name, &k.Prefix, &k.Scopes, &k.AllowedIPs, &k.AllowedOrigins, &k.RateLimit, &k.ExpiresAt, &k.RevokedAt,
 		&k.RevokedReason, &k.LastUsedAt, &k.LastUsedIP, &k.CreatedBy, &k.CreatedAt)
 	return k, err
 }
 
 // Outcomes recorded in api_request_log.
 const (
-	OutcomeOK          = "ok"
-	OutcomeMissingKey  = "missing_key"
-	OutcomeInvalidKey  = "invalid_key"
-	OutcomeRevoked     = "revoked"
-	OutcomeExpired     = "expired"
-	OutcomeIPDenied    = "ip_denied"
-	OutcomeScopeDenied = "scope_denied"
-	OutcomeRateLimited = "rate_limited"
-	OutcomeError       = "error"
-	OutcomeClientError = "client_error"
+	OutcomeOK           = "ok"
+	OutcomeMissingKey   = "missing_key"
+	OutcomeInvalidKey   = "invalid_key"
+	OutcomeRevoked      = "revoked"
+	OutcomeExpired      = "expired"
+	OutcomeIPDenied     = "ip_denied"
+	OutcomeOriginDenied = "origin_denied"
+	OutcomeScopeDenied  = "scope_denied"
+	OutcomeRateLimited  = "rate_limited"
+	OutcomeError        = "error"
+	OutcomeClientError  = "client_error"
 )
 
 type ctxKey struct{}
@@ -309,6 +313,17 @@ func (a *API) authMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
 			ri.outcome, ri.errMsg = OutcomeIPDenied, "ip "+ip+" not in allowlist"
 			return jsonError(c, http.StatusForbidden, "ip_not_allowed", "This API key cannot be used from this IP address.")
 		}
+		// A browser call carries an Origin. It must be one this key lists: a
+		// server key showing up in someone's web page has leaked.
+		if origin := req.Header.Get("Origin"); origin != "" {
+			if !originAllowed(origin, k.AllowedOrigins) {
+				ri.outcome, ri.errMsg = OutcomeOriginDenied, "origin "+truncate(origin, 100)+" not allowed"
+				return jsonError(c, http.StatusForbidden, "origin_not_allowed", "This API key cannot be used from this website.")
+			}
+			h := c.Response().Header()
+			h.Set("Access-Control-Allow-Origin", origin)
+			h.Add("Vary", "Origin")
+		}
 		if ok, retry := a.limiter.allow(k.ID, k.RateLimit, a.now()); !ok {
 			ri.outcome = OutcomeRateLimited
 			c.Response().Header().Set("Retry-After", retry)
@@ -330,6 +345,50 @@ func requireScope(scope string, h echo.HandlerFunc) echo.HandlerFunc {
 			return jsonError(c, http.StatusForbidden, "insufficient_scope", "This API key lacks the '"+scope+"' scope.")
 		}
 		return h(c)
+	}
+}
+
+func originAllowed(origin string, allowed []string) bool {
+	origin = strings.TrimRight(strings.ToLower(origin), "/")
+	for _, a := range allowed {
+		if strings.TrimRight(strings.ToLower(a), "/") == origin {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidOrigin reports whether s is a bare web origin like https://example.com.
+func ValidOrigin(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" &&
+		(u.Path == "" || u.Path == "/") && u.RawQuery == "" && u.User == nil
+}
+
+// corsPreflight answers OPTIONS for origins listed on any active key. The
+// real request is checked against the key it carries.
+func (a *API) corsPreflight(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		req := c.Request()
+		origin := req.Header.Get("Origin")
+		if req.Method != http.MethodOptions || origin == "" {
+			return next(c)
+		}
+		var ok bool
+		_ = a.P.Pool.QueryRow(req.Context(), `SELECT EXISTS(SELECT 1 FROM api_keys WHERE revoked_at IS NULL
+			AND (expires_at IS NULL OR expires_at > now()) AND $1 = ANY(allowed_origins))`,
+			strings.TrimRight(strings.ToLower(origin), "/")).Scan(&ok)
+		if !ok {
+			info(c).outcome, info(c).errMsg = OutcomeOriginDenied, "preflight from "+truncate(origin, 100)
+			return c.NoContent(http.StatusForbidden)
+		}
+		h := c.Response().Header()
+		h.Set("Access-Control-Allow-Origin", origin)
+		h.Set("Access-Control-Allow-Methods", "GET")
+		h.Set("Access-Control-Allow-Headers", "Authorization, X-API-Key")
+		h.Set("Access-Control-Max-Age", "600")
+		h.Add("Vary", "Origin")
+		return c.NoContent(http.StatusNoContent)
 	}
 }
 

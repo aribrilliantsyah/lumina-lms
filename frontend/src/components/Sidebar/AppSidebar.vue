@@ -476,7 +476,7 @@ const articles = ref([
 		subArticles: [
 			{ name: 'roles', title: __('Roles') },
 			{ name: 'setting-up-email', title: __('Setting up email') },
-			{ name: 'participant-api', title: __('Participant API') },
+			{ name: 'lumina-api', title: __('Lumina API') },
 		],
 	},
 ])

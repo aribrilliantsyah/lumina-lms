@@ -3,6 +3,11 @@ import { usersStore } from '@/stores/user'
 /** Scopes an API key can hold, with the words shown next to each checkbox. */
 export const apiScopes = [
 	{
+		value: 'courses:read',
+		label: 'Read courses',
+		description: 'List published courses with their outline, to show them on another website.',
+	},
+	{
 		value: 'participants:read',
 		label: 'Read participants',
 		description: 'List participants and see their enrollments.',
@@ -27,6 +32,7 @@ export interface ApiKey {
 	prefix: string
 	scopes: ApiScope[]
 	allowed_ips: string[]
+	allowed_origins: string[]
 	rate_limit: number
 	expires_at: string | null
 	revoked_at: string | null
@@ -78,6 +84,7 @@ export const outcomeLabels: Record<string, string> = {
 	revoked: 'Revoked key',
 	expired: 'Expired key',
 	ip_denied: 'IP blocked',
+	origin_denied: 'Website blocked',
 	scope_denied: 'No permission',
 	rate_limited: 'Rate limited',
 	client_error: 'Bad request',
@@ -103,6 +110,21 @@ export const parseIpList = (text: string): string[] =>
 		.split(/[\s,]+/)
 		.map((s) => s.trim())
 		.filter(Boolean)
+
+/** A bare origin: scheme and host (and port), no path. */
+export const invalidOrigins = (list: string[]): string[] =>
+	list.filter((s) => {
+		try {
+			const u = new URL(s)
+			return !['http:', 'https:'].includes(u.protocol) || (u.pathname !== '/' && u.pathname !== '') || !!u.search || !!u.username || !/^https?:\/\/[^/]+\/?$/i.test(s)
+		} catch {
+			return true
+		}
+	})
+
+/** Browser keys may only read courses: a web page shows its key to every visitor. */
+export const browserUnsafeScopes = (scopes: string[], origins: string[]): string[] =>
+	origins.length ? scopes.filter((s) => s !== 'courses:read') : []
 
 const ipv4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/([0-9]|[12]\d|3[0-2]))?$/
 const ipv6 = /^[0-9a-f:]+(\/(\d|[1-9]\d|1[01]\d|12[0-8]))?$/i

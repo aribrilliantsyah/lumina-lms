@@ -81,6 +81,28 @@
 			<p v-if="ipErrors.length" class="-mt-3 text-xs text-ink-red-4">
 				{{ __('Not an IP or CIDR range: {0}').format(ipErrors.join(', ')) }}
 			</p>
+			<FormControl
+				v-model="form.allowed_origins"
+				type="textarea"
+				:rows="2"
+				:label="__('Allowed websites (browser calls)')"
+				:placeholder="'https://www.example.com'"
+				:description="
+					__(
+						'Only for calling the API straight from a web page. One origin per line, without a path. Such a key can only read courses, since every visitor can see it. Leave empty for server-to-server keys.'
+					)
+				"
+			/>
+			<p v-if="originErrors.length" class="-mt-3 text-xs text-ink-red-4">
+				{{ __('Not a website origin: {0}').format(originErrors.join(', ')) }}
+			</p>
+			<p v-if="unsafeScopes.length" class="-mt-3 text-xs text-ink-red-4">
+				{{
+					__('A key used from websites can only read courses. Remove: {0}').format(
+						unsafeScopes.join(', ')
+					)
+				}}
+			</p>
 			<div class="flex flex-wrap items-center gap-2">
 				<Button
 					variant="solid"
@@ -132,6 +154,12 @@
 								<div class="text-xs text-ink-gray-5">
 									{{ row.key.scopes.join(', ') }}
 								</div>
+								<div
+									v-if="row.key.allowed_origins?.length"
+									class="text-xs text-ink-gray-5"
+								>
+									{{ __('Web') }}: {{ row.key.allowed_origins.join(', ') }}
+								</div>
 							</td>
 							<td class="px-3 py-2 font-mono text-xs text-ink-gray-7">
 								{{ row.key.prefix }}_…
@@ -174,7 +202,7 @@
 				{{ __('API reference:') }}
 				<a class="underline" href="/api/v1/openapi.json" target="_blank">/api/v1/openapi.json</a>
 				·
-				<a class="underline" href="/docs/participant-api" target="_blank">{{ __('Guide') }}</a>
+				<a class="underline" href="/docs/lumina-api" target="_blank">{{ __('Guide') }}</a>
 			</p>
 		</div>
 
@@ -225,8 +253,10 @@ import { createDialog } from '@/utils/dialogs'
 import dayjs from '@/utils/dayjs'
 import {
 	apiScopes,
+	browserUnsafeScopes,
 	canManageApiKeys,
 	invalidIps,
+	invalidOrigins,
 	parseIpList,
 	type ApiKeyRow,
 	type ApiScope,
@@ -250,17 +280,33 @@ const form = reactive({
 	name: '',
 	scopes: [] as ApiScope[],
 	allowed_ips: '',
+	allowed_origins: '',
 	rate_limit: 60 as number | string,
 	expires_at: '',
 })
 
 const ipErrors = computed(() => invalidIps(parseIpList(form.allowed_ips)))
+const origins = computed(() => parseIpList(form.allowed_origins))
+const originErrors = computed(() => invalidOrigins(origins.value))
+const unsafeScopes = computed(() => browserUnsafeScopes(form.scopes, origins.value))
 const canSave = computed(
-	() => form.name.trim() !== '' && form.scopes.length > 0 && ipErrors.value.length === 0
+	() =>
+		form.name.trim() !== '' &&
+		form.scopes.length > 0 &&
+		ipErrors.value.length === 0 &&
+		originErrors.value.length === 0 &&
+		unsafeScopes.value.length === 0
 )
 
 function startNew() {
-	Object.assign(form, { name: '', scopes: ['participants:read'], allowed_ips: '', rate_limit: 60, expires_at: '' })
+	Object.assign(form, {
+		name: '',
+		scopes: ['courses:read'],
+		allowed_ips: '',
+		allowed_origins: '',
+		rate_limit: 60,
+		expires_at: '',
+	})
 	editing.value = 'new'
 }
 
@@ -269,6 +315,7 @@ function startEdit(row: ApiKeyRow) {
 		name: row.key.name,
 		scopes: [...row.key.scopes],
 		allowed_ips: row.key.allowed_ips.join('\n'),
+		allowed_origins: (row.key.allowed_origins || []).join('\n'),
 		rate_limit: row.key.rate_limit,
 		expires_at: row.key.expires_at ? dayjs(row.key.expires_at).format('YYYY-MM-DD') : '',
 	})
@@ -307,6 +354,7 @@ const save = createResource({
 			name: form.name.trim(),
 			scopes: form.scopes,
 			allowed_ips: parseIpList(form.allowed_ips),
+			allowed_origins: origins.value,
 			rate_limit: Number(form.rate_limit) || 60,
 			expires_at: form.expires_at || '',
 		}

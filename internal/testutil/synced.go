@@ -15,6 +15,7 @@ import (
 
 	"lms/internal/db"
 	"lms/internal/schema"
+	"lms/migrations"
 )
 
 func schemaHash() string {
@@ -36,6 +37,13 @@ func schemaHash() string {
 		h.Write([]byte(extra))
 	}
 	h.Write([]byte(migrationsSalt))
+	// Migrations are part of the template too: a new or edited one rebuilds it.
+	ents, _ := fs.ReadDir(migrations.FS, ".")
+	for _, e := range ents {
+		b, _ := fs.ReadFile(migrations.FS, e.Name())
+		h.Write([]byte(e.Name()))
+		h.Write(b)
+	}
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
