@@ -161,7 +161,7 @@ func (r *Registry) Handler(dev bool) echo.HandlerFunc {
 		res, err := m.Handler(c, args)
 		if err != nil {
 			if _, ok := err.(*Error); !ok {
-				slog.Error("method failed", "method", name, "err", err)
+				slog.ErrorContext(c.Request().Context(), "method failed", "api_method", name, "err", err)
 			}
 			return WriteError(c, err, dev)
 		}

@@ -85,11 +85,31 @@ All settings live in `.env`. On start the binary reads `./.env`, or the file nam
 | `LMS_PATH` | `lms` | URL prefix of the app |
 | `LMS_SITE_NAME` | `lms.localhost` | site name and Socket.IO namespace |
 | `LMS_FILES_DIR` | `./data/files` | where uploads are stored |
-| `LMS_DEV` | | `1` turns on debug logs and logs every failing API call |
+| `LMS_DEV` | | `1` turns on debug-level logs |
 | `LMS_COOKIE_SECURE` | | set to `1` when running behind HTTPS |
+| `LMS_LOG_DIR` | `./logs` | log files; `-` turns file logging off |
+| `LMS_LOG_ARCHIVE_DAYS` | `30` | daily log files older than this are gzipped into `logs/archive/YYYY-MM/` |
+| `LMS_LOG_KEEP_DAYS` | `365` | archives older than this are deleted; `0` keeps them |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
 
 Branding (name, logo, favicon), guest access, the sidebar and integrations are configured in the app under **Settings**.
+
+## Logs
+
+The server writes readable text to the console and one JSON object per line to `logs/lumina.log`:
+
+```
+{"time":"2026-10-04T15:04:05.123+07:00","level":"ERROR","msg":"method failed",
+ "source":{"function":"lms/internal/compat.(*Registry).Handler.func1","file":"internal/compat/registry.go","line":164},
+ "api_method":"lms.api_keys.create","err":"...","request_id":"5f2c9a1e0b7d4c36","user":"ari@lumina.local"}
+```
+
+- Every API call gets one line (`request`, `request rejected` for 4xx, `request failed` for 5xx) with method, path, status, `duration_ms`, size and client IP.
+- Errors carry the file, line and function that logged them; panics also carry the stack.
+- Every request has an id, sent back as the `X-Request-ID` header and, on a 5xx, in the error body. `grep <id> logs/lumina.log` shows everything that request did. An `X-Request-ID` from a reverse proxy is kept.
+- Passwords, keys, tokens and cookies are written as `[redacted]`.
+
+Rotation: at the first write of a new day `lumina.log` is renamed to `lumina-YYYY-MM-DD.log`. Daily files older than `LMS_LOG_ARCHIVE_DAYS` (30) are gzipped into `logs/archive/YYYY-MM/`, and archives older than `LMS_LOG_KEEP_DAYS` (365) are deleted. Read an archive with `zcat logs/archive/2026-08/lumina-2026-08-14.log.gz | jq`.
 
 ## Tech stack
 

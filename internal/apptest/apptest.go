@@ -273,3 +273,18 @@ func (c *Client) GetURL(path string) (*http.Response, []byte) {
 	resp.Body.Close()
 	return resp, b
 }
+
+// GetWithHeaders performs a GET with extra request headers.
+func (c *Client) GetWithHeaders(path string, headers map[string]string) *http.Response {
+	req, _ := http.NewRequest(http.MethodGet, c.e.Server.URL+path, nil)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	return resp
+}

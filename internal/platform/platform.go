@@ -4,6 +4,7 @@ package platform
 import (
 	"context"
 	"log/slog"
+	"runtime/debug"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -106,7 +107,7 @@ func (GoEnqueuer) Enqueue(name string, fn func(ctx context.Context) error) {
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				slog.Error("job panic", "job", name, "err", r)
+				slog.Error("job panic", "job", name, "panic", r, "stack", string(debug.Stack()))
 			}
 		}()
 		if err := fn(context.Background()); err != nil {

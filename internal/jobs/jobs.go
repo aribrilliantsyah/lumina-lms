@@ -4,6 +4,7 @@ package jobs
 import (
 	"context"
 	"log/slog"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -84,7 +85,7 @@ func (s *Scheduler) Start(ctx context.Context) {
 func run(ctx context.Context, j job) {
 	defer func() {
 		if r := recover(); r != nil {
-			slog.Error("job panic", "job", j.name, "err", r)
+			slog.Error("job panic", "job", j.name, "panic", r, "stack", string(debug.Stack()))
 		}
 	}()
 	start := time.Now()

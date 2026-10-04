@@ -86,8 +86,14 @@ func ErrorBody(err error, dev bool) (int, map[string]any) {
 // WriteError writes a Frappe-shaped error response.
 func WriteError(c *echo.Context, err error, dev bool) error {
 	status, body := ErrorBody(err, dev)
-	if dev && status != http.StatusUnauthorized {
-		slog.Warn("api error", "path", c.Request().URL.Path, "status", status, "err", err)
+	if dev && status != http.StatusUnauthorized && status < 500 {
+		slog.DebugContext(c.Request().Context(), "api error", "path", c.Request().URL.Path, "status", status, "err", err)
+	}
+	// A 5xx hides the cause from the user; give them the id that finds it in the log.
+	if status >= 500 {
+		if id := c.Response().Header().Get("X-Request-ID"); id != "" {
+			body["request_id"] = id
+		}
 	}
 	return c.JSON(status, body)
 }

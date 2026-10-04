@@ -119,13 +119,13 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 			_ = c.JSON(he.Code, map[string]any{"message": he.Message})
 			return
 		}
-		slog.Error("request failed", "path", c.Request().URL.Path, "err", err)
 		_ = compat.WriteError(c, err, cfg.Dev)
 	}
-	e.Use(middleware.Recover())
+	e.Use(requestID)
+	e.Use(accessLog)
+	e.Use(recoverPanics(cfg.Dev))
 	e.Use(middleware.BodyLimit(300 << 20))
 	e.Use(au.Middleware(cfg.Dev))
-	e.Use(logFailures)
 
 	e.Any("/api/method/:name", methods.Handler(cfg.Dev))
 	sock := rt.Handler()

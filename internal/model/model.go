@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"runtime/debug"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -87,7 +88,7 @@ func (m *Model) Tx(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) 
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
-					slog.Error("after commit panic", "err", r)
+					slog.ErrorContext(ctx, "after commit panic", "panic", r, "stack", string(debug.Stack()))
 				}
 			}()
 			f()
@@ -255,7 +256,7 @@ func (m *Model) Insert(ctx context.Context, d document.Doc) (document.Doc, error
 			hc2.Tx = nil
 			hc2.Ctx = context.WithoutCancel(ctx)
 			if err := m.Hooks.Fire(hooks.AfterCommit, dt.Name, &hc2); err != nil {
-				slog.Error("after commit hook", "doctype", dt.Name, "err", err)
+				slog.ErrorContext(ctx, "after commit hook", "doctype", dt.Name, "err", err)
 			}
 		})
 		return nil
@@ -392,7 +393,7 @@ func (m *Model) Update(ctx context.Context, doctype, name string, values documen
 			hc2.Tx = nil
 			hc2.Ctx = context.WithoutCancel(ctx)
 			if err := m.Hooks.Fire(hooks.AfterCommit, doctype, &hc2); err != nil {
-				slog.Error("after commit hook", "doctype", doctype, "err", err)
+				slog.ErrorContext(ctx, "after commit hook", "doctype", doctype, "err", err)
 			}
 		})
 		return nil

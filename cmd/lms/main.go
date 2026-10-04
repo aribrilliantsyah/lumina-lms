@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -25,6 +26,7 @@ import (
 	"lms/internal/document"
 	"lms/internal/domain/all"
 	"lms/internal/install"
+	"lms/internal/logging"
 	"lms/internal/mail"
 	"lms/internal/model"
 	"lms/internal/schema"
@@ -41,22 +43,39 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
-	if err := run(); err != nil {
+	err := run()
+	if err != nil {
+		slog.Error("exit", "err", err)
+	}
+	_ = logCloser()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
+
+// logCloser flushes the log file on exit.
+var logCloser = func() error { return nil }
 
 func setup(ctx context.Context) (config.Config, *pgxpool.Pool, *schema.Registry, error) {
 	cfg, err := config.Load()
 	if err != nil {
 		return cfg, nil, nil, err
 	}
-	lvl := slog.LevelInfo
-	if cfg.Dev {
-		lvl = slog.LevelDebug
+	dir := cfg.LogDir
+	if dir == "-" {
+		dir = ""
 	}
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: lvl})))
+	_, closeLog, err := logging.Setup(logging.Options{
+		Dir:          dir,
+		Dev:          cfg.Dev,
+		ArchiveAfter: time.Duration(cfg.LogArchiveDays) * 24 * time.Hour,
+		KeepArchive:  time.Duration(cfg.LogKeepDays) * 24 * time.Hour,
+	})
+	if err != nil {
+		return cfg, nil, nil, err
+	}
+	logCloser = closeLog
 	pool, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return cfg, nil, nil, err

@@ -8,3 +8,4 @@ test-results/
 playwright-report/
 pw.local.config.ts
 .env
+logs/
