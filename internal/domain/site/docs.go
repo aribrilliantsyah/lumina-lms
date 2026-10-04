@@ -53,7 +53,7 @@ var sections = []struct {
 	{"Batches & programs", []string{"create-a-batch", "create-a-live-class", "add-a-program"}},
 	{"Assessments", []string{"quizzes", "assignments", "programming-exercises"}},
 	{"Certification", []string{"issue-a-certificate", "custom-certificate-templates"}},
-	{"Administration", []string{"setting-up-email", "setting-up-payment-gateway"}},
+	{"Administration", []string{"setting-up-email", "setting-up-payment-gateway", "participant-api"}},
 }
 
 var (
