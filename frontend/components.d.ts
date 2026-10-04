@@ -12,6 +12,8 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AddressModal: typeof import('./src/components/Settings/Transactions/AddressModal.vue')['default']
+    ApiKeys: typeof import('./src/components/Settings/ApiKeys/ApiKeys.vue')['default']
+    ApiLogs: typeof import('./src/components/Settings/ApiKeys/ApiLogs.vue')['default']
     AppSidebar: typeof import('./src/components/Sidebar/AppSidebar.vue')['default']
     AssessmentBlock: typeof import('./src/components/Assessment/AssessmentBlock.vue')['default']
     AssessmentBlockPreview: typeof import('./src/components/Assessment/AssessmentBlockPreview.vue')['default']
