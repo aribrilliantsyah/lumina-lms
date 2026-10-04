@@ -104,7 +104,7 @@ func Register(p *platform.Platform, _ *files.Files) error {
 			"id": route, "name": title, "short_name": title,
 			"description": title + " · Learning Management System",
 			"start_url":   route, "scope": route, "display": "standalone", "orientation": "portrait",
-			"theme_color": "#FFFFFF", "background_color": "#FFFFFF",
+			"theme_color": "#4338CA", "background_color": "#FFFFFF",
 			"icons": []any{icon("192", "any"), icon("512", "any"), icon("512", "maskable")},
 		}
 		b, _ := json.Marshal(m)

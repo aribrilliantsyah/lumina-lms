@@ -4,7 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Log in · {{APP_NAME}}</title>
-<link rel="icon" href="/assets/lms/frontend/favicon.png" />
+<link rel="icon" href="/assets/lms/frontend/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/assets/lms/frontend/favicon.png" type="image/png" />
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f8f8f8;color:#171717;display:flex;min-height:100vh;align-items:center;justify-content:center}
@@ -18,12 +19,13 @@ button[disabled]{opacity:.6}
 .err{color:#b91c1c;font-size:12px;margin-top:10px;min-height:16px}
 .alt{margin-top:14px;font-size:12px;text-align:center}
 .alt a{color:#525252}
-.brand{display:block;font-weight:600;font-size:15px;color:#171717;text-decoration:none;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#171717;text-decoration:none;margin-bottom:18px}
+.brand img{width:24px;height:24px;border-radius:6px}
 </style>
 </head>
 <body>
 <form class="card" id="f">
-  <a class="brand" href="/">{{APP_NAME}}</a>
+  <a class="brand" href="/"><img src="/assets/lms/frontend/favicon.svg" alt="" />{{APP_NAME}}</a>
   <h1>Log in to your account</h1>
   <label for="usr">Email or username</label>
   <input id="usr" name="usr" autocomplete="username" required autofocus />

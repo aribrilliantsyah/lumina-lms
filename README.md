@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/lumina-lockup.svg" alt="Lumina" height="72" /></p>
+
 # Lumina
 
 Lumina is a self-hosted learning management system. Use it to run courses, batches, live classes, quizzes, assignments, programming exercises and certificates, all from one Go binary and one PostgreSQL database. Python, Redis and a separate Node service are not needed at runtime.
