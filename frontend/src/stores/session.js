@@ -10,7 +10,10 @@ export const sessionStore = defineStore('lms-session', () => {
 	function sessionUser() {
 		let cookies = new URLSearchParams(document.cookie.split('; ').join('&'))
 		let _sessionUser = cookies.get('user_id')
-		if (_sessionUser === 'Guest') {
+		// A first-time visitor has no user_id cookie at all. Treat that as a
+		// guest too; asking get_user_info would 401 and bounce them to /login
+		// instead of letting them browse the course list.
+		if (!_sessionUser || _sessionUser === 'Guest') {
 			_sessionUser = null
 		} else {
 			userResource.reload()

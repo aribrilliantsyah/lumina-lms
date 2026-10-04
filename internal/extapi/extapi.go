@@ -271,6 +271,15 @@ func (a *API) authMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
 		req := c.Request()
 		if q := req.URL.Query(); q.Get("api_key") != "" || q.Get("key") != "" || strings.Contains(req.URL.RawQuery, keyPrefix) {
 			ri.outcome, ri.errMsg = OutcomeInvalidKey, "key sent in the query string"
+			// Name the exposed key (without accepting the request) so it can be rotated.
+			for _, vals := range q {
+				for _, v := range vals {
+					var id int64
+					if a.P.Pool.QueryRow(req.Context(), `SELECT id FROM api_keys WHERE key_hash = $1`, Hash(v)).Scan(&id) == nil {
+						ri.keyID, ri.keyPrefix = &id, prefixOf(v)
+					}
+				}
+			}
 			return jsonError(c, http.StatusUnauthorized, "key_in_url",
 				"Send the API key in the Authorization header, never in the URL. Treat this key as exposed and rotate it.")
 		}

@@ -25,6 +25,9 @@ import Services from '@/components/Settings/Services/Services.vue'
 import { googleCalendarSettingsPage } from '@/components/Settings/GoogleCalendar/googleCalendar'
 import RavenSettings from '@/components/Settings/Raven/RavenSettings.vue'
 import Preferences from '@/components/Settings/Preferences.vue'
+import ApiKeys from '@/components/Settings/ApiKeys/ApiKeys.vue'
+import ApiLogs from '@/components/Settings/ApiKeys/ApiLogs.vue'
+import { canManageApiKeys } from '@/components/Settings/ApiKeys/apiKeys'
 
 // Loaded on demand, same as the Email Accounts form below it in the tree:
 // Communication > General renders every time Settings opens, and this reads
@@ -263,6 +266,26 @@ export const settingsTree: SettingsGroup[] = [
 				slug: 'members',
 				icon: 'lucide-user',
 				page: membersSettingsPage,
+			},
+		],
+	},
+	{
+		// The participant API other platforms call; keys and their audit trail.
+		label: 'API',
+		items: [
+			{
+				label: 'API Keys',
+				slug: 'api-keys',
+				icon: 'lucide-key-square',
+				condition: canManageApiKeys,
+				page: { kind: 'custom', component: markRaw(ApiKeys) },
+			},
+			{
+				label: 'API Logs',
+				slug: 'api-logs',
+				icon: 'lucide-scroll-text',
+				condition: canManageApiKeys,
+				page: { kind: 'custom', component: markRaw(ApiLogs) },
 			},
 		],
 	},

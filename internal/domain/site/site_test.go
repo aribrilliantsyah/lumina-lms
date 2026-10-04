@@ -51,6 +51,16 @@ func TestRootOpensTheCourseList(t *testing.T) {
 	resp, body := g.GetURL("/lms/courses")
 	require.Equal(t, 200, resp.StatusCode)
 	require.Contains(t, string(body), `id="app"`)
+	// A first-time visitor is told they are a guest, so the app shows the
+	// course list instead of treating them as signed in and bouncing to /login.
+	resp, _ = env.Guest().GetURL("/lms/courses")
+	var userID string
+	for _, ck := range resp.Cookies() {
+		if ck.Name == "user_id" {
+			userID = ck.Value
+		}
+	}
+	require.Equal(t, "Guest", userID)
 }
 
 func TestHelpCenterRendersEveryArticleWithoutFrappeLinks(t *testing.T) {

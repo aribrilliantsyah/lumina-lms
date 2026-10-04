@@ -208,6 +208,12 @@ func TestKeyChecksAndLog(t *testing.T) {
 	require.True(t, kinds["revoked_key_in_use"], alerts)
 	require.True(t, kinds["ip_denied"], alerts)
 	require.True(t, kinds["key_in_url"], alerts)
+	for _, a := range alerts {
+		if a.Kind == "key_in_url" {
+			require.NotNil(t, a.KeyID, "the exposed key is named so it can be rotated")
+			require.Equal(t, readID, *a.KeyID)
+		}
+	}
 
 	var logs map[string]any
 	admin.Call(t, "lms.api_keys.logs", map[string]any{"outcome": "failed"}, &logs)

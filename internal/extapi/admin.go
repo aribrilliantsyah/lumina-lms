@@ -461,18 +461,30 @@ func Alerts(ctx context.Context, p *platform.Platform) ([]Alert, error) {
 		return nil, err
 	}
 	// Keys sent in a URL end up in proxy and browser logs.
-	if err := q(`SELECT count(*) FROM api_request_log WHERE at > now() - interval '24 hours' AND error = 'key sent in the query string'`,
+	if err := q(`SELECT l.key_id, coalesce(k.prefix,''), count(*) FROM api_request_log l LEFT JOIN api_keys k ON k.id = l.key_id
+		WHERE l.at > now() - interval '24 hours' AND l.error = 'key sent in the query string' GROUP BY 1,2 ORDER BY 3 DESC`,
 		func(scan func(...any) error) error {
 			var a Alert
-			if err := scan(&a.Count); err != nil || a.Count == 0 {
+			if err := scan(&a.KeyID, &a.Key, &a.Count); err != nil {
 				return err
 			}
 			a.Level, a.Kind = "danger", "key_in_url"
-			a.Message = itoa(int(a.Count)) + " requests sent an API key in the URL. URLs end up in proxy and browser logs: rotate the affected key."
+			if a.Key != "" {
+				a.Message = "Key " + a.Key + " was sent in a URL (" + times(a.Count) + "). URLs end up in proxy and browser logs: rotate this key."
+			} else {
+				a.Message = "Something that looks like an API key was sent in a URL (" + times(a.Count) + "). It matched no key."
+			}
 			out = append(out, a)
 			return nil
 		}); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+func times(n int64) string {
+	if n == 1 {
+		return "once"
+	}
+	return itoa(int(n)) + " times"
 }

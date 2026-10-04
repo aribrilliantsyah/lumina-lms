@@ -190,6 +190,12 @@ func (a *Auth) Middleware(dev bool) echo.MiddlewareFunc {
 				if sess == nil {
 					a.clearCookies(c)
 				}
+			} else if uc, err := req.Cookie("user_id"); err != nil || uc.Value == "" {
+				// First visit: say "Guest" explicitly, as Frappe does. The SPA reads
+				// this cookie to tell a guest from a signed-in user; without it a
+				// new visitor was treated as signed in and bounced to /login
+				// instead of seeing the course list.
+				c.SetCookie(a.cookie("user_id", "Guest", int(sessionTTL.Seconds()), false))
 			}
 			if sess != nil && req.Method != http.MethodGet && req.Method != http.MethodHead && req.Method != http.MethodOptions {
 				exempt := false
