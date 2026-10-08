@@ -24,6 +24,16 @@ type Config struct {
 	LogArchiveDays int
 	// LogKeepDays: archives older than this are deleted; 0 keeps them forever.
 	LogKeepDays int
+	// SignupDisabled (LMS_SIGNUP_DISABLED=1) forces self sign-up off,
+	// overriding the disable_signup setting.
+	SignupDisabled bool
+	// DakSSOURL is the dak.co.id SSO issuer (LMS_DAK_SSO_URL); with
+	// DakSSOSecret it enables "Masuk dengan akun DAK" and /sso/dak.
+	DakSSOURL    string
+	DakSSOSecret string
+	// DakCheckoutURL (LMS_DAK_CHECKOUT_URL): paid courses are bought at
+	// {DakCheckoutURL}/{course}/beli instead of the built-in billing page.
+	DakCheckoutURL string
 	// DistFS overrides the embedded SPA build (tests). Nil means embedded.
 	DistFS fs.FS
 }
@@ -55,6 +65,10 @@ func Load() (Config, error) {
 		LogDir:         env("LMS_LOG_DIR", "./logs"),
 		LogArchiveDays: envInt("LMS_LOG_ARCHIVE_DAYS", 30),
 		LogKeepDays:    envInt("LMS_LOG_KEEP_DAYS", 365),
+		SignupDisabled: os.Getenv("LMS_SIGNUP_DISABLED") == "1",
+		DakSSOURL:      strings.TrimSpace(os.Getenv("LMS_DAK_SSO_URL")),
+		DakSSOSecret:   os.Getenv("LMS_DAK_SSO_SECRET"),
+		DakCheckoutURL: strings.TrimSpace(os.Getenv("LMS_DAK_CHECKOUT_URL")),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("LMS_DATABASE_URL is required")
