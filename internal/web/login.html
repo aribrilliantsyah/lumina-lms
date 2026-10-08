@@ -20,6 +20,8 @@ button[disabled]{opacity:.6}
 .alt{margin-top:14px;font-size:12px;text-align:center}
 .alt a{color:#525252}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:#171717;text-decoration:none;margin-bottom:18px}
+.sso{display:block;text-align:center;padding:8px;border:1px solid #171717;border-radius:6px;color:#171717;text-decoration:none;font-weight:500}
+.or{text-align:center;font-size:12px;color:#737373;margin:14px 0 2px}
 .brand img{width:24px;height:24px;border-radius:6px}
 </style>
 </head>
@@ -27,6 +29,7 @@ button[disabled]{opacity:.6}
 <form class="card" id="f">
   <a class="brand" href="/"><img src="/assets/lms/frontend/favicon.svg" alt="" />{{APP_NAME}}</a>
   <h1>Log in to your account</h1>
+  {{DAK_SSO}}
   <label for="usr">Email or username</label>
   <input id="usr" name="usr" autocomplete="username" required autofocus />
   <label for="pwd">Password</label>

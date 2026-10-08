@@ -17,6 +17,7 @@ import (
 	"lms/internal/client"
 	"lms/internal/compat"
 	"lms/internal/config"
+	"lms/internal/dakssso"
 	"lms/internal/desk"
 	"lms/internal/document"
 	"lms/internal/domain"
@@ -110,6 +111,12 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 		if r, _ := echo.UnwrapResponse(c.Response()); r != nil && r.Committed {
 			return
 		}
+		// Echo v5 reports unknown routes with an unexported status-coded error
+		// (echo.ErrNotFound), not *echo.HTTPError.
+		if echo.StatusCode(err) == http.StatusNotFound {
+			_ = compat.WriteError(c, compat.NotFound("Not found"), cfg.Dev)
+			return
+		}
 		var he *echo.HTTPError
 		if ok := asHTTPError(err, &he); ok {
 			if he.Code == http.StatusNotFound {
@@ -135,6 +142,9 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 	})
 	fsvc.Mount(e)
 	domain.MountAll(p, e, fsvc, areas)
+	if dakssso.Enabled(cfg) {
+		dakssso.Mount(e, p, au, cfg)
+	}
 	w.Mount(e)
 
 	return &App{Echo: e, Platform: p, Files: fsvc, RT: rt, Web: w, Sched: sched}, nil

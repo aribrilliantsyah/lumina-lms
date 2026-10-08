@@ -9,6 +9,7 @@ import (
 	"html"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
 	"sync"
@@ -173,7 +174,8 @@ func (w *Web) Mount(e *echo.Echo) {
 				name = n
 			}
 		}
-		page := strings.NewReplacer("{{LMS_PATH}}", html.EscapeString(lms), "{{APP_NAME}}", html.EscapeString(name)).Replace(loginHTML)
+		page := strings.NewReplacer("{{LMS_PATH}}", html.EscapeString(lms), "{{APP_NAME}}", html.EscapeString(name),
+			"{{DAK_SSO}}", w.dakSSOButton(c.QueryParam("redirect-to"))).Replace(loginHTML)
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return c.HTML(http.StatusOK, page)
 	})
@@ -182,6 +184,19 @@ func (w *Web) Mount(e *echo.Echo) {
 	})
 	e.GET("/sw.js", func(c *echo.Context) error { return w.serveDistFile(c, "sw.js") })
 	e.GET("/manifest.webmanifest", func(c *echo.Context) error { return w.serveDistFile(c, "manifest.webmanifest") })
+}
+
+// dakSSOButton is the "Masuk dengan akun DAK" link, or "" when DAK SSO is
+// not configured (LMS_DAK_SSO_URL + LMS_DAK_SSO_SECRET).
+func (w *Web) dakSSOButton(redirectTo string) string {
+	if w.Cfg.DakSSOURL == "" || w.Cfg.DakSSOSecret == "" {
+		return ""
+	}
+	href := "/sso/dak/start"
+	if redirectTo != "" {
+		href += "?" + url.Values{"redirect-to": {redirectTo}}.Encode()
+	}
+	return `<a class="sso" href="` + html.EscapeString(href) + `">Masuk dengan akun DAK</a><div class="or">atau</div>`
 }
 
 func (w *Web) serveDistFile(c *echo.Context, name string) error {

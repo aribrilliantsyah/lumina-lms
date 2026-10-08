@@ -58,9 +58,19 @@ const shell = `<!doctype html><html lang="{{ boot.lang }}"><head><title>{{ title
 // New boots the app with the shell area plus the given areas.
 func New(t *testing.T, areas ...domain.Area) *Env {
 	t.Helper()
+	return NewWithConfig(t, nil, areas...)
+}
+
+// NewWithConfig is New with the test config adjusted by mut (may be nil)
+// before the app is built.
+func NewWithConfig(t *testing.T, mut func(*config.Config), areas ...domain.Area) *Env {
+	t.Helper()
 	pool, reg := testutil.NewSyncedDB(t)
 	cfg := config.Config{Addr: ":0", SiteName: "lms.test", LMSPath: "lms", FilesDir: t.TempDir(), Dev: true,
 		DistFS: fstest.MapFS{"lms.html": {Data: []byte(shell)}}}
+	if mut != nil {
+		mut(&cfg)
+	}
 	capture := &mail.Capture{}
 	a, err := app.New(cfg, pool, reg, app.Options{SyncJobs: true, Mailer: capture, Areas: areas})
 	require.NoError(t, err)
