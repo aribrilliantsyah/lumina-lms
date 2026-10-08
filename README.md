@@ -105,8 +105,41 @@ All settings live in `.env`. On start the binary reads `./.env`, or the file nam
 | `LMS_LOG_ARCHIVE_DAYS` | `30` | daily log files older than this are gzipped into `logs/archive/YYYY-MM/` |
 | `LMS_LOG_KEEP_DAYS` | `365` | archives older than this are deleted; `0` keeps them |
 | `LMS_SMTP_HOST/PORT/USER/PASSWORD/FROM` | | mail fallback (see Email) |
+| `LMS_SIGNUP_DISABLED` | `0` | `1` forces self sign-up off, whatever **Disable Signup** says in the settings |
+| `LMS_DAK_SSO_URL` | | dak.co.id SSO issuer, e.g. `https://dak.co.id/sso/lms` (see Integrasi dak.co.id) |
+| `LMS_DAK_SSO_SECRET` | | shared secret for DAK SSO tokens (= `SSO_LMS_SECRET` on dak.co.id) |
+| `LMS_DAK_CHECKOUT_URL` | | e.g. `https://dak.co.id/kursus`; paid courses are bought there |
 
 Branding (name, logo, favicon), guest access, the sidebar and integrations are configured in the app under **Settings**.
+
+## Integrasi dak.co.id
+
+Lumina dapat dipasang sebagai LMS ekosistem DAK (dak.co.id · daksara.com). Spesifikasi lengkap: `docs/superpowers/specs/2026-10-08-dak-ecosystem-integration-design.md`. Semua env opsional; bila kosong fiturnya mati dan Lumina berjalan seperti biasa.
+
+```
+LMS_SIGNUP_DISABLED=1
+LMS_DAK_SSO_URL=https://dak.co.id/sso/lms
+LMS_DAK_SSO_SECRET=<sama dengan SSO_LMS_SECRET>
+LMS_DAK_CHECKOUT_URL=https://dak.co.id/kursus
+```
+
+**Login peserta (SSO).** Bila `LMS_DAK_SSO_URL` dan `LMS_DAK_SSO_SECRET` terisi, halaman `/login` menampilkan tombol **Masuk dengan akun DAK** (tanpa keduanya `/sso/dak` dan `/sso/dak/start` 404):
+
+1. `GET /sso/dak/start?redirect-to=<path>` → 302 ke `{LMS_DAK_SSO_URL}?return=<path>`.
+2. dak.co.id memastikan member login dan emailnya terverifikasi, lalu 302 ke `https://<lms>/sso/dak?token=<token>&return=<path>`.
+3. `GET /sso/dak` memeriksa token (HMAC-SHA256, `aud` = `lms`, TTL 60 detik, nonce sekali pakai di tabel `dak_sso_nonces`). User dicari berdasarkan email; bila belum ada dibuat sebagai `LMS Student` dengan `external_id` = id member DAK. Sesi dibuat dan peserta diarahkan ke `return` (hanya path lokal; selain itu `/lms`).
+4. Token rusak, kedaluwarsa atau dipakai ulang → 400 dengan link "Coba lagi". Akun nonaktif, `Administrator`/`Guest`, System User, atau ber-role System Manager/Moderator/Course Creator/Batch Evaluator → 403: SSO tidak pernah membuka sesi staf. Staf tetap masuk dengan password di `/login`.
+
+**Signup.** `LMS_SIGNUP_DISABLED=1` mematikan signup mandiri (`lms.lms.user.sign_up`, halaman `/signup`, link "Sign up") meskipun setting **Disable Signup** di aplikasi bernilai 0. Akun peserta datang dari dak.co.id.
+
+**Kursus berbayar.** Dengan `LMS_DAK_CHECKOUT_URL`, tombol **Buy this course** pada kursus berbayar menuju `{LMS_DAK_CHECKOUT_URL}/{course}/beli`, dan `/billing/course/...` langsung dialihkan ke sana. Setelah pembayaran `paid`, dak.co.id meng-enroll peserta lewat `POST /api/v1/participants/:email/enrollments`. Batch dan sertifikat berbayar tetap memakai alur Billing bawaan.
+
+**API key** (Settings → API):
+
+| Klien | Scope |
+|---|---|
+| dak.co.id | `courses:read`, `participants:write`, `enrollments:write` |
+| daksara.com | `courses:read` |
 
 ## Logs
 
