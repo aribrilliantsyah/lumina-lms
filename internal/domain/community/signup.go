@@ -103,7 +103,7 @@ func resetPassword(c *echo.Context, p *platform.Platform, who string) (any, erro
 func signUp(c *echo.Context, p *platform.Platform, a compat.Args) (any, error) {
 	ctx := model.Sudo(actor.With(common.Ctx(c), actor.System))
 	q := p.Model.DB(ctx)
-	if disabled, _ := p.Store.SingleValue(ctx, q, "Website Settings", "disable_signup"); compat.Truthy(disabled) {
+	if signupDisabled(ctx, p) {
 		return nil, &compat.Error{ExcType: "ValidationError", Status: 417, Messages: []string{"Sign Up is disabled"}}
 	}
 	email := strings.ToLower(strings.TrimSpace(a.String("email")))
@@ -326,6 +326,12 @@ func updatePassword(c *echo.Context, p *platform.Platform) error {
 	return c.Redirect(http.StatusSeeOther, "/login")
 }
 
+// signupDisabled: LMS_SIGNUP_DISABLED=1 forces sign-up off whatever the
+// Website Settings disable_signup value is.
+func signupDisabled(ctx context.Context, p *platform.Platform) bool {
+	return p.Cfg.SignupDisabled || compat.Truthy(mustSingle(ctx, p, "Website Settings", "disable_signup"))
+}
+
 // signupPage renders the port of lms/templates/signup-form.html.
 func signupPage(c *echo.Context, p *platform.Platform) error {
 	ctx := common.Ctx(c)
@@ -336,9 +342,8 @@ func signupPage(c *echo.Context, p *platform.Platform) error {
 }
 
 func signupData(ctx context.Context, p *platform.Platform) map[string]any {
-	disabled := compat.Truthy(mustSingle(ctx, p, "Website Settings", "disable_signup"))
 	return map[string]any{
-		"Disabled":            disabled,
+		"Disabled":            signupDisabled(ctx, p),
 		"UserCategory":        common.SettingBool(ctx, p, "user_category"),
 		"CustomSignupContent": document.ToString(common.Setting(ctx, p, "custom_signup_content")),
 		"LMSPath":             common.LMSRoute(p, ""),

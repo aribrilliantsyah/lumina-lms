@@ -32,6 +32,17 @@ var tagRe = regexp.MustCompile(`<[^>]*>`)
 // StripHTML returns plain text of an HTML fragment.
 func StripHTML(s string) string { return strings.TrimSpace(tagRe.ReplaceAllString(s, "")) }
 
+// SignupDisabled reports whether self sign-up is off: LMS_SIGNUP_DISABLED=1
+// or Website Settings disable_signup (what sign_up itself checks; LMS
+// Settings copies its value there on save).
+func SignupDisabled(ctx context.Context, p *platform.Platform) bool {
+	if p.Cfg.SignupDisabled {
+		return true
+	}
+	v, _ := p.Store.SingleValue(ctx, p.Model.DB(ctx), "Website Settings", "disable_signup")
+	return document.ToInt(v) != 0
+}
+
 // Boot returns the boot/meta resolver for the SPA shell.
 func Boot(p *platform.Platform) web.BootFn {
 	return func(ctx context.Context, a actor.Actor, appPath string) (map[string]any, map[string]any) {
@@ -53,8 +64,9 @@ func Boot(p *platform.Platform) web.BootFn {
 			dir = "rtl"
 		}
 		boot := map[string]any{
-			"lang":           lang,
-			"text_direction": dir,
+			"lang":            lang,
+			"text_direction":  dir,
+			"signup_disabled": p.Cfg.SignupDisabled || ws.Bool("disable_signup"),
 		}
 		if df := ss.Str("date_format"); df != "" {
 			boot["date_format"] = df

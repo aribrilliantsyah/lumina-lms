@@ -105,6 +105,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 		v, _ := p.Store.SingleValue(ctx, p.Pool, "Website Settings", "app_name")
 		return document.ToString(v)
 	}
+	w.SignupDisabled = func(ctx context.Context) bool { return domain.SignupDisabled(ctx, p) }
 
 	e := echo.New()
 	e.HTTPErrorHandler = func(c *echo.Context, err error) {

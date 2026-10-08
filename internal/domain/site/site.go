@@ -112,7 +112,7 @@ func brand(ctx context.Context, p *platform.Platform) Brand {
 		ContactEmail:   ls.Str("contact_us_email"),
 		ContactURL:     safeHref(ls.Str("contact_us_url")),
 		LoggedIn:       !actor.From(ctx).IsGuest(),
-		SignupDisabled: ws.Bool("disable_signup") || ls.Bool("disable_signup"),
+		SignupDisabled: p.Cfg.SignupDisabled || ws.Bool("disable_signup") || ls.Bool("disable_signup"),
 	}
 	if b.Name == "" {
 		b.Name = DefaultAppName

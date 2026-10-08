@@ -49,9 +49,12 @@ type Web struct {
 	Boot BootFn
 	// AppName returns the site's brand name for server-rendered pages.
 	AppName func(ctx context.Context) string
-	once    sync.Once
-	tpl     *pongo2.Template
-	tplEr   error
+	// SignupDisabled reports whether self sign-up is off (env or settings);
+	// the login page then hides its "Sign up" link. Nil: Cfg.SignupDisabled.
+	SignupDisabled func(ctx context.Context) bool
+	once           sync.Once
+	tpl            *pongo2.Template
+	tplEr          error
 }
 
 // New returns a Web. dist is the vite output root (contains lms.html and assets/).
@@ -175,7 +178,8 @@ func (w *Web) Mount(e *echo.Echo) {
 			}
 		}
 		page := strings.NewReplacer("{{LMS_PATH}}", html.EscapeString(lms), "{{APP_NAME}}", html.EscapeString(name),
-			"{{DAK_SSO}}", w.dakSSOButton(c.QueryParam("redirect-to"))).Replace(loginHTML)
+			"{{DAK_SSO}}", w.dakSSOButton(c.QueryParam("redirect-to")),
+			"{{SIGNUP}}", w.signupLink(c.Request().Context())).Replace(loginHTML)
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return c.HTML(http.StatusOK, page)
 	})
@@ -184,6 +188,17 @@ func (w *Web) Mount(e *echo.Echo) {
 	})
 	e.GET("/sw.js", func(c *echo.Context) error { return w.serveDistFile(c, "sw.js") })
 	e.GET("/manifest.webmanifest", func(c *echo.Context) error { return w.serveDistFile(c, "manifest.webmanifest") })
+}
+
+func (w *Web) signupLink(ctx context.Context) string {
+	off := w.Cfg.SignupDisabled
+	if w.SignupDisabled != nil {
+		off = w.SignupDisabled(ctx)
+	}
+	if off {
+		return ""
+	}
+	return ` · <a href="/signup" id="su">Sign up</a>`
 }
 
 // dakSSOButton is the "Masuk dengan akun DAK" link, or "" when DAK SSO is
