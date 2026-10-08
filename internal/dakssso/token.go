@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -29,6 +30,9 @@ type Claims struct {
 
 // iatSkew is how far in the future iat may be (clock skew).
 const iatSkew = 30
+
+// maxLifetime caps exp-iat; the issuer uses 60 s, this leaves a margin.
+const maxLifetime = 300
 
 var b64 = base64.RawURLEncoding
 
@@ -70,7 +74,7 @@ func Verify(token, secret, audience string, now time.Time) (Claims, error) {
 		return Claims{}, ErrInvalid
 	}
 	t := now.Unix()
-	if c.Exp < t || c.Iat > t+iatSkew {
+	if c.Exp < t || c.Iat > t+iatSkew || c.Exp-c.Iat > maxLifetime {
 		return Claims{}, ErrInvalid
 	}
 	c.Email = strings.ToLower(strings.TrimSpace(c.Email))
@@ -82,9 +86,15 @@ func Verify(token, secret, audience string, now time.Time) (Claims, error) {
 }
 
 // SafeReturn keeps raw only when it is a local path: it must start with "/",
-// must not start with "//" and must not contain a backslash. Otherwise fallback.
+// must not start with "//", must not contain a backslash or a control
+// character (browsers strip tab/CR/LF, so "/\t/x" would become "//x") and
+// must parse without a scheme or host. Otherwise fallback.
 func SafeReturn(raw, fallback string) string {
-	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.Contains(raw, "\\") {
+	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.Contains(raw, "\\") ||
+		strings.ContainsFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return fallback
+	}
+	if u, err := url.Parse(raw); err != nil || u.Scheme != "" || u.Host != "" {
 		return fallback
 	}
 	return raw

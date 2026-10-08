@@ -137,6 +137,15 @@ func (h *handler) useNonce(ctx context.Context, cl Claims) (bool, error) {
 // missing. ok=false: the account exists but may not sign in through DAK
 // (disabled, Administrator/Guest, System User or a staff role).
 func (h *handler) resolveUser(ctx context.Context, cl Claims) (string, bool, error) {
+	name, ok, err := h.lookupUser(ctx, cl)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return h.createUser(ctx, cl)
+	}
+	return name, ok, err
+}
+
+// lookupUser is resolveUser without creation; pgx.ErrNoRows when missing.
+func (h *handler) lookupUser(ctx context.Context, cl Claims) (string, bool, error) {
 	var (
 		name     string
 		enabled  int16
@@ -147,9 +156,6 @@ func (h *handler) resolveUser(ctx context.Context, cl Claims) (string, bool, err
 		EXISTS(SELECT 1 FROM has_role r WHERE r.parent = u.name AND r.parenttype = 'User' AND r.role = ANY($2))
 		FROM "user" u WHERE lower(u.email) = $1 OR lower(u.name) = $1
 		ORDER BY (lower(u.email) = $1) DESC LIMIT 1`, cl.Email, staffRoles).Scan(&name, &enabled, &userType, &staff)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return h.createUser(ctx, cl)
-	}
 	if err != nil {
 		return "", false, err
 	}
@@ -171,6 +177,11 @@ func (h *handler) createUser(ctx context.Context, cl Claims) (string, bool, erro
 	}
 	sys := model.Sudo(actor.With(ctx, actor.System))
 	if _, err := h.p.Model.Insert(sys, doc); err != nil {
+		// A concurrent first login may have created the user meanwhile:
+		// look it up again instead of failing.
+		if name, ok, lerr := h.lookupUser(ctx, cl); lerr == nil {
+			return name, ok, nil
+		}
 		return "", false, err
 	}
 	return cl.Email, true, nil

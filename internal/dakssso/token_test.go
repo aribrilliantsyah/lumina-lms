@@ -44,17 +44,18 @@ func TestVerifyRejects(t *testing.T) {
 		token, secret, aud string
 		now                time.Time
 	}{
-		"expired":        {vectorToken, vectorSecret, "lms", time.Unix(1791400061, 0)},
-		"wrong secret":   {vectorToken, "other-secret", "lms", now},
-		"wrong audience": {vectorToken, vectorSecret, "daksara", now},
-		"iat in future":  {dakssso.Sign(payload(1, "lms", "a@b.c", 1791400041, 1791400100), "k"), "k", "lms", now},
-		"no dot":         {"abcdef", vectorSecret, "lms", now},
-		"three segments": {vectorToken + ".x", vectorSecret, "lms", now},
-		"bad base64":     {"!!!." + "???", vectorSecret, "lms", now},
-		"bad json":       {dakssso.Sign("{not json", "k"), "k", "lms", now},
-		"version 2":      {dakssso.Sign(payload(2, "lms", "a@b.c", 1791400000, 1791400060), "k"), "k", "lms", now},
-		"empty email":    {dakssso.Sign(payload(1, "lms", " ", 1791400000, 1791400060), "k"), "k", "lms", now},
-		"bad sig b64":    {b64([]byte(vectorPayload)) + ".***", vectorSecret, "lms", now},
+		"expired":           {vectorToken, vectorSecret, "lms", time.Unix(1791400061, 0)},
+		"wrong secret":      {vectorToken, "other-secret", "lms", now},
+		"wrong audience":    {vectorToken, vectorSecret, "daksara", now},
+		"iat in future":     {dakssso.Sign(payload(1, "lms", "a@b.c", 1791400041, 1791400100), "k"), "k", "lms", now},
+		"no dot":            {"abcdef", vectorSecret, "lms", now},
+		"three segments":    {vectorToken + ".x", vectorSecret, "lms", now},
+		"bad base64":        {"!!!." + "???", vectorSecret, "lms", now},
+		"bad json":          {dakssso.Sign("{not json", "k"), "k", "lms", now},
+		"version 2":         {dakssso.Sign(payload(2, "lms", "a@b.c", 1791400000, 1791400060), "k"), "k", "lms", now},
+		"empty email":       {dakssso.Sign(payload(1, "lms", " ", 1791400000, 1791400060), "k"), "k", "lms", now},
+		"lifetime too long": {dakssso.Sign(payload(1, "lms", "a@b.c", 1791400000, 1791400301), "k"), "k", "lms", now},
+		"bad sig b64":       {b64([]byte(vectorPayload)) + ".***", vectorSecret, "lms", now},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -62,6 +63,12 @@ func TestVerifyRejects(t *testing.T) {
 			require.True(t, errors.Is(err, dakssso.ErrInvalid), "got %v", err)
 		})
 	}
+}
+
+func TestVerifyAcceptsLifetimeUpTo300s(t *testing.T) {
+	tok := dakssso.Sign(payload(1, "lms", "a@b.c", 1791400000, 1791400300), "k")
+	_, err := dakssso.Verify(tok, "k", "lms", time.Unix(1791400010, 0))
+	require.NoError(t, err)
 }
 
 func TestVerifyNormalizesEmail(t *testing.T) {
@@ -73,7 +80,9 @@ func TestVerifyNormalizesEmail(t *testing.T) {
 
 func TestSafeReturn(t *testing.T) {
 	require.Equal(t, "/lms/courses/a", dakssso.SafeReturn("/lms/courses/a", "/lms"))
-	for _, bad := range []string{"//evil.com", "https://evil.com", "/\\evil", "", "evil", "/a\\b"} {
+	require.Equal(t, "/lms/courses/a?x=1#b", dakssso.SafeReturn("/lms/courses/a?x=1#b", "/lms"))
+	for _, bad := range []string{"//evil.com", "https://evil.com", "/\\evil", "", "evil", "/a\\b",
+		"/\t/evil.com", "/\r\n/evil.com", "/\n/evil.com", "/\x00x", "/\x7fx", "javascript:alert(1)", "/a\x1fb"} {
 		require.Equal(t, "/lms", dakssso.SafeReturn(bad, "/lms"), bad)
 	}
 }

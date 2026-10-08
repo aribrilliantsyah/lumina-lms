@@ -65,7 +65,7 @@ func Load() (Config, error) {
 		LogDir:         env("LMS_LOG_DIR", "./logs"),
 		LogArchiveDays: envInt("LMS_LOG_ARCHIVE_DAYS", 30),
 		LogKeepDays:    envInt("LMS_LOG_KEEP_DAYS", 365),
-		SignupDisabled: os.Getenv("LMS_SIGNUP_DISABLED") == "1",
+		SignupDisabled: envTrue(os.Getenv("LMS_SIGNUP_DISABLED")),
 		DakSSOURL:      strings.TrimSpace(os.Getenv("LMS_DAK_SSO_URL")),
 		DakSSOSecret:   os.Getenv("LMS_DAK_SSO_SECRET"),
 		DakCheckoutURL: strings.TrimSpace(os.Getenv("LMS_DAK_CHECKOUT_URL")),
@@ -74,4 +74,10 @@ func Load() (Config, error) {
 		return c, errors.New("LMS_DATABASE_URL is required")
 	}
 	return c, nil
+}
+
+// envTrue: "1" or "true" (case-insensitive, surrounding spaces ignored).
+func envTrue(v string) bool {
+	v = strings.ToLower(strings.TrimSpace(v))
+	return v == "1" || v == "true"
 }

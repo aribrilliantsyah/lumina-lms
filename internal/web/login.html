@@ -48,7 +48,7 @@ f.addEventListener('submit',async(ev)=>{
     const j=await r.json().catch(()=>({}));
     if(!r.ok){let m='Invalid login credentials';try{m=JSON.parse(JSON.parse(j._server_messages)[0]).message}catch(_){}e.textContent=m;b.disabled=false;return}
     const p=new URLSearchParams(location.search).get('redirect-to');
-    location.href=(p&&p.startsWith('/')&&!p.startsWith('//'))?p:(j.home_page||'{{LMS_PATH}}');
+    location.href=(p&&p.startsWith('/')&&!p.startsWith('//')&&!/[\x00-\x1f\x7f\\]/.test(p))?p:(j.home_page||'{{LMS_PATH}}');
   }catch(_){e.textContent='Network error';b.disabled=false}
 });
 </script>

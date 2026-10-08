@@ -28,6 +28,16 @@ func TestLoadDefaults(t *testing.T) {
 	require.Equal(t, "./data/files", c.FilesDir)
 }
 
+func TestSignupDisabledEnvValues(t *testing.T) {
+	t.Setenv("LMS_DATABASE_URL", "postgres://x")
+	for v, want := range map[string]bool{"1": true, "true": true, "TRUE": true, " True ": true, "": false, "0": false, "false": false, "yes": false} {
+		t.Setenv("LMS_SIGNUP_DISABLED", v)
+		c, err := config.Load()
+		require.NoError(t, err)
+		require.Equal(t, want, c.SignupDisabled, "%q", v)
+	}
+}
+
 func TestLoadDakIntegration(t *testing.T) {
 	t.Setenv("LMS_DATABASE_URL", "postgres://x")
 	t.Setenv("LMS_SIGNUP_DISABLED", "")

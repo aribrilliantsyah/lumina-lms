@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -61,6 +62,16 @@ func scanParticipant(row interface{ Scan(...any) error }) (Participant, error) {
 	err := row.Scan(&p.ID, &p.Email, &p.FullName, &p.FirstName, &p.LastName, &p.Username, &p.Enabled, &p.ExternalID,
 		&p.CreatedAt, &p.LastLogin)
 	return p, err
+}
+
+// pathID is the :id path parameter, percent-decoded so "budi%40example.com"
+// and "budi@example.com" both work (spec §3.3).
+func pathID(c *echo.Context) string {
+	raw := c.Param("id")
+	if id, err := url.PathUnescape(raw); err == nil {
+		return id
+	}
+	return raw
 }
 
 func (a *API) loadParticipant(ctx context.Context, id string) (*Participant, error) {
@@ -146,7 +157,7 @@ func (a *API) listParticipants(c *echo.Context) error {
 
 // GET /api/v1/participants/:id   (id = email, username or user id)
 func (a *API) getParticipant(c *echo.Context) error {
-	p, err := a.loadParticipant(c.Request().Context(), c.Param("id"))
+	p, err := a.loadParticipant(c.Request().Context(), pathID(c))
 	if err != nil {
 		return err
 	}
@@ -280,7 +291,7 @@ func (a *API) createParticipant(c *echo.Context) error {
 // PATCH /api/v1/participants/:id
 func (a *API) updateParticipant(c *echo.Context) error {
 	ctx := a.sys(c)
-	p, err := a.loadParticipant(ctx, c.Param("id"))
+	p, err := a.loadParticipant(ctx, pathID(c))
 	if err != nil {
 		return err
 	}
@@ -339,7 +350,7 @@ func (a *API) updateParticipant(c *echo.Context) error {
 // DELETE /api/v1/participants/:id — deactivates (keeps history, certificates).
 func (a *API) deactivateParticipant(c *echo.Context) error {
 	ctx := a.sys(c)
-	p, err := a.loadParticipant(ctx, c.Param("id"))
+	p, err := a.loadParticipant(ctx, pathID(c))
 	if err != nil {
 		return err
 	}
@@ -361,7 +372,7 @@ type enrollInput struct {
 // POST /api/v1/participants/:id/enrollments  {"course": "..."} or {"batch": "..."}
 func (a *API) enroll(c *echo.Context) error {
 	ctx := a.sys(c)
-	p, err := a.loadParticipant(ctx, c.Param("id"))
+	p, err := a.loadParticipant(ctx, pathID(c))
 	if err != nil {
 		return err
 	}
@@ -397,7 +408,7 @@ func (a *API) enroll(c *echo.Context) error {
 // DELETE /api/v1/participants/:id/enrollments/:type/:target
 func (a *API) unenroll(c *echo.Context) error {
 	ctx := a.sys(c)
-	p, err := a.loadParticipant(ctx, c.Param("id"))
+	p, err := a.loadParticipant(ctx, pathID(c))
 	if err != nil {
 		return err
 	}

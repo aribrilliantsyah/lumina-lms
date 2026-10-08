@@ -359,3 +359,19 @@ func TestBrowserKeysAreReadOnlyAndOriginBound(t *testing.T) {
 	}
 	require.True(t, found, alerts)
 }
+
+func TestParticipantIDMayBePercentEncoded(t *testing.T) {
+	env := apptest.New(t, all.Areas()...)
+	admin := env.Login(t, "Administrator")
+	_, key := newKey(t, admin, map[string]any{"name": "DAK",
+		"scopes": []string{extapi.ScopeParticipantsRead, extapi.ScopeParticipantsWrite, extapi.ScopeEnrollmentsWrite}})
+	r := call(t, env, "POST", "/api/v1/participants", key, map[string]any{"email": "budi@example.com", "full_name": "Budi Santoso"})
+	require.Equal(t, 201, r.Status, r.Body)
+	_, err := env.P.Model.Insert(env.Ctx, document.Doc{"doctype": "LMS Course", "name": "go-basics", "title": "Go Basics",
+		"short_introduction": "i", "description": "<p>d</p>", "published": 1})
+	require.NoError(t, err)
+	r = call(t, env, "POST", "/api/v1/participants/budi%40example.com/enrollments", key, map[string]any{"course": "go-basics"})
+	require.Equal(t, 201, r.Status, r.Body)
+	r = call(t, env, "GET", "/api/v1/participants/budi%40example.com", key, nil)
+	require.Equal(t, 200, r.Status, r.Body)
+}

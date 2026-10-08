@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -137,7 +138,7 @@ func TestSSORejectsStaffAndDisabled(t *testing.T) {
 
 func TestSSOUnsafeReturnFallsBackToLMS(t *testing.T) {
 	env := ssoEnv(t)
-	for _, ret := range []string{"//evil.com", "https://evil.com", ""} {
+	for _, ret := range []string{"//evil.com", "https://evil.com", "", "/\t/evil.com", "/\r\n/evil.com"} {
 		resp, _ := env.Guest().GetURL(ssoURL(token(t, "ret@example.com", "Ret", "uuid-ret"), ret))
 		require.Equal(t, http.StatusFound, resp.StatusCode)
 		require.Equal(t, "/lms", resp.Header.Get("Location"), ret)
@@ -168,4 +169,33 @@ func TestLoginPageShowsDakButtonOnlyWhenConfigured(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
 	resp, _ = plain.Guest().GetURL("/sso/dak/start")
 	require.Equal(t, http.StatusNotFound, resp.StatusCode)
+}
+
+func TestSSOConcurrentFirstLoginBothSucceed(t *testing.T) {
+	env := ssoEnv(t)
+	toks := []string{token(t, "race@example.com", "Race", "uuid-race"), token(t, "race@example.com", "Race", "uuid-race")}
+	codes := make([]int, len(toks))
+	var wg sync.WaitGroup
+	for i, tok := range toks {
+		wg.Add(1)
+		go func(i int, tok string) {
+			defer wg.Done()
+			resp, _ := env.Guest().GetURL(ssoURL(tok, "/lms"))
+			codes[i] = resp.StatusCode
+		}(i, tok)
+	}
+	wg.Wait()
+	require.Equal(t, []int{http.StatusFound, http.StatusFound}, codes)
+	require.True(t, env.Exists("User", "race@example.com"))
+}
+
+func TestSSOCreateUserDuplicateFallsBackToLookup(t *testing.T) {
+	env := ssoEnv(t)
+	resp, _ := env.Guest().GetURL(ssoURL(token(t, "dup@example.com", "Dup", "uuid-dup"), "/lms"))
+	require.Equal(t, http.StatusFound, resp.StatusCode)
+	// The user now exists; creating it again must resolve to the existing one.
+	name, ok, err := dakssso.CreateUserForTest(env.Ctx, env.P, dakssso.Claims{Email: "dup@example.com", Name: "Dup"})
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, "dup@example.com", name)
 }
