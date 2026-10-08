@@ -68,6 +68,9 @@ func Boot(p *platform.Platform) web.BootFn {
 			"text_direction":  dir,
 			"signup_disabled": p.Cfg.SignupDisabled || ws.Bool("disable_signup"),
 		}
+		if u := p.Cfg.DakCheckoutURL; u != "" {
+			boot["dak_checkout_url"] = u
+		}
 		if df := ss.Str("date_format"); df != "" {
 			boot["date_format"] = df
 		}

@@ -250,6 +250,7 @@ import Link from '@/components/Controls/Link.vue'
 import NotPermitted from '@/components/NotPermitted.vue'
 import { useTelemetry } from '@framework/ui/telemetry/index'
 import { getLmsRoute } from '@/utils/basePath'
+import { dakCheckoutUrl } from '@/utils/dakCheckout'
 import {
 	INDIAN_STATE_OPTIONS,
 	canonicalIndianState,
@@ -264,7 +265,17 @@ const { brand } = sessionStore()
 const showConsentWarning = ref(false)
 const { capture } = useTelemetry()
 
+// With DAK checkout configured, courses are paid on dak.co.id only: a direct
+// /billing/course/... URL goes there instead of the built-in gateway.
+const dakRedirect = computed(() =>
+	props.type === 'course' ? dakCheckoutUrl(props.name) : null
+)
+
 onMounted(() => {
+	if (dakRedirect.value) {
+		window.location.replace(dakRedirect.value)
+		return
+	}
 	if (user.data?.name) {
 		access.submit()
 	}

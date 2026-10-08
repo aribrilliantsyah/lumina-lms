@@ -41,6 +41,22 @@
 					<CertificationLinks :courseName="course.data.name" class="w-full" />
 				</div>
 				<Button
+					v-else-if="course.data?.paid_course && !isAdmin && dakBuyUrl"
+					variant="solid"
+					size="md"
+					class="w-full mb-8 text-p-base-medium"
+					:href="safeUrl(dakBuyUrl)"
+					target="_self"
+					rel="noopener"
+				>
+					<template #prefix>
+						<span class="lucide-credit-card size-4" />
+					</template>
+					<span>
+						{{ __('Buy this course') }}
+					</span>
+				</Button>
+				<Button
 					v-else-if="course.data?.paid_course && !isAdmin"
 					variant="solid"
 					size="md"
@@ -159,6 +175,8 @@ import VideoPreview from '@/components/VideoPreview.vue'
 import CourseCover from '@/components/Courses/CourseCover.vue'
 import { useTelemetry } from '@framework/ui/telemetry/index'
 import { openExternal } from '@/utils/openExternal'
+import { dakCheckoutUrl } from '@/utils/dakCheckout'
+import { safeUrl } from '@/utils/safeUrl'
 import type {
 	CourseDetails,
 	CourseInstructorInfo,
@@ -226,6 +244,11 @@ const is_instructor = (): boolean => {
 	})
 	return user_is_instructor
 }
+
+// Set when the server routes paid courses to the dak.co.id checkout.
+const dakBuyUrl = computed<string | null>(() =>
+	props.course.data?.name ? dakCheckoutUrl(props.course.data.name) : null
+)
 
 const priceLabel = computed<string>(() => {
 	if (props.course.data?.paid_course) return props.course.data?.price || ''
