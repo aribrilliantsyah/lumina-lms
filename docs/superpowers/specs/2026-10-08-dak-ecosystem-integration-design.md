@@ -53,7 +53,7 @@ payload = {"v":1,"aud":"lms"|"daksara","sub":"<participant uuid>","email":"<lowe
 Penerbit (DAK) — `GET /sso/:audience?return=<path>`:
 - `audience` ∈ {`lms`, `daksara`} dan audience tsb terkonfigurasi; selain itu 404.
 - Dilindungi `participantAuth` (login + email terverifikasi). Bila belum login, URL `/sso/...` disimpan sebagai intended URL dan dipakai setelah login/verifikasi.
-- `return` dinormalisasi: harus diawali `/`, tidak diawali `//`, tidak mengandung `\`; selain itu jadi `/`.
+- `return` dinormalisasi: harus diawali `/`, tidak diawali `//`, tidak mengandung `\`, tidak mengandung karakter kontrol (byte < 0x20 atau 0x7f — browser membuang tab/CR/LF sehingga `/\t/evil.com` menjadi `//evil.com`), dan bila di-parse sebagai URL tidak punya scheme maupun host; selain itu jadi `/` (atau fallback penerima).
 - Redirect 302 ke `{SSO_<AUD>_CALLBACK_URL}?token=<token>&return=<urlencoded return>`.
 
 Penerima (LMS `GET /sso/dak`, daksara `GET /sso/dak`) menolak (HTTP 400, halaman pesan singkat, tanpa membocorkan alasan detail ke user) bila:
@@ -103,6 +103,8 @@ Scope: `webinars:read`, `registrations:write`.
   "url": "{DAK_URL}/acara/{slug}"
 }
 ```
+- Waktu (`starts_at`, `ends_at`, `expires_at`) dikirim ISO8601 dengan offset zona `timezone` event (mis. `+07:00`); konsumen tetap wajib mengonversi ke zona tampilannya sendiri (daksara: Asia/Jakarta).
+- `quota_left` = 0 bila tidak ada tiket tersedia (sold out), walaupun `quota` null.
 - `price` = harga tiket aktif termurah (integer Rupiah); `is_free` = `price == 0`.
 - `quota` = `events.capacity` (null = tak terbatas); `quota_left` = dari `ticketAvailability` (null = tak terbatas).
 - `upcoming`: status ∈ {published, registration_closed, ongoing} dan `ends_at >= now`. `finished`: status `completed`, atau status ∈ upcoming-set dan `ends_at < now`. Draft, cancelled, soft-deleted tidak pernah tampil.
@@ -140,12 +142,12 @@ Member untuk POST: participant dengan email itu, `is_active`, tidak terhapus →
 
 - `GET /api/v1/courses`, `GET /api/v1/courses/:id` (scope `courses:read`) — dipakai daksara dan DAK.
 - `POST /api/v1/participants` `{"email","full_name","external_id"}` (scope `participants:write`) — 201 dibuat, 409 `already_exists` dianggap sukses.
-- `POST /api/v1/participants/:email/enrollments` `{"course":"<id>"}` (scope `enrollments:write`) — 201 / 200 `already_enrolled` dianggap sukses.
+- `POST /api/v1/participants/:email/enrollments` (email dikirim apa adanya di path: `@` dan `+` TIDAK di-percent-encode; LMS juga meng-unescape parameter ini) `{"course":"<id>"}` (scope `enrollments:write`) — 201 / 200 `already_enrolled` dianggap sukses.
 Auth: `Authorization: Bearer lmk_...`.
 
 ### 3.4 Alur pembelian kursus
 
-1. LMS (kursus `paid_course`): tombol beli → `{LMS_DAK_CHECKOUT_URL}/{course id}` = `{DAK_URL}/kursus/{id}/beli`. Daksara memakai URL yang sama.
+1. LMS (kursus `paid_course`): tombol beli → `{LMS_DAK_CHECKOUT_URL}/{course id}/beli` = `{DAK_URL}/kursus/{id}/beli`. Daksara memakai URL yang sama.
 2. DAK `GET /kursus/:courseId/beli` (participantAuth):
    - ambil kursus dari LMS (`GET /api/v1/courses/:id`); 404 → halaman "kursus tidak ditemukan";
    - kursus gratis (`paid=false`) → redirect `/sso/lms?return=/lms/courses/{id}`;
