@@ -44,16 +44,16 @@
   - `func Verify(token, secret, audience string, now time.Time) (Claims, error)` — aturan 1–5 spec §3.1 (nonce dicek di Task 2); email di-lowercase + trim
   - `func SafeReturn(raw, fallback string) string` — aturan normalisasi spec §3.1
   - `func Sign(payloadJSON, secret string) string` — dipakai test & tooling
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `Sign(vectorPayload, "test-secret") == vectorToken` (konstanta dari spec §3.1)
   - `Verify(vectorToken, "test-secret", "lms", time.Unix(1791400010,0))` → `Email == "budi@example.com"`, `Name == "Budi Santoso"`
   - pada `1791400061` → `ErrInvalid`; secret lain → `ErrInvalid`; audience `daksara` → `ErrInvalid`; `iat` > now+30 → `ErrInvalid`; token tanpa titik / base64 rusak / JSON rusak → `ErrInvalid`; `v:2` → `ErrInvalid`
   - `SafeReturn("/lms/courses/a","/lms") == "/lms/courses/a"`; `"//evil.com"`, `"https://evil.com"`, `"/\\evil"`, `""` → `"/lms"`
   - config: `LMS_SIGNUP_DISABLED=1` → `SignupDisabled == true`; tidak di-set → false
-- [ ] **Step 2:** `go test ./internal/dakssso/ ./internal/config/` → FAIL
-- [ ] **Step 3:** Implement (`base64.RawURLEncoding`, `crypto/hmac`, `crypto/sha256`)
-- [ ] **Step 4:** Test → PASS
-- [ ] **Step 5:** Commit `feat(sso): verifier token SSO DAK dan config integrasi`
+- [x] **Step 2:** `go test ./internal/dakssso/ ./internal/config/` → FAIL
+- [x] **Step 3:** Implement (`base64.RawURLEncoding`, `crypto/hmac`, `crypto/sha256`)
+- [x] **Step 4:** Test → PASS
+- [x] **Step 5:** Commit `feat(sso): verifier token SSO DAK dan config integrasi`
 
 ### Task 2: Endpoint `/sso/dak` + tombol login
 
@@ -74,7 +74,7 @@
     3. cari user `lower(email) = email`; tidak ada → buat `User` `{email, first_name/last_name dari name (kata pertama / sisanya), enabled:1, user_type:"Website User", roles:[LMS Student], external_id: sub}`
     4. user ditemukan tetapi `enabled=0`, nama `Administrator`/`Guest`, `user_type='System User'`, atau punya role System Manager/Moderator/Course Creator/Batch Evaluator → 403 HTML ("Akun ini tidak bisa masuk lewat DAK.")
     5. `CreateSession` + `SetLoginCookies`, update `last_login`, 302 ke `SafeReturn(return, "/"+LMSPath)`
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - token valid email baru → 302 ke return, cookie `sid` ter-set, user ada dengan role `LMS Student` dan `external_id = sub`; request berikutnya dengan cookie ke `GET /api/method/lms.lms.api.get_user_info` → `name` = email itu
   - token valid email user lama → tidak membuat user baru, login sebagai user itu
   - token dipakai ulang → 400
@@ -82,10 +82,10 @@
   - `return=//evil.com` → Location `/lms`
   - tanpa config → `GET /sso/dak` 404 dan halaman `/login` tidak memuat "Masuk dengan akun DAK"
   - dengan config → `/login` memuat link `/sso/dak/start`
-- [ ] **Step 2:** `go test ./internal/dakssso/` → FAIL
-- [ ] **Step 3:** Implement. Test membuat token dengan `dakssso.Sign` dan payload `exp = now+60`.
-- [ ] **Step 4:** `go test ./...` → PASS
-- [ ] **Step 5:** Commit `feat(sso): login peserta lewat akun DAK`
+- [x] **Step 2:** `go test ./internal/dakssso/` → FAIL
+- [x] **Step 3:** Implement. Test membuat token dengan `dakssso.Sign` dan payload `exp = now+60`.
+- [x] **Step 4:** `go test ./...` → PASS
+- [x] **Step 5:** Commit `feat(sso): login peserta lewat akun DAK`
 
 ### Task 3: Signup dimatikan via env
 
@@ -95,15 +95,15 @@
 
 **Interfaces:**
 - Consumes: `config.Config.SignupDisabled` (Task 1), `p.Cfg`.
-- [ ] **Step 1: Failing tests** (`apptest.NewWithConfig` dari Task 2 dengan `SignupDisabled = true`):
+- [x] **Step 1: Failing tests** (`apptest.NewWithConfig` dari Task 2 dengan `SignupDisabled = true`):
   - setting `disable_signup = 0` + env on → POST `lms.lms.user.sign_up` → status 417 "Sign Up is disabled"
   - `GET /signup` → halaman berstatus disabled
   - `GET /login` tidak memuat `href="/signup"`
   - env off + setting 0 → signup tetap berfungsi (regresi)
-- [ ] **Step 2:** Run → FAIL
-- [ ] **Step 3:** Implement
-- [ ] **Step 4:** `go test ./...` → PASS
-- [ ] **Step 5:** Commit `feat(signup): LMS_SIGNUP_DISABLED memaksa signup mati`
+- [x] **Step 2:** Run → FAIL
+- [x] **Step 3:** Implement
+- [x] **Step 4:** `go test ./...` → PASS
+- [x] **Step 5:** Commit `feat(signup): LMS_SIGNUP_DISABLED memaksa signup mati`
 
 ### Task 4: Tombol beli kursus berbayar → checkout DAK
 
@@ -114,15 +114,15 @@
 **Interfaces:**
 - Consumes: `config.Config.DakCheckoutURL`. Cara boot key sampai ke `window`: ikuti mekanisme yang sudah dipakai `lms_path` (`frontend/src/utils/basePath.js` membaca `window.lms_path`); buat `frontend/src/utils/dakCheckout.js` → `export function dakCheckoutUrl(courseName) { const b = window.dak_checkout_url; return b ? `${b.replace(/\/$/, '')}/${encodeURIComponent(courseName)}/beli` : null }`
 - Catatan: batch berbayar (`BatchOverlay.vue`) dan sertifikat berbayar (`CertificationLinks.vue`) TIDAK diubah (di luar scope spec).
-- [ ] **Step 1: Failing tests:** vitest — `dakCheckoutUrl('go-basics')` dengan `window.dak_checkout_url='https://dak.co.id/kursus/'` → `'https://dak.co.id/kursus/go-basics/beli'`; tanpa window var → `null`; render `CourseCardOverlay` dengan kursus berbayar → link mengarah ke URL itu. Go — boot berisi `dak_checkout_url` bila env di-set, tidak ada bila kosong.
-- [ ] **Step 2:** `cd frontend && pnpm test` / `go test ./internal/domain/` → FAIL
-- [ ] **Step 3:** Implement
-- [ ] **Step 4:** `make test && make test-frontend` → PASS; `make frontend` build sukses
-- [ ] **Step 5:** Commit `feat(payment): kursus berbayar dibeli lewat dak.co.id`
+- [x] **Step 1: Failing tests:** vitest — `dakCheckoutUrl('go-basics')` dengan `window.dak_checkout_url='https://dak.co.id/kursus/'` → `'https://dak.co.id/kursus/go-basics/beli'`; tanpa window var → `null`; render `CourseCardOverlay` dengan kursus berbayar → link mengarah ke URL itu. Go — boot berisi `dak_checkout_url` bila env di-set, tidak ada bila kosong.
+- [x] **Step 2:** `cd frontend && pnpm test` / `go test ./internal/domain/` → FAIL
+- [x] **Step 3:** Implement
+- [ ] **Step 4:** `make test && make test-frontend` → PASS; `make frontend` build sukses — BELUM: make test (417 pass) & make frontend build sukses, dakCheckout.test.ts (7/7) lulus, tetapi pnpm test suite penuh gagal pada 3 file lama (directives.test.ts, openExternal.test.ts, urlAttributeSafety.test.ts) dan pnpm belum tersedia di PATH
+- [x] **Step 5:** Commit `feat(payment): kursus berbayar dibeli lewat dak.co.id`
 
 ### Task 5: Dokumentasi
 
 **Files:**
 - Modify: `README.md` (bagian "Integrasi dak.co.id": env, alur SSO, API key yang dibutuhkan DAK = `courses:read, participants:write, enrollments:write`, daksara = `courses:read`), `.env.example`
-- [ ] **Step 1:** Tulis; env persis spec §4.
-- [ ] **Step 2:** Commit `docs: integrasi dak.co.id`
+- [x] **Step 1:** Tulis; env persis spec §4.
+- [x] **Step 2:** Commit `docs: integrasi dak.co.id`
