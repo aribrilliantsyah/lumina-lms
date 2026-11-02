@@ -63,10 +63,11 @@ func TestRootOpensTheCourseList(t *testing.T) {
 	require.Equal(t, "Guest", userID)
 }
 
-func TestHelpCenterRendersEveryArticleWithoutFrappeLinks(t *testing.T) {
+func TestHelpCenterSystemManagerSeesEveryArticleWithoutFrappeLinks(t *testing.T) {
 	env := newEnv(t)
-	g := env.Guest()
-	resp, body := g.GetURL("/docs")
+	env.User(t, "manager@example.com", "System Manager")
+	c := env.Login(t, "manager@example.com")
+	resp, body := c.GetURL("/docs")
 	require.Equal(t, 200, resp.StatusCode)
 	require.Contains(t, string(body), "How can we help?")
 
@@ -75,16 +76,81 @@ func TestHelpCenterRendersEveryArticleWithoutFrappeLinks(t *testing.T) {
 	require.NotEmpty(t, entries)
 	for _, e := range entries {
 		slug := strings.TrimSuffix(e.Name(), ".md")
-		resp, body := g.GetURL("/docs/" + slug)
+		resp, body := c.GetURL("/docs/" + slug)
 		require.Equal(t, 200, resp.StatusCode, slug)
 		require.False(t, frappeRe.MatchString(string(body)), "article %s mentions Frappe", slug)
-		for _, m := range regexp.MustCompile(`href="/docs/([a-z0-9-]+)"`).FindAllStringSubmatch(string(body), -1) {
-			r, _ := g.GetURL("/docs/" + m[1])
+		for _, m := range docLinkRe.FindAllStringSubmatch(string(body), -1) {
+			r, _ := c.GetURL("/docs/" + m[1])
 			require.Equal(t, 200, r.StatusCode, "%s links to missing article %s", slug, m[1])
 		}
 	}
-	resp, _ = g.GetURL("/docs/does-not-exist")
+	resp, _ = c.GetURL("/docs/does-not-exist")
 	require.Equal(t, 404, resp.StatusCode)
+}
+
+var docLinkRe = regexp.MustCompile(`href="/docs/([a-z0-9-]+)"`)
+
+// Learner guides that must exist for learners and guests.
+var learnerSlugs = []string{"learner-getting-started", "learner-taking-a-course", "learner-batches-and-live-classes",
+	"learner-quizzes-and-assignments", "learner-certificates", "learner-account"}
+
+func TestHelpCenterLearnerSeesOnlyLearnerGuides(t *testing.T) {
+	env := newEnv(t)
+	env.User(t, "learner@example.com", "LMS Student")
+	for name, c := range map[string]*apptest.Client{"guest": env.Guest(), "learner": env.Login(t, "learner@example.com")} {
+		for _, slug := range learnerSlugs {
+			resp, _ := c.GetURL("/docs/" + slug)
+			require.Equal(t, 200, resp.StatusCode, "%s %s", name, slug)
+		}
+		for _, slug := range []string{"create-a-course", "setting-up-email", "lumina-api", "introduction"} {
+			resp, _ := c.GetURL("/docs/" + slug)
+			require.Equal(t, 404, resp.StatusCode, "%s must not read %s", name, slug)
+		}
+		_, body := c.GetURL("/docs")
+		require.NotContains(t, string(body), "Setting up email", name)
+		require.NotContains(t, string(body), "Create a course", name)
+		require.Contains(t, string(body), "Learner guides", name)
+	}
+}
+
+func TestHelpCenterStaffSeesAuthoringNotAdministration(t *testing.T) {
+	env := newEnv(t)
+	env.User(t, "creator@example.com", "Course Creator")
+	c := env.Login(t, "creator@example.com")
+	for slug, want := range map[string]int{"create-a-course": 200, "learner-certificates": 200, "lumina-api": 404, "setting-up": 404, "roles": 404} {
+		resp, _ := c.GetURL("/docs/" + slug)
+		require.Equal(t, want, resp.StatusCode, slug)
+	}
+}
+
+func TestHelpCenterSearchRespectsAudience(t *testing.T) {
+	env := newEnv(t)
+	_, body := env.Guest().GetURL("/docs?q=SMTP")
+	require.NotContains(t, string(body), "/docs/setting-up-email")
+
+	env.User(t, "manager@example.com", "System Manager")
+	_, body = env.Login(t, "manager@example.com").GetURL("/docs?q=SMTP")
+	require.Contains(t, string(body), "/docs/setting-up-email")
+}
+
+func TestHelpCenterNavigationRespectsAudience(t *testing.T) {
+	env := newEnv(t)
+	g := env.Guest()
+	for _, slug := range learnerSlugs {
+		_, body := g.GetURL("/docs/" + slug)
+		for _, m := range docLinkRe.FindAllStringSubmatch(string(body), -1) {
+			require.True(t, strings.HasPrefix(m[1], "learner-"), "%s links to %s", slug, m[1])
+		}
+	}
+}
+
+func TestHelpCenterResponsesArePrivate(t *testing.T) {
+	env := newEnv(t)
+	for _, path := range []string{"/docs", "/docs/learner-account", "/docs/does-not-exist"} {
+		resp, _ := env.Guest().GetURL(path)
+		require.Contains(t, resp.Header.Get("Cache-Control"), "private", path)
+		require.Contains(t, resp.Header.Get("Vary"), "Cookie", path)
+	}
 }
 
 func TestVerifyShowsOnlyPublishedCertificates(t *testing.T) {
