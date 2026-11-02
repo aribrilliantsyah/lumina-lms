@@ -42,10 +42,10 @@
 | `learner-certificates.md` | `# Certificates` | Kapan sertifikat terbit, unduh, cara orang lain memverifikasi |
 | `learner-account.md` | `# Your account` | Profil, ganti password (bila tersedia), notifikasi |
 
-- [ ] **Step 1:** Baca alur learner di `frontend/src/pages` dan `frontend/src/routes.js` untuk tiap topik. Catat perilaku nyata, jangan mengarang fitur.
-- [ ] **Step 2:** Tulis 6 file. Paragraf pertama = ringkasan 1-2 kalimat (dipakai sebagai summary, maksimal 160 karakter). Pakai H2 untuk langkah, karena H2 menjadi daftar isi.
-- [ ] **Step 3:** Cek larangan: `grep -nEi "\.env|curl|api key|smtp|LMS_|System Manager|/api/" internal/helpdocs/content/learner-*.md` → tidak ada hasil.
-- [ ] **Step 4:** Commit `git commit -m "docs(help): panduan learner non-teknis"`
+- [x] **Step 1:** Baca alur learner di `frontend/src/pages` dan `frontend/src/routes.js` untuk tiap topik. Catat perilaku nyata, jangan mengarang fitur.
+- [x] **Step 2:** Tulis 6 file. Paragraf pertama = ringkasan 1-2 kalimat (dipakai sebagai summary, maksimal 160 karakter). Pakai H2 untuk langkah, karena H2 menjadi daftar isi.
+- [x] **Step 3:** Cek larangan: `grep -nEi "\.env|curl|api key|smtp|LMS_|System Manager|/api/" internal/helpdocs/content/learner-*.md` → tidak ada hasil.
+- [x] **Step 4:** Commit `git commit -m "docs(help): panduan learner non-teknis"`
 
 ### Task 2: Filter audiens di Help Center — **Navika**
 
