@@ -1,16 +1,17 @@
 <template>
 	<div
 		v-show="show"
-		class="fixed z-50 right-0 w-80 h-[calc(100%_-_80px)] text-ink-gray-9 m-5 mt-[62px] p-3 flex gap-2 flex-col justify-between rounded-6 bg-surface-elevation-2 shadow-2xl"
-		:class="{ 'top-[calc(100%_-_120px)] border': minimize }"
+		class="fixed z-50 right-0 w-80 text-ink-gray-9 m-5 p-3 flex gap-2 flex-col justify-between rounded-6 bg-surface-elevation-2 shadow-2xl"
+		:class="minimize ? 'bottom-0 border' : ''"
+		:style="minimize ? {} : { top: '62px', height: 'calc(100% - 82px)' }"
 		@click.stop
 	>
-		<div class="flex items-center justify-between px-2 py-1.5">
+		<div class="flex items-center justify-between px-2 py-1.5" :class="{ 'cursor-pointer': minimize }" @click="minimize ? (minimize = false) : null">
 			<div class="text-base font-medium">
 				{{ headingTitle }}
 			</div>
-			<div class="flex gap-1">
-				<Dropdown v-if="options.length" :options="options">
+			<div class="flex gap-1" @click.stop>
+				<Dropdown v-if="options.length && !minimize" :options="options">
 					<Button variant="ghost" icon="lucide-ellipsis" aria-label="More options" />
 				</Dropdown>
 				<Button
@@ -25,28 +26,30 @@
 				</Button>
 			</div>
 		</div>
-		<div class="h-full overflow-hidden flex flex-col">
-			<OnboardingSteps
-				v-if="!isOnboardingStepsCompleted && !showHelpCenter"
-				:title="title"
-				:logo="logo"
-				:afterSkip="afterSkip"
-				:afterSkipAll="afterSkipAll"
-				:afterReset="afterReset"
-				:afterResetAll="afterResetAll"
-				:appName="appName"
-			/>
-			<HelpCenter v-else-if="showHelpCenter" v-model="articles" :docsLink="docsLink" />
-		</div>
-		<div v-for="item in footerItems" class="flex flex-col gap-1.5">
-			<div
-				class="w-full flex gap-2 items-center hover:bg-surface-gray-1 text-ink-gray-8 rounded-4 px-2 py-1.5 cursor-pointer"
-				@click="item.onClick"
-			>
-				<component :is="item.icon" class="h-4" />
-				<div class="text-base">{{ item.label }}</div>
+		<template v-if="!minimize">
+			<div class="h-full overflow-hidden flex flex-col">
+				<OnboardingSteps
+					v-if="!isOnboardingStepsCompleted && !showHelpCenter"
+					:title="title"
+					:logo="logo"
+					:afterSkip="afterSkip"
+					:afterSkipAll="afterSkipAll"
+					:afterReset="afterReset"
+					:afterResetAll="afterResetAll"
+					:appName="appName"
+				/>
+				<HelpCenter v-else-if="showHelpCenter" v-model="articles" :docsLink="docsLink" />
 			</div>
-		</div>
+			<div v-for="item in footerItems" class="flex flex-col gap-1.5">
+				<div
+					class="w-full flex gap-2 items-center hover:bg-surface-gray-1 text-ink-gray-8 rounded-4 px-2 py-1.5 cursor-pointer"
+					@click="item.onClick"
+				>
+					<component :is="item.icon" class="h-4" />
+					<div class="text-base">{{ item.label }}</div>
+				</div>
+			</div>
+		</template>
 	</div>
 </template>
 <script setup lang="ts">

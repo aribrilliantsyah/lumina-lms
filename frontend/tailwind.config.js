@@ -25,6 +25,7 @@ export default {
 		...content,
 		'./index.html',
 		'./src/**/*.{vue,js,ts,jsx,tsx}',
+		'./vendor/framework-ui/src/**/*.{vue,js,ts,jsx,tsx}',
 		'../../frappe/ui/src/**/*.{vue,js,ts,jsx,tsx}',
 		'../../../../frappe/ui/src/**/*.{vue,js,ts,jsx,tsx}',
 	],

@@ -60,8 +60,8 @@
 - Klik bar → maximize seperti sekarang. Pilihan ini diingat di `localStorage` (`lms-onboarding-help-minimized`), sehingga reload mengikuti pilihan terakhir.
 - Saat maximized, modal memberi ruang: tidak menutupi tombol aksi header halaman. Gunakan `top` di bawah header aplikasi, atau kurangi tinggi, pilih yang paling sedikit mengubah vendor. Catat pilihannya di laporan.
 
-- [ ] **Step 1: Failing test** `onboardingHelpStartsMinimized`: mount `AppSidebar` sebagai System Manager dengan onboarding belum selesai → modal ada dan `minimize === true`. Setelah toggle → `localStorage` tersimpan dan mount ulang mengikuti nilai itu.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Run** `npx pnpm@9 test` → tidak ada kegagalan baru (baseline: 3 test ratchet lama gagal di `directives.test.ts`, `openExternal.test.ts`, `urlAttributeSafety.test.ts`).
-- [ ] **Step 4: UI test** (skill webapp-testing): build frontend (`npx pnpm@9 build`), lalu `go build -o bin/lms ./cmd/lms`, jalankan dari worktree di **port 3348** (`LMS_PORT=3348`). Login sebagai System Manager (pakai `e2e-admin@example.com` bila ada, atau buat user lewat `./bin/lms user add`). Buka form edit kursus `e2e-kursus-berbayar` di 1280×720 dan klik tombol paling kanan di header → klik berhasil. Screenshot minimized dan maximized ke `/tmp/navika-ui/lms-onboarding/`.
-- [ ] **Step 5: Commit** `fix(onboarding): modal bantuan mulai minimized, tidak menutupi form`
+- [x] **Step 1: Failing test** `onboardingHelpStartsMinimized`: mount `AppSidebar` sebagai System Manager dengan onboarding belum selesai → modal ada dan `minimize === true`. Setelah toggle → `localStorage` tersimpan dan mount ulang mengikuti nilai itu.
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Run** `npx pnpm@9 test` → tidak ada kegagalan baru (baseline: 3 test ratchet lama gagal di `directives.test.ts`, `openExternal.test.ts`, `urlAttributeSafety.test.ts`).
+- [x] **Step 4: UI test** (skill webapp-testing): build frontend (`npx pnpm@9 build`), lalu `go build -o bin/lms ./cmd/lms`, jalankan dari worktree di **port 3348** (`LMS_PORT=3348`). Login sebagai System Manager (pakai `e2e-admin@example.com` bila ada, atau buat user lewat `./bin/lms user add`). Buka form edit kursus `e2e-kursus-berbayar` di 1280×720 dan klik tombol paling kanan di header → klik berhasil. Screenshot minimized dan maximized ke `/tmp/navika-ui/lms-onboarding/`.
+- [x] **Step 5: Commit** `fix(onboarding): modal bantuan mulai minimized, tidak menutupi form`

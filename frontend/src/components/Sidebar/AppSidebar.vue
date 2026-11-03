@@ -91,12 +91,7 @@
 				<Tooltip v-if="showOnboarding" :text="__('Help')">
 					<span
 						class="lucide-circle-help size-4 text-ink-gray-7 cursor-pointer"
-						@click="
-							() => {
-								showHelpModal = minimize ? true : !showHelpModal
-								minimize = !showHelpModal
-							}
-						"
+						@click="toggleHelpModal"
 					/>
 				</Tooltip>
 				<Tooltip :text="__('Help Center')">
@@ -483,12 +478,30 @@ const articles = ref([
 	},
 ])
 
+const ONBOARDING_MINIMIZED_KEY = 'lms-onboarding-help-minimized'
+
 const setUpOnboarding = () => {
 	if (userResource.data?.is_system_manager) {
 		onboardingDetails = useOnboarding('learning')
 		onboardingDetails.setUp(steps)
 		isOnboardingStepsCompleted = onboardingDetails.isOnboardingStepsCompleted
+		const saved = localStorage.getItem(ONBOARDING_MINIMIZED_KEY)
+		minimize.value = saved !== null ? saved === 'true' : true
 		showOnboarding.value = true
+	}
+}
+
+watch(minimize, (val) => {
+	localStorage.setItem(ONBOARDING_MINIMIZED_KEY, String(val))
+})
+
+const toggleHelpModal = () => {
+	if (minimize.value) {
+		showHelpModal.value = true
+		minimize.value = false
+	} else {
+		showHelpModal.value = !showHelpModal.value
+		minimize.value = !showHelpModal.value
 	}
 }
 
