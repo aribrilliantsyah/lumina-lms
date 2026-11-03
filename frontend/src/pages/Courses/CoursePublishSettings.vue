@@ -247,7 +247,13 @@ function setPaidCourse(val: boolean) {
 	resource.doc.paid_course = val ? 1 : 0
 	// A paid course is already monetized: the paid-certificate flow only
 	// applies to free courses, so clear it when switching to paid.
-	if (val) resource.doc.paid_certificate = 0
+	if (val) {
+		resource.doc.paid_certificate = 0
+		if (!resource.doc.currency) {
+			resource.doc.currency =
+				settingsStore.settings.data?.default_currency || 'IDR'
+		}
+	}
 	markDirty()
 }
 
@@ -258,6 +264,10 @@ function setPaidCertificate(val: boolean) {
 		return
 	}
 	resource.doc.paid_certificate = val ? 1 : 0
+	if (val && !resource.doc.currency) {
+		resource.doc.currency =
+			settingsStore.settings.data?.default_currency || 'IDR'
+	}
 	markDirty()
 }
 

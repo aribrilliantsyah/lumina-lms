@@ -2,18 +2,24 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import CoursePublishSettings from '@/pages/Courses/CoursePublishSettings.vue'
 
-vi.hoisted(() => {
+const { settingsData } = vi.hoisted(() => {
 	// @/utils pulls in plyr, which touches matchMedia at import time.
 	window.matchMedia ??= (() => ({
 		matches: false,
 		addEventListener: () => {},
 		removeEventListener: () => {},
 	})) as unknown as typeof window.matchMedia
+	return {
+		settingsData: {
+			is_payments_app_installed: 1,
+			default_currency: '',
+		} as Record<string, any>,
+	}
 })
 
 vi.mock('@/stores/settings', () => ({
 	useSettings: () => ({
-		settings: { data: { is_payments_app_installed: 1 } },
+		settings: { data: settingsData },
 	}),
 }))
 
@@ -99,5 +105,101 @@ describe('CoursePublishSettings', () => {
 			.find('[data-label="Enforce Lesson Completion"]')
 			.trigger('click')
 		expect(markDirty).toHaveBeenCalled()
+	})
+
+	it('defaults currency to IDR when enabling paid course with empty currency', async () => {
+		settingsData.default_currency = ''
+		const markDirty = vi.fn()
+		const testDoc: Record<string, any> = { ...doc, paid_course: 0, currency: '' }
+		const wrapper = mount(CoursePublishSettings, {
+			global: {
+				mocks: { __: (s: string) => s },
+				provide: {
+					courseForm: { resource: { doc: testDoc }, markDirty },
+					$dayjs: (v: unknown) => ({ format: () => String(v) }),
+				},
+				stubs: {
+					CollapsibleSection: { template: '<div><slot /></div>' },
+					Link: true,
+					NewMemberModal: true,
+					BooleanSwitch: {
+						props: ['modelValue', 'label'],
+						emits: ['update:modelValue'],
+						template: `<button
+							:data-label="label"
+							@click="$emit('update:modelValue', !modelValue)"
+						/>`,
+					},
+				},
+			},
+		})
+
+		await wrapper.find('[data-label="Paid course"]').trigger('click')
+		expect(testDoc.paid_course).toBe(1)
+		expect(testDoc.currency).toBe('IDR')
+	})
+
+	it('defaults currency to LMS Settings default_currency when present', async () => {
+		settingsData.default_currency = 'USD'
+		const markDirty = vi.fn()
+		const testDoc: Record<string, any> = { ...doc, paid_course: 0, currency: '' }
+		const wrapper = mount(CoursePublishSettings, {
+			global: {
+				mocks: { __: (s: string) => s },
+				provide: {
+					courseForm: { resource: { doc: testDoc }, markDirty },
+					$dayjs: (v: unknown) => ({ format: () => String(v) }),
+				},
+				stubs: {
+					CollapsibleSection: { template: '<div><slot /></div>' },
+					Link: true,
+					NewMemberModal: true,
+					BooleanSwitch: {
+						props: ['modelValue', 'label'],
+						emits: ['update:modelValue'],
+						template: `<button
+							:data-label="label"
+							@click="$emit('update:modelValue', !modelValue)"
+						/>`,
+					},
+				},
+			},
+		})
+
+		await wrapper.find('[data-label="Paid course"]').trigger('click')
+		expect(testDoc.paid_course).toBe(1)
+		expect(testDoc.currency).toBe('USD')
+	})
+
+	it('defaults currency to IDR when enabling paid certificate with empty currency', async () => {
+		settingsData.default_currency = ''
+		const markDirty = vi.fn()
+		const testDoc: Record<string, any> = { ...doc, paid_course: 0, paid_certificate: 0, currency: '' }
+		const wrapper = mount(CoursePublishSettings, {
+			global: {
+				mocks: { __: (s: string) => s },
+				provide: {
+					courseForm: { resource: { doc: testDoc }, markDirty },
+					$dayjs: (v: unknown) => ({ format: () => String(v) }),
+				},
+				stubs: {
+					CollapsibleSection: { template: '<div><slot /></div>' },
+					Link: true,
+					NewMemberModal: true,
+					BooleanSwitch: {
+						props: ['modelValue', 'label'],
+						emits: ['update:modelValue'],
+						template: `<button
+							:data-label="label"
+							@click="$emit('update:modelValue', !modelValue)"
+						/>`,
+					},
+				},
+			},
+		})
+
+		await wrapper.find('[data-label="Paid certificate"]').trigger('click')
+		expect(testDoc.paid_certificate).toBe(1)
+		expect(testDoc.currency).toBe('IDR')
 	})
 })

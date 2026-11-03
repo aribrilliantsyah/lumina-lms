@@ -38,15 +38,15 @@
 - Modify (bila ada pola default currency di frontend): `frontend/src/pages/Courses/CoursePublishSettings.vue` atau tempat field currency kursus dibuat. Cari `currency` di `frontend/src/pages/Courses`. Saat `paid_course` diaktifkan dan `currency` kosong, isi dari `default_currency` (`lms.lms.api.get_lms_settings`, field `default_currency`), atau `IDR` bila kosong.
 - Test: `internal/install/install_test.go` (buat bila belum ada; ikuti pola `testutil.NewDB`/`apptest` yang ada)
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
   - `TestInstallSeedsRupiah`: setelah `install.Run` → tepat satu `Currency` `IDR` dengan semua nilai di Global Constraints; `LMS Settings.default_currency == "IDR"`.
   - `TestInstallIsIdempotentForCurrency`: `Run` dua kali → masih 1 baris IDR.
   - `TestInstallKeepsAdminDefaultCurrency`: set `default_currency = "USD"` (insert USD dulu) → `Run` → tetap `USD`, dan IDR ada.
-- [ ] **Step 2: Run** `go test -count=1 ./internal/install/...` → FAIL.
-- [ ] **Step 3: Implement** fixture dan default.
-- [ ] **Step 4: Frontend default** (bila ada field currency yang bisa kosong): test Vitest bahwa mengaktifkan paid course dengan currency kosong mengisi `IDR`.
-- [ ] **Step 5: Run** `go test -count=1 ./...` dan frontend test → PASS. Jalankan `go build -o bin/lms ./cmd/lms && ./bin/lms migrate` di worktree dengan `.env` worktree, lalu cek `select * from currency` di DB dev: IDR ada.
-- [ ] **Step 6: Commit** `feat(currency): Rupiah default untuk kursus berbayar`
+- [x] **Step 2: Run** `go test -count=1 ./internal/install/...` → FAIL.
+- [x] **Step 3: Implement** fixture dan default.
+- [x] **Step 4: Frontend default** (bila ada field currency yang bisa kosong): test Vitest bahwa mengaktifkan paid course dengan currency kosong mengisi `IDR`.
+- [x] **Step 5: Run** `go test -count=1 ./...` dan frontend test → PASS. Jalankan `go build -o bin/lms ./cmd/lms && ./bin/lms migrate` di worktree dengan `.env` worktree, lalu cek `select * from currency` di DB dev: IDR ada.
+- [x] **Step 6: Commit** `feat(currency): Rupiah default untuk kursus berbayar`
 
 ### Task 2: Modal onboarding tidak menutupi form
 
