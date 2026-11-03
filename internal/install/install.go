@@ -89,6 +89,15 @@ func Run(ctx context.Context, m *model.Model, adminPassword string) error {
 	if err := loadFixtures(ctx, m); err != nil {
 		return err
 	}
+	ls, err = m.Store.GetSingle(ctx, q, "LMS Settings")
+	if err != nil {
+		return err
+	}
+	if ls.Str("default_currency") == "" {
+		if _, err := m.Store.Update(ctx, q, actor.System, "LMS Settings", "LMS Settings", document.Doc{"default_currency": "IDR"}); err != nil {
+			return fmt.Errorf("default_currency: %w", err)
+		}
+	}
 	if err := markExistingSitesSetUp(ctx, m); err != nil {
 		return err
 	}

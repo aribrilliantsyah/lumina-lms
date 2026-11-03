@@ -1,0 +1,13 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Currency",
+  "name": "IDR",
+  "currency_name": "IDR",
+  "enabled": 1,
+  "fraction": "Sen",
+  "fraction_units": 100,
+  "symbol": "Rp",
+  "number_format": "#.###,##"
+ }
+]
