@@ -11,6 +11,8 @@ import { sidebarSettingsPage } from '@/components/Settings/Sidebar/sidebar'
 // @ts-expect-error TS7016: untyped SFC
 import BrandSettings from '@/components/Settings/BrandSettings.vue'
 import PaymentGateways from '@/components/Settings/PaymentGateways/PaymentGateways.vue'
+import QRISMethods from '@/components/Settings/QRIS/QRISMethods.vue'
+import QRISOrders from '@/components/Settings/QRIS/QRISOrders.vue'
 import Coupons from '@/components/Settings/Coupons/Coupons.vue'
 import { transactionsPage } from '@/components/Settings/Transactions/transactions'
 import { badgeAssignmentsSettingsPage } from '@/components/Settings/Badges/badgeAssignments'
@@ -378,6 +380,20 @@ export const settingsTree: SettingsGroup[] = [
 				icon: 'lucide-dollar-sign',
 				records: true,
 				page: { kind: 'custom', component: markRaw(PaymentGateways) },
+			},
+			{
+				label: 'QRIS & Manual Methods',
+				slug: 'qris-methods',
+				icon: 'lucide-qr-code',
+				records: true,
+				page: { kind: 'custom', component: markRaw(QRISMethods) },
+			},
+			{
+				label: 'QRIS Orders',
+				slug: 'qris-orders',
+				icon: 'lucide-receipt',
+				records: true,
+				page: { kind: 'custom', component: markRaw(QRISOrders) },
 			},
 			{
 				label: 'Transactions',

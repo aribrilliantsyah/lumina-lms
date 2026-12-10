@@ -88,7 +88,16 @@ func validateBillingAccess(ctx context.Context, p *platform.Platform, billingTyp
 	for k, v := range fieldMeta("Address", addressMetaFields...) {
 		meta[k] = v
 	}
-	return map[string]any{"access": access, "message": message, "address": address, "billing_field_meta": meta}, nil
+	var hasQRIS bool
+	_ = db(ctx, p).QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM qris_payment_methods WHERE is_active = TRUE AND deleted_at IS NULL)`).Scan(&hasQRIS)
+
+	return map[string]any{
+		"access":             access,
+		"message":            message,
+		"address":            address,
+		"billing_field_meta": meta,
+		"has_qris_methods":   hasQRIS,
+	}, nil
 }
 
 func verifyBillingAccess(ctx context.Context, p *platform.Platform, doctype, name, billingType, user string) (bool, string) {

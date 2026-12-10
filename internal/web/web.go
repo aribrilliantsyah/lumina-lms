@@ -208,10 +208,14 @@ func (w *Web) dakSSOButton(redirectTo string) string {
 		return ""
 	}
 	href := "/sso/dak/start"
+	popupHref := "/sso/dak/start?popup=1"
 	if redirectTo != "" {
-		href += "?" + url.Values{"redirect-to": {redirectTo}}.Encode()
+		q := url.Values{"redirect-to": {redirectTo}}.Encode()
+		href += "?" + q
+		popupHref += "&" + q
 	}
-	return `<a class="sso" href="` + html.EscapeString(href) + `">Masuk dengan akun DAK</a><div class="or">atau</div>`
+	return `<a class="sso" href="` + html.EscapeString(href) + `" data-sso-popup="` + html.EscapeString(popupHref) + `">Masuk dengan akun DAK</a><div class="or">atau</div>` +
+		`<script>(function(){var a=document.querySelector('[data-sso-popup]');if(!a)return;a.addEventListener('click',function(e){var u=a.getAttribute('data-sso-popup');var w=480,h=680,l=Math.max(0,Math.round((screen.width-w)/2)),t=Math.max(0,Math.round((screen.height-h)/2));var p=window.open(u,'dak_sso_popup','width='+w+',height='+h+',left='+l+',top='+t+',scrollbars=yes,resizable=yes');if(p){e.preventDefault();p.focus();}});window.addEventListener('message',function(e){if(e.origin!==window.location.origin)return;if(e.data&&e.data.type==='dak_sso_success'){window.location.assign(e.data.redirectTo||'/lms');}});})();</script>`
 }
 
 func (w *Web) serveDistFile(c *echo.Context, name string) error {

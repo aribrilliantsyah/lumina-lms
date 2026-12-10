@@ -16,11 +16,13 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerCommunication(p)
 	registerIntegrations(p)
 	registerPayments(p)
+	registerQRIS(p)
 	registerJobs(p)
 	return nil
 }
 
-// Mount registers the gateway callback route.
+// Mount registers the gateway callback route and QRIS proof endpoints.
 func Mount(p *platform.Platform, e *echo.Echo, f *files.Files) {
 	e.GET(callbackPath, paymentCallback(p))
+	mountQRIS(p, e, f)
 }

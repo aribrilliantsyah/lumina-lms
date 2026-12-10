@@ -82,6 +82,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, reg *schema.Registry, opt Option
 		Periodic: sched.Add, Log: slog.Default(),
 	}
 	fsvc := files.New(m, cfg.FilesDir)
+	fsvc.S3 = files.NewS3(cfg)
 
 	au.Register(methods)
 	cl.Register(methods)

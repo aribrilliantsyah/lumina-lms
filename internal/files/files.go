@@ -34,7 +34,8 @@ type AccessFn func(ctx context.Context, a actor.Actor, file document.Doc) bool
 // Files is the file service.
 type Files struct {
 	M   *model.Model
-	Dir string // root data dir; public files in Dir/public/files, private in Dir/private/files
+	Dir string   // root data dir; public files in Dir/public/files, private in Dir/private/files
+	S3  *S3Store // optional S3 backend; nil uses local disk only
 
 	mu     sync.RWMutex
 	access []AccessFn
@@ -96,34 +97,67 @@ func uniqueName(dir, name string) string {
 	}
 }
 
-// Save writes content and creates a File record.
+// Save writes content and creates a File record. When S3 is configured, objects
+// are stored in S3 under lms/public/ or lms/private/ while keeping /files/ and
+// /private/files/ URLs so permissions and XSS headers stay consistent.
 func (f *Files) Save(ctx context.Context, fileName string, r io.Reader, private bool, attach document.Doc) (document.Doc, error) {
 	dir := filepath.Join(f.Dir, "public", "files")
 	prefix := "/files/"
+	s3Prefix := "lms/public/"
 	if private {
 		dir = filepath.Join(f.Dir, "private", "files")
 		prefix = "/private/files/"
+		s3Prefix = "lms/private/"
 	}
-	name := uniqueName(dir, fileName)
+
 	tmp, err := os.CreateTemp(dir, ".upload-*")
 	if err != nil {
 		return nil, err
 	}
 	h := md5.New()
 	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(r, MaxUpload+1))
-	_ = tmp.Close()
 	if err != nil {
+		_ = tmp.Close()
 		_ = os.Remove(tmp.Name())
 		return nil, err
 	}
 	if n > MaxUpload {
+		_ = tmp.Close()
 		_ = os.Remove(tmp.Name())
 		return nil, compat.Validation("File too large")
 	}
-	if err := os.Rename(tmp.Name(), filepath.Join(dir, name)); err != nil {
+
+	var name string
+	if f.S3 != nil {
+		safeBase := strings.TrimSpace(unsafeName.Replace(fileName))
+		if safeBase == "" || safeBase == "." {
+			safeBase = "file"
+		}
+		ext := filepath.Ext(safeBase)
+		base := strings.TrimSuffix(safeBase, ext)
+		name = fmt.Sprintf("%s_%s%s", base, store.RandomHash(8), ext)
+		if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
+			return nil, err
+		}
+		ct := mime.TypeByExtension(ext)
+		if err := f.S3.Put(ctx, s3Prefix+name, tmp, n, ct); err != nil {
+			_ = tmp.Close()
+			_ = os.Remove(tmp.Name())
+			return nil, err
+		}
+		_ = tmp.Close()
 		_ = os.Remove(tmp.Name())
-		return nil, err
+	} else {
+		_ = tmp.Close()
+		name = uniqueName(dir, fileName)
+		if err := os.Rename(tmp.Name(), filepath.Join(dir, name)); err != nil {
+			_ = os.Remove(tmp.Name())
+			return nil, err
+		}
 	}
+
 	doc := document.Doc{
 		"doctype":      "File",
 		"file_name":    fileName,
@@ -140,7 +174,9 @@ func (f *Files) Save(ctx context.Context, fileName string, r io.Reader, private 
 	}
 	out, err := f.M.Insert(model.Sudo(ctx), doc)
 	if err != nil {
-		_ = os.Remove(filepath.Join(dir, name))
+		if f.S3 == nil {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
 		return nil, err
 	}
 	return out, nil
@@ -240,9 +276,16 @@ func (f *Files) CanRead(ctx context.Context, a actor.Actor, fileURL string) bool
 // Mount registers static file routes.
 func (f *Files) Mount(e *echo.Echo) {
 	e.GET("/files/*", func(c *echo.Context) error {
-		p := f.PathFor(c.Request().URL.Path)
+		u := c.Request().URL.Path
+		p := f.PathFor(u)
 		if p == "" {
 			return c.NoContent(http.StatusNotFound)
+		}
+		if f.S3 != nil {
+			rel := strings.TrimPrefix(strings.SplitN(u, "?", 2)[0], "/files/")
+			if served, err := f.serveS3(c, "lms/public/"+strings.TrimLeft(path.Clean("/"+rel), "/"), filepath.Ext(rel)); served {
+				return err
+			}
 		}
 		return serveFile(c, p)
 	})
@@ -257,8 +300,35 @@ func (f *Files) Mount(e *echo.Echo) {
 			return c.NoContent(http.StatusForbidden)
 		}
 		c.Response().Header().Set("Cache-Control", "private, no-store")
+		if f.S3 != nil {
+			rel := strings.TrimPrefix(strings.SplitN(u, "?", 2)[0], "/private/files/")
+			if served, err := f.serveS3(c, "lms/private/"+strings.TrimLeft(path.Clean("/"+rel), "/"), filepath.Ext(rel)); served {
+				return err
+			}
+		}
 		return serveFile(c, p)
 	})
+}
+
+func (f *Files) serveS3(c *echo.Context, key, ext string) (bool, error) {
+	body, ct, err := f.S3.Get(c.Request().Context(), key)
+	if err != nil {
+		return false, nil
+	}
+	defer body.Close()
+	if ct == "" {
+		ct = mime.TypeByExtension(ext)
+	}
+	if ct == "" || strings.HasPrefix(ct, "text/html") || strings.Contains(ct, "svg") || strings.Contains(ct, "javascript") {
+		c.Response().Header().Set("Content-Disposition", "attachment")
+	}
+	if ct != "" {
+		c.Response().Header().Set("Content-Type", ct)
+	}
+	c.Response().Header().Set("X-Content-Type-Options", "nosniff")
+	c.Response().WriteHeader(http.StatusOK)
+	_, err = io.Copy(c.Response(), body)
+	return true, err
 }
 
 func serveFile(c *echo.Context, p string) error {

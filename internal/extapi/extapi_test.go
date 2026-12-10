@@ -375,3 +375,40 @@ func TestParticipantIDMayBePercentEncoded(t *testing.T) {
 	r = call(t, env, "GET", "/api/v1/participants/budi%40example.com", key, nil)
 	require.Equal(t, 200, r.Status, r.Body)
 }
+
+func TestQRISPaymentHookAcceptsCamelCasePayload(t *testing.T) {
+	env := apptest.New(t, all.Areas()...)
+	admin := env.Login(t, "Administrator")
+	_, key := newKey(t, admin, map[string]any{"name": "Payment Listener",
+		"scopes": []string{extapi.ScopeEnrollmentsWrite}})
+
+	learner := env.User(t, "qris-hook@example.com", "LMS Student")
+	_, err := env.P.Model.Insert(env.Ctx, document.Doc{
+		"doctype": "LMS Course", "name": "qris-course", "title": "QRIS Course",
+		"short_introduction": "i", "description": "<p>d</p>", "published": 1,
+		"paid_course": 1, "course_price": 1000, "currency": "IDR",
+	})
+	require.NoError(t, err)
+
+	cl := env.Login(t, learner)
+	var checkout map[string]any
+	cl.Call(t, "lms.lms.qris.get_checkout", map[string]any{"course": "qris-course"}, &checkout)
+	order := checkout["order"].(map[string]any)
+	amount := int64(order["amount"].(float64))
+
+	r := call(t, env, "POST", "/api/v1/payments/qris/status", key, map[string]any{
+		"amount":            amount,
+		"status":            "paid",
+		"merchantReference": "notif-com.android.shell-115",
+		"paidAt":            "2026-12-08T10:11:27.563+07:00",
+		"note":              "Auto paid dari notifikasi merchant",
+		"rawPayload": map[string]any{
+			"source":      "android-notification-reader",
+			"packageName": "com.android.shell",
+		},
+	})
+	require.Equal(t, 200, r.Status, r.Body)
+	data := r.Body["data"].(map[string]any)
+	require.Equal(t, "paid", data["status"])
+	require.Equal(t, "notif-com.android.shell-115", data["merchant_reference"])
+}

@@ -2,6 +2,8 @@ package extapi
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"lms/internal/compat"
 	"lms/internal/document"
 	"lms/internal/domain/community"
+	"lms/internal/domain/payment"
 	"lms/internal/files"
 	"lms/internal/platform"
 )
@@ -62,11 +65,13 @@ func Mount(p *platform.Platform, e *echo.Echo, _ *files.Files) {
 	k.GET("/categories", requireScope(ScopeCoursesRead, a.listCategories))
 	k.GET("/participants", requireScope(ScopeParticipantsRead, a.listParticipants))
 	k.GET("/participants/:id", requireScope(ScopeParticipantsRead, a.getParticipant))
+	k.GET("/participants/:id/trainings", requireScope(ScopeParticipantsRead, a.getParticipantTrainings))
 	k.POST("/participants", requireScope(ScopeParticipantsWrite, a.createParticipant))
 	k.PATCH("/participants/:id", requireScope(ScopeParticipantsWrite, a.updateParticipant))
 	k.DELETE("/participants/:id", requireScope(ScopeParticipantsWrite, a.deactivateParticipant))
 	k.POST("/participants/:id/enrollments", requireScope(ScopeEnrollmentsWrite, a.enroll))
 	k.DELETE("/participants/:id/enrollments/:type/:target", requireScope(ScopeEnrollmentsWrite, a.unenroll))
+	k.POST("/payments/qris/status", requireScope(ScopeEnrollmentsWrite, a.qrisPaymentHook))
 	g.Any("/*", func(c *echo.Context) error {
 		return jsonError(c, http.StatusNotFound, "not_found", "Unknown endpoint. See /api/v1/openapi.json.")
 	})
@@ -87,6 +92,50 @@ func (a *API) whoami(c *echo.Context) error {
 	k, _ := KeyFrom(c.Request().Context())
 	return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"key": k.Prefix, "name": k.Name,
 		"scopes": k.Scopes, "rate_limit": k.RateLimit, "expires_at": k.ExpiresAt}})
+}
+
+type qrisHookInput struct {
+	OrderID           string          `json:"order_id"`
+	OrderIDCamel      string          `json:"orderId"`
+	Amount            *int64          `json:"amount"`
+	Status            string          `json:"status"`
+	MerchantReference string          `json:"merchant_reference"`
+	MerchantRefCamel  string          `json:"merchantReference"`
+	PaidAt            string          `json:"paidAt"`
+	PaidAtSnake       string          `json:"paid_at"`
+	Note              string          `json:"note"`
+	RawPayload        json.RawMessage `json:"rawPayload"`
+	RawPayloadSnake   json.RawMessage `json:"raw_payload"`
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func (a *API) qrisPaymentHook(c *echo.Context) error {
+	var in qrisHookInput
+	if err := bind(c, &in); err != nil {
+		return badBody(c, err)
+	}
+	orderID := firstNonEmpty(in.OrderID, in.OrderIDCamel)
+	merchantRef := firstNonEmpty(in.MerchantReference, in.MerchantRefCamel)
+	order, err := payment.ProcessQRISPaymentHook(a.sys(c), a.P, orderID, in.Amount, in.Status, merchantRef, in.Note)
+	if err != nil {
+		switch {
+		case errors.Is(err, payment.ErrQRISOrderNotFound):
+			return jsonError(c, http.StatusNotFound, "not_found", "Pembayaran tidak ditemukan.")
+		case errors.Is(err, payment.ErrQRISAmountAmbiguous):
+			return jsonError(c, http.StatusConflict, "ambiguous_amount", "Nominal pembayaran ambigu.")
+		default:
+			return err
+		}
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": order})
 }
 
 func setPassword(ctx context.Context, a *API, user, pw string) error {

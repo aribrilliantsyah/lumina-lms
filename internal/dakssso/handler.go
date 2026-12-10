@@ -2,6 +2,7 @@ package dakssso
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"html"
 	"net/http"
@@ -59,6 +60,17 @@ func StartURL(redirectTo string) string {
 
 func (h *handler) start(c *echo.Context) error {
 	ret := SafeReturn(c.QueryParam("redirect-to"), h.home())
+	if c.QueryParam("popup") == "1" {
+		c.SetCookie(&http.Cookie{
+			Name:     "lms_sso_popup",
+			Value:    "1",
+			Path:     "/sso/dak",
+			HttpOnly: true,
+			Secure:   h.cfg.CookieSecure,
+			SameSite: http.SameSiteLaxMode,
+			MaxAge:   300,
+		})
+	}
 	sep := "?"
 	if strings.Contains(h.cfg.DakSSOURL, "?") {
 		sep = "&"
@@ -114,6 +126,24 @@ func (h *handler) callback(c *echo.Context) error {
 	_, _ = h.p.Pool.Exec(ctx, `UPDATE "user" SET last_login = now() WHERE name = $1`, user)
 	h.au.SetLoginCookies(c, s, act, deref(fullName), deref(image))
 	c.Response().Header().Set("Cache-Control", "no-store")
+	isPopup := c.QueryParam("popup") == "1"
+	if ck, err := c.Cookie("lms_sso_popup"); err == nil && ck.Value == "1" {
+		isPopup = true
+		c.SetCookie(&http.Cookie{
+			Name:     "lms_sso_popup",
+			Value:    "",
+			Path:     "/sso/dak",
+			HttpOnly: true,
+			Secure:   h.cfg.CookieSecure,
+			SameSite: http.SameSiteLaxMode,
+			MaxAge:   -1,
+		})
+	}
+	if isPopup {
+		retJSON, _ := json.Marshal(ret)
+		popupHTML := `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Login Berhasil</title></head><body style="font:14px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><p>Login berhasil, menutup jendela...</p><script>(function(){var r=` + string(retJSON) + `;var target=window.location.origin+r;if(window.opener&&!window.opener.closed){window.opener.postMessage({type:"dak_sso_success",redirectTo:target},"*");window.close();}else{window.location.replace(r);}})();</script></body></html>`
+		return c.HTML(http.StatusOK, popupHTML)
+	}
 	return c.Redirect(http.StatusFound, ret)
 }
 

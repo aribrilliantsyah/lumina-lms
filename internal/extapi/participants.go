@@ -167,6 +167,161 @@ func (a *API) getParticipant(c *echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": p})
 }
 
+// EnrolledCourse is a course a participant is enrolled in, with progress.
+type EnrolledCourse struct {
+	ID         string     `json:"id"`
+	Title      string     `json:"title"`
+	ImageURL   string     `json:"image_url"`
+	Progress   float64    `json:"progress"`
+	Completed  bool       `json:"completed"`
+	EnrolledAt *time.Time `json:"enrolled_at"`
+	URL        string     `json:"url"`
+	SSOURL     string     `json:"sso_url"`
+}
+
+// IssuedCertificate is a certificate earned by a participant.
+type IssuedCertificate struct {
+	ID          string `json:"id"`
+	Number      string `json:"number"`
+	CourseID    string `json:"course_id"`
+	Title       string `json:"title"`
+	IssueDate   string `json:"issue_date"`
+	ExpiryDate  string `json:"expiry_date,omitempty"`
+	Published   bool   `json:"published"`
+	VerifyURL   string `json:"verify_url"`
+	DownloadURL string `json:"download_url"`
+}
+
+// PendingCourseOrder is an unpaid QRIS order for a course.
+type PendingCourseOrder struct {
+	OrderID         string     `json:"order_id"`
+	CourseID        string     `json:"course_id"`
+	CourseTitle     string     `json:"course_title"`
+	BaseAmount      int64      `json:"base_amount,omitempty"`
+	UniqueCode      int        `json:"unique_code,omitempty"`
+	Amount          int64      `json:"amount"`
+	Status          string     `json:"status"`
+	ProofUploaded   bool       `json:"proof_uploaded,omitempty"`
+	ProofUploadedAt *time.Time `json:"proof_uploaded_at,omitempty"`
+	ExpiresAt       *time.Time `json:"expires_at"`
+	PayURL          string     `json:"pay_url"`
+}
+
+// ParticipantTrainings is the learner's training summary for external dashboards.
+type ParticipantTrainings struct {
+	ParticipantID string               `json:"participant_id"`
+	Email         string               `json:"email"`
+	FullName      string               `json:"full_name"`
+	Courses       []EnrolledCourse     `json:"courses"`
+	Certificates  []IssuedCertificate  `json:"certificates"`
+	PendingOrders []PendingCourseOrder `json:"pending_orders"`
+}
+
+// GET /api/v1/participants/:id/trainings
+func (a *API) getParticipantTrainings(c *echo.Context) error {
+	ctx := c.Request().Context()
+	p, err := a.loadParticipant(ctx, pathID(c))
+	if err != nil {
+		return err
+	}
+	if p == nil {
+		return jsonError(c, http.StatusNotFound, "not_found", "No participant with that id, email or username.")
+	}
+	base := baseURL(c)
+	out := ParticipantTrainings{
+		ParticipantID: p.ID,
+		Email:         p.Email,
+		FullName:      p.FullName,
+		Courses:       []EnrolledCourse{},
+		Certificates:  []IssuedCertificate{},
+		PendingOrders: []PendingCourseOrder{},
+	}
+
+	cRows, err := a.P.Pool.Query(ctx, `
+		SELECT e.course, coalesce(c.title,''), coalesce(c.image,''), coalesce(e.progress::float8, 0), e.creation
+		FROM lms_enrollment e
+		LEFT JOIN lms_course c ON c.name = e.course
+		WHERE e.member = $1
+		ORDER BY e.creation DESC`, p.ID)
+	if err != nil {
+		return err
+	}
+	defer cRows.Close()
+	for cRows.Next() {
+		var ec EnrolledCourse
+		var img string
+		if err := cRows.Scan(&ec.ID, &ec.Title, &img, &ec.Progress, &ec.EnrolledAt); err != nil {
+			return err
+		}
+		ec.Completed = ec.Progress >= 100
+		ec.ImageURL = absURL(base, img)
+		coursePath := "/lms/courses/" + url.PathEscape(ec.ID)
+		ec.URL = base + coursePath
+		ec.SSOURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(coursePath)
+		out.Courses = append(out.Courses, ec)
+	}
+	if err := cRows.Err(); err != nil {
+		return err
+	}
+
+	certRows, err := a.P.Pool.Query(ctx, `
+		SELECT name,
+		       coalesce(nullif(certificate_number,''), name),
+		       coalesce(course,''),
+		       coalesce(nullif(certificate_title,''), nullif(course_title,''), nullif(batch_title,''), course, batch_name, ''),
+		       coalesce(issue_date::text, ''),
+		       coalesce(expiry_date::text, ''),
+		       coalesce(published, 0) = 1,
+		       coalesce(certificate_file, '')
+		FROM lms_certificate
+		WHERE member = $1 AND coalesce(published, 0) = 1
+		ORDER BY issue_date DESC NULLS LAST, creation DESC`, p.ID)
+	if err != nil {
+		return err
+	}
+	defer certRows.Close()
+	for certRows.Next() {
+		var cert IssuedCertificate
+		var certFile string
+		if err := certRows.Scan(&cert.ID, &cert.Number, &cert.CourseID, &cert.Title, &cert.IssueDate, &cert.ExpiryDate, &cert.Published, &certFile); err != nil {
+			return err
+		}
+		cert.VerifyURL = base + "/verify?number=" + url.QueryEscape(cert.Number)
+		if certFile != "" {
+			cert.DownloadURL = absURL(base, certFile)
+		} else if cert.CourseID != "" {
+			cert.DownloadURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape("/lms/courses/"+url.PathEscape(cert.CourseID))
+		}
+		out.Certificates = append(out.Certificates, cert)
+	}
+	if err := certRows.Err(); err != nil {
+		return err
+	}
+
+	// Pending QRIS orders (if table exists; ignore undefined_table in case tests run before migration).
+	oRows, err := a.P.Pool.Query(ctx, `
+		SELECT o.order_id, o.course, coalesce(c.title, o.course), o.base_amount, o.unique_code, o.amount, o.status,
+		       (coalesce(o.proof_url, '') <> ''), o.proof_uploaded_at, o.expires_at
+		FROM qris_course_orders o
+		LEFT JOIN lms_course c ON c.name = o.course
+		WHERE o.member = $1 AND o.status = 'pending' AND (o.expires_at IS NULL OR o.expires_at > now())
+		ORDER BY o.created_at DESC`, p.ID)
+	if err == nil {
+		defer oRows.Close()
+		for oRows.Next() {
+			var po PendingCourseOrder
+			if err := oRows.Scan(&po.OrderID, &po.CourseID, &po.CourseTitle, &po.BaseAmount, &po.UniqueCode, &po.Amount, &po.Status, &po.ProofUploaded, &po.ProofUploadedAt, &po.ExpiresAt); err != nil {
+				return err
+			}
+			payPath := "/lms/billing/course/" + url.PathEscape(po.CourseID)
+			po.PayURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(payPath)
+			out.PendingOrders = append(out.PendingOrders, po)
+		}
+	}
+
+	return c.JSON(http.StatusOK, map[string]any{"data": out})
+}
+
 type participantInput struct {
 	Email      *string `json:"email"`
 	FullName   *string `json:"full_name"`
