@@ -217,6 +217,9 @@ const updateCourse = (opts: { silent?: boolean } = {}): void => {
 	// lesson-editor autosave) since the form loaded.
 	const docFields: Record<string, unknown> = { ...courseResource.doc }
 	delete docFields.modified
+	// Chapters are managed separately by CourseOutline / ChapterForm; sending a
+	// cached snapshot here would overwrite newly added or reordered chapters.
+	delete docFields.chapters
 	courseResource.setValue.submit(
 		{
 			...docFields,

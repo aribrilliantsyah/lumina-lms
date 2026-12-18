@@ -1,14 +1,31 @@
 <template>
-	<FormShell :title="formTitle" size="xl" @close="close">
-		<template #default>
-			<div v-if="!canManage" class="p-4 text-base text-ink-gray-6">
-				{{ __('You are not permitted to manage certificates.') }}
+	<main class="mx-auto w-full max-w-[1600px] px-4 pb-12 pt-6 sm:px-8" data-testid="certificate-editor-page">
+		<header class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-outline-gray-2 pb-5">
+			<div><Button @click="close">{{ __('Back to certificates') }}</Button><h1 class="mt-3 text-2xl font-semibold">{{ formTitle }}</h1></div>
+			<div v-if="canManage" class="flex items-center gap-2"><Button v-if="!isNew && savedNumber" @click="openVerify">{{ __('Verify page') }}</Button><Button v-if="!isNew" @click="downloadPDF">{{ __('PDF') }}</Button><HeaderButton data-testid="certificate-save" :label="__('Save')" variant="solid" :loading="saving" @click="save" /></div>
+		</header>
+		<div v-if="!canManage" class="p-4 text-base text-ink-gray-6">{{ __('You are not permitted to manage certificates.') }}</div>
+		<div v-else class="w-full space-y-5" data-testid="certificate-fields">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<TabButtons
+					v-model="activeTab"
+					data-testid="certificate-form-tabs"
+					:options="editorTabs"
+					class="!w-fit"
+				/>
+				<span
+					v-if="cert.source === 'Generated' && cert.design_json"
+					class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"
+				>
+					{{ __('Desain kustom aktif') }}
+				</span>
 			</div>
-			<div
-				v-else
-				data-testid="certificate-fields"
-				class="space-y-5 text-base"
+
+			<section
+				v-show="activeTab === 'general'"
+				class="w-full space-y-5 rounded-xl border border-outline-gray-2 bg-surface-base p-5 sm:p-6"
 			>
+				<h2 class="text-lg font-semibold">{{ __('Certificate details') }}</h2>
 				<div class="space-y-1.5">
 					<InputLabel :label="__('Certificate source')" />
 					<TabButtons
@@ -93,16 +110,34 @@
 						:label="__('Grade')"
 						:placeholder="__('e.g. A, 92, Distinction')"
 					/>
+					<FormControl
+						v-model="cert.institution"
+						class="sm:col-span-2"
+						:label="__('Institution')"
+						:placeholder="__('Opsional, nama instansi atau perusahaan peserta')"
+					/>
 				</div>
 
-				<div v-if="cert.source === 'Generated'">
+				<div v-if="cert.source === 'Generated' && !cert.design_json" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Link
+						v-model="cert.certificate_template"
+						doctype="LMS Certificate Template"
+						:label="__('Settingan Sertifikat')"
+						:description="
+							__('Pilih settingan sertifikat yang dibuat di menu Certificates (opsional).')
+						"
+					/>
 					<Link
 						v-model="cert.template"
 						doctype="Print Format"
-						:label="__('Template')"
+						:label="__('Template (Print Format)')"
 						:filters="{ doc_type: 'LMS Certificate' }"
 						:description="
-							__('Leave empty to use the standard certificate template.')
+							defaultDesignJson
+								? __(
+										'Biarkan kosong untuk memakai Settingan / Default LMS.'
+									)
+								: __('Leave empty to use the standard certificate template.')
 						"
 					/>
 				</div>
@@ -170,36 +205,27 @@
 						)
 					"
 				/>
-			</div>
-		</template>
-		<template #actions>
-			<div v-if="canManage" class="flex items-center justify-end gap-2">
-				<Button
-					v-if="!isNew && savedNumber"
-					@click="openVerify"
-					data-testid="certificate-verify"
-				>
-					<template #prefix>
-						<span class="lucide-shield-check size-4" />
-					</template>
-					{{ __('Verify page') }}
-				</Button>
-				<Button v-if="!isNew" @click="downloadPDF">
-					<template #prefix>
-						<span class="lucide-download size-4" />
-					</template>
-					{{ __('PDF') }}
-				</Button>
-				<HeaderButton
-					data-testid="certificate-save"
-					:label="__('Save')"
-					variant="solid"
-					:loading="saving"
-					@click="save"
+			</section>
+
+			<div v-show="activeTab === 'design'" class="w-full">
+				<CertificateDesignEditor
+					v-if="cert.source === 'Generated'"
+					v-model="cert.design_json"
+					:course-title="cert.certificate_title || cert.course || cert.batch_name"
+					:issue-date="cert.issue_date"
+					:certificate-number="cert.certificate_number"
+					:institution-name="cert.institution"
+					:default-design-json="defaultDesignJson"
 				/>
+				<div
+					v-else
+					class="w-full rounded-xl border border-outline-gray-2 bg-surface-base p-6 text-sm text-ink-gray-6"
+				>
+					{{ __('Uploaded PDFs use the original file; select Generate to use the design editor.') }}
+				</div>
 			</div>
-		</template>
-	</FormShell>
+		</div>
+	</main>
 </template>
 <script setup>
 import {
@@ -213,11 +239,12 @@ import {
 } from 'frappe-ui'
 import { InputLabel } from 'frappe-ui/experimental'
 import { computed, inject, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import BooleanSwitch from '@/components/Controls/BooleanSwitch.vue'
-import FormShell from '@/components/FormShell.vue'
+import CertificateDesignEditor from '@/components/CertificateDesignEditor.vue'
 import HeaderButton from '@/components/HeaderButton.vue'
 import Link from '@/components/Controls/Link.vue'
-import { useFormRoute } from '@/composables/useFormRoute'
+import { useSettings } from '@/stores/settings'
 import { resourceErrorMessage, submitResource } from '@/utils/resource'
 import { getDateFormat } from '@/utils/format'
 import { validateFile } from '@/utils'
@@ -230,7 +257,13 @@ const emit = defineEmits(['saved'])
 const user = inject('$user')
 const dayjs = inject('$dayjs')
 const dateFormat = getDateFormat()
-const { close, saveAndReplace } = useFormRoute({ name: 'Certificates' })
+const router = useRouter()
+const close = () =>
+	router.push({ name: 'Certificates', query: { tab: 'issued' } })
+const { settings } = useSettings()
+const defaultDesignJson = computed(
+	() => settings?.data?.default_certificate_design || ''
+)
 
 const isNew = computed(() => props.certificateName === 'new')
 const formTitle = computed(() =>
@@ -246,6 +279,12 @@ const canManage = computed(() => {
 			user.data?.is_evaluator
 	)
 })
+
+const activeTab = ref('general')
+const editorTabs = computed(() => [
+	{ label: __('General'), value: 'general' },
+	{ label: __('Setting Kustom Desain'), value: 'design' },
+])
 
 const sourceTabs = computed(() => [
 	{ label: __('Generate'), value: 'Generated' },
@@ -263,8 +302,11 @@ const blank = () => ({
 	expiry_date: null,
 	evaluator: '',
 	grade: '',
+	institution: '',
+	certificate_template: '',
 	template: '',
 	certificate_file: '',
+	design_json: '',
 	remarks: '',
 	published: true,
 })
@@ -302,6 +344,7 @@ const payload = () => {
 		'course',
 		'batch_name',
 		'evaluator',
+		'certificate_template',
 		'template',
 		'expiry_date',
 		'certificate_file',
@@ -309,6 +352,7 @@ const payload = () => {
 	]) {
 		if (!out[key]) out[key] = null
 	}
+	if (out.design_json) out.template = null
 	if (out.source === 'Uploaded') out.template = null
 	else out.certificate_file = null
 	if (out.course || out.batch_name) out.certificate_title = ''
@@ -342,7 +386,7 @@ const validate = () => {
 const onDone = (message) => {
 	toast.success(message)
 	emit('saved')
-	saveAndReplace({ name: 'Certificates' })
+	void router.push({ name: 'Certificates', query: { tab: 'issued' } })
 }
 
 const onFail = (err) =>

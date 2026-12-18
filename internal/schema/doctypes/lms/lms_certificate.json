@@ -11,12 +11,14 @@
   "certificate_title",
   "member",
   "member_name",
+  "institution",
   "evaluator",
   "evaluator_name",
   "column_break_vwbn",
   "issue_date",
   "expiry_date",
   "template",
+  "certificate_template",
   "published",
   "section_break_unwn",
   "course",
@@ -25,6 +27,7 @@
   "batch_name",
   "batch_title",
   "certificate_file",
+  "design_json",
   "grade",
   "remarks"
  ],
@@ -66,6 +69,11 @@
    "read_only": 1
   },
   {
+   "fieldname": "institution",
+   "fieldtype": "Data",
+   "label": "Institution"
+  },
+  {
    "fieldname": "batch_name",
    "fieldtype": "Link",
    "in_standard_filter": 1,
@@ -84,6 +92,12 @@
    "label": "Template",
    "options": "Print Format",
    "depends_on": "eval:doc.source != \"Uploaded\""
+  },
+  {
+   "fieldname": "certificate_template",
+   "fieldtype": "Link",
+   "label": "Certificate Template",
+   "options": "LMS Certificate Template"
   },
   {
    "fetch_from": "course.title",
@@ -146,6 +160,12 @@
    "fieldtype": "Attach",
    "label": "Certificate File",
    "description": "PDF used instead of a generated certificate when Source is Uploaded."
+  },
+  {
+   "fieldname": "design_json",
+   "fieldtype": "Long Text",
+   "label": "Certificate Design",
+   "description": "Design settings for generated certificates."
   },
   {
    "fieldname": "grade",

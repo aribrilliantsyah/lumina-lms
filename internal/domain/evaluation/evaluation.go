@@ -14,6 +14,7 @@ func Register(p *platform.Platform, f *files.Files) error {
 	registerPermissions(p)
 	registerCertificates(p)
 	registerManualCertificates(p)
+	registerCertificateDesignHooks(p)
 	registerRequests(p)
 	registerGoogle(p)
 	registerPDF(p, f)

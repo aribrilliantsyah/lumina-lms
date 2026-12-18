@@ -12,11 +12,11 @@
 				{{ __('Pembayaran Lunas & Terkonfirmasi') }}
 			</div>
 			<p class="text-sm text-ink-gray-7">
-				{{ __('Anda sudah terdaftar di kelas') }}
-				<strong>{{ courseTitle || course }}</strong>.
+				{{ __('Anda sudah terdaftar di') }}
+				<strong>{{ itemTitle || targetId }}</strong>.
 			</p>
-			<Button variant="solid" @click="goToCourse">
-				{{ __('Mulai Belajar') }}
+			<Button variant="solid" @click="goToItem">
+				{{ itemType === 'batch' ? __('Buka Batch') : __('Mulai Belajar') }}
 			</Button>
 		</div>
 
@@ -164,15 +164,17 @@
 			<div class="lg:col-span-5">
 				<div class="rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-5 space-y-4 sticky top-6">
 					<div>
-						<div class="text-xs uppercase text-ink-gray-5">{{ __('Pembayaran Kelas') }}</div>
+						<div class="text-xs uppercase text-ink-gray-5">
+							{{ itemType === 'batch' ? __('Pembayaran Batch') : __('Pembayaran Kelas') }}
+						</div>
 						<div class="text-base font-semibold text-ink-gray-9 mt-1">
-							{{ courseTitle || course }}
+							{{ itemTitle || targetId }}
 						</div>
 					</div>
 
 					<div class="space-y-2 border-t border-outline-gray-2 pt-3 text-sm">
 						<div class="flex justify-between text-ink-gray-7">
-							<span>{{ __('Harga Kelas') }}</span>
+							<span>{{ itemType === 'batch' ? __('Harga Batch') : __('Harga Kelas') }}</span>
 							<span class="tabular-nums">{{ formatIDR(order.base_amount) }}</span>
 						</div>
 						<div class="flex justify-between text-ink-gray-7">
@@ -213,14 +215,18 @@ import { getLmsRoute } from '@/utils/basePath'
 import { compressImageIfNeeded } from '@/utils/compressImage'
 
 const props = defineProps({
-	course: { type: String, required: true },
+	itemType: { type: String, default: 'course' },
+	itemId: { type: String, default: '' },
+	course: { type: String, default: '' },
 	coupon: { type: String, default: '' },
 })
+
+const targetId = computed(() => props.itemId || props.course)
 
 const loading = ref(true)
 const uploading = ref(false)
 const enrolled = ref(false)
-const courseTitle = ref('')
+const itemTitle = ref('')
 const order = ref(null)
 const methods = ref([])
 const selectedMethodId = ref(null)
@@ -252,22 +258,26 @@ const copyText = async (txt) => {
 	}
 }
 
-const goToCourse = () => {
-	window.location.href = getLmsRoute(`courses/${props.course}`)
+const goToItem = () => {
+	const path = props.itemType === 'batch'
+		? `batches/${targetId.value}`
+		: `courses/${targetId.value}`
+	window.location.href = getLmsRoute(path)
 }
 
 const loadCheckout = async () => {
 	loading.value = true
 	try {
 		const res = await call('lms.lms.qris.get_checkout', {
-			course: props.course,
+			item_type: props.itemType,
+			item_id: targetId.value,
 			coupon_code: props.coupon || '',
 		})
 		if (res.enrolled) {
 			enrolled.value = true
 			return
 		}
-		courseTitle.value = res.course_title || props.course
+		itemTitle.value = res.item_title || res.batch_title || res.course_title || targetId.value
 		order.value = res.order
 		methods.value = res.payment_methods || []
 		if (methods.value.length > 0) {

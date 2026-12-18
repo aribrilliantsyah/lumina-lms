@@ -36,6 +36,7 @@
 import { ref, useTemplateRef, watch } from 'vue'
 import { useFileUpload } from 'frappe-ui'
 import type { UploadOptions } from 'frappe-ui'
+import { compressImageIfNeeded } from '@/utils/compressImage'
 import {
 	AlignCenter,
 	AlignLeft,
@@ -151,13 +152,15 @@ const extensions = [
 // unauthenticated /files/ path.
 const fileUpload = useFileUpload()
 
-const uploadFile: UploadFunction = (file, options) =>
-	fileUpload.upload(file, {
+const uploadFile: UploadFunction = async (file, options) => {
+	const fileToUpload = await compressImageIfNeeded(file)
+	return fileUpload.upload(fileToUpload, {
 		private: true,
 		...props.uploadArgs,
 		signal: options?.signal,
 		onProgress: options?.onProgress,
 	})
+}
 
 const html = ref(props.content ?? '')
 const hasFocus = ref(false)

@@ -88,7 +88,8 @@
 		"column_break_gcgv",
 		"contact_us_url",
 		"jobs_tab",
-		"allow_job_posting"
+		"allow_job_posting",
+		"default_certificate_design"
 	],
 	"fields": [
 		{
@@ -560,6 +561,11 @@
 			"fieldname": "enforce_assignment_completion",
 			"fieldtype": "Check",
 			"label": "Enforce Assignment Completion"
+		},
+		{
+			"fieldname": "default_certificate_design",
+			"fieldtype": "Long Text",
+			"label": "Default Certificate Design"
 		}
 	],
 	"grid_page_length": 50,

@@ -40,6 +40,7 @@ var lmsSettingsFields = []string{
 	"allow_guest_access", "prevent_skipping_videos", "contact_us_email", "contact_us_url",
 	"livecode_url", "disable_pwa", "allow_job_posting", "demo_data_present", "lesson_dwell_time",
 	"enforce_video_completion", "enforce_quiz_completion", "enforce_assignment_completion",
+	"default_certificate_design",
 }
 
 // Register adds the shell methods.

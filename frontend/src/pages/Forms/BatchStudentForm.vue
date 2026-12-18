@@ -149,7 +149,11 @@ const submit = () => {
 		{
 			onSuccess() {
 				if (user.data?.is_system_manager) {
-					updateOnboardingStep('add_batch_student')
+					try {
+						updateOnboardingStep('add_batch_student')
+					} catch {
+						// onboarding checklist may not be initialized
+					}
 				}
 				reloadDashboard()
 				toast.success(__('Student enrolled successfully'))

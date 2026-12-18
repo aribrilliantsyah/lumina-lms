@@ -2,8 +2,9 @@
 	<PageHeader :breadcrumbs="breadcrumbs" />
 	<PageBody :title="__('Billing Details')">
 		<QRISCheckout
-			v-if="type === 'course' && access.data?.access && access.data?.has_qris_methods"
-			:course="name"
+			v-if="(type === 'course' || type === 'batch') && access.data?.access && access.data?.has_qris_methods"
+			:item-type="type"
+			:item-id="name"
 		/>
 		<div v-else-if="access.data?.access && orderSummary.data" class="px-5 pb-10">
 			<div class="flex flex-col lg:flex-row justify-between">

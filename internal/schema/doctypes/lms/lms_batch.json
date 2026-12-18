@@ -27,6 +27,7 @@
   "evaluation_end_date",
   "column_break_wfkz",
   "certification",
+  "certificate_template",
   "section_break_6",
   "description",
   "instructors",
@@ -352,6 +353,12 @@
    "fieldtype": "Check",
    "in_standard_filter": 1,
    "label": "Certification"
+  },
+  {
+   "fieldname": "certificate_template",
+   "fieldtype": "Link",
+   "label": "Certificate Template",
+   "options": "LMS Certificate Template"
   },
   {
    "fieldname": "section_break_earo",

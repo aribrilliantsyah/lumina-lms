@@ -639,7 +639,14 @@ const getSidebarItems = (forMobile = false) => {
 					condition: () => {
 						return !forMobile && isAdmin()
 					},
-					activeFor: ['Certificates', 'NewCertificate', 'CertificateForm'],
+					activeFor: [
+						'Certificates',
+						'NewCertificate',
+						'CertificateForm',
+						'CertificateSettings',
+						'NewCertificateTemplate',
+						'CertificateTemplateForm',
+					],
 				},
 			],
 		},

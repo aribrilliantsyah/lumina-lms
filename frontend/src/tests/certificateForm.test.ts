@@ -231,4 +231,11 @@ describe('CertificateForm', () => {
 			grade: 'A',
 		})
 	})
+
+	it('switches between General and Setting Kustom Desain tabs at full width', async () => {
+		const wrapper = await mountAt({ name: 'NewCertificate' }, moderator)
+		expect(wrapper.find('[data-testid="certificate-form-tabs"]').exists()).toBe(true)
+		await wrapper.find('[data-tab="design"]').trigger('click')
+		expect(wrapper.find('[data-testid="certificate-design-editor"]').isVisible()).toBe(true)
+	})
 })

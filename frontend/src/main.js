@@ -11,6 +11,9 @@ import { initSocket } from './socket'
 import { FrappeUI, setConfig, frappeRequest } from 'frappe-ui'
 import { telemetryPlugin } from '@framework/ui/telemetry/index'
 import { registerDirectives } from './directives'
+import { installImageCompression } from '@/utils/installImageCompression'
+
+installImageCompression()
 
 let pinia = createPinia()
 let app = createApp(App)

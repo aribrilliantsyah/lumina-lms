@@ -40,6 +40,14 @@
 					</Button>
 					<CertificationLinks :courseName="course.data.name" class="w-full" />
 				</div>
+				<Badge
+					v-else-if="course.data?.disable_self_learning && !isAdmin"
+					theme="blue"
+					size="lg"
+					class="mb-4"
+				>
+					{{ __('Contact the Administrator to enroll for this course') }}
+				</Badge>
 				<Button
 					v-else-if="course.data?.paid_course && !isAdmin && dakBuyUrl"
 					variant="solid"
@@ -76,14 +84,6 @@
 						{{ __('Buy this course') }}
 					</span>
 				</Button>
-				<Badge
-					v-else-if="course.data?.disable_self_learning && !isAdmin"
-					theme="blue"
-					size="lg"
-					class="mb-4"
-				>
-					{{ __('Contact the Administrator to enroll for this course') }}
-				</Badge>
 				<Button
 					v-else-if="!isAdmin"
 					@click="enrollStudent()"

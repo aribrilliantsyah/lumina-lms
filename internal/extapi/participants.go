@@ -169,14 +169,58 @@ func (a *API) getParticipant(c *echo.Context) error {
 
 // EnrolledCourse is a course a participant is enrolled in, with progress.
 type EnrolledCourse struct {
-	ID         string     `json:"id"`
-	Title      string     `json:"title"`
-	ImageURL   string     `json:"image_url"`
-	Progress   float64    `json:"progress"`
-	Completed  bool       `json:"completed"`
-	EnrolledAt *time.Time `json:"enrolled_at"`
-	URL        string     `json:"url"`
-	SSOURL     string     `json:"sso_url"`
+	ID                  string     `json:"id"`
+	Title               string     `json:"title"`
+	ImageURL            string     `json:"image_url"`
+	Progress            float64    `json:"progress"`
+	Completed           bool       `json:"completed"`
+	EnrolledAt          *time.Time `json:"enrolled_at"`
+	EnrollmentFromBatch string     `json:"enrollment_from_batch,omitempty"`
+	URL                 string     `json:"url"`
+	SSOURL              string     `json:"sso_url"`
+}
+
+// BatchLiveClass is an upcoming live session in a participant's batch.
+type BatchLiveClass struct {
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Date     string `json:"date"`
+	Time     string `json:"time"`
+	Duration int    `json:"duration"`
+	JoinURL  string `json:"join_url,omitempty"`
+}
+
+// EnrolledBatch is a batch a participant is enrolled in, with aggregate progress and courses.
+type EnrolledBatch struct {
+	ID              string           `json:"id"`
+	Title           string           `json:"title"`
+	Description     string           `json:"description,omitempty"`
+	ImageURL        string           `json:"image_url"`
+	Category        string           `json:"category,omitempty"`
+	Medium          string           `json:"medium,omitempty"`
+	StartDate       string           `json:"start_date"`
+	EndDate         string           `json:"end_date"`
+	StartTime       string           `json:"start_time"`
+	EndTime         string           `json:"end_time"`
+	Timezone        string           `json:"timezone,omitempty"`
+	Progress        float64          `json:"progress"`
+	Completed       bool             `json:"completed"`
+	EnrolledAt      *time.Time       `json:"enrolled_at"`
+	URL             string           `json:"url"`
+	SSOURL          string           `json:"sso_url"`
+	Courses         []EnrolledCourse `json:"courses"`
+	UpcomingClasses []BatchLiveClass `json:"upcoming_classes,omitempty"`
+}
+
+// EnrolledProgram is a learning path a participant has joined.
+type EnrolledProgram struct {
+	ID                 string  `json:"id"`
+	Title              string  `json:"title"`
+	Progress           float64 `json:"progress"`
+	CourseCount        int     `json:"course_count"`
+	EnforceCourseOrder bool    `json:"enforce_course_order"`
+	URL                string  `json:"url"`
+	SSOURL             string  `json:"sso_url"`
 }
 
 // IssuedCertificate is a certificate earned by a participant.
@@ -184,6 +228,7 @@ type IssuedCertificate struct {
 	ID          string `json:"id"`
 	Number      string `json:"number"`
 	CourseID    string `json:"course_id"`
+	BatchID     string `json:"batch_id,omitempty"`
 	Title       string `json:"title"`
 	IssueDate   string `json:"issue_date"`
 	ExpiryDate  string `json:"expiry_date,omitempty"`
@@ -192,10 +237,12 @@ type IssuedCertificate struct {
 	DownloadURL string `json:"download_url"`
 }
 
-// PendingCourseOrder is an unpaid QRIS order for a course.
+// PendingCourseOrder is an unpaid QRIS order for a course or batch.
 type PendingCourseOrder struct {
 	OrderID         string     `json:"order_id"`
+	ItemType        string     `json:"item_type,omitempty"`
 	CourseID        string     `json:"course_id"`
+	BatchID         string     `json:"batch_id,omitempty"`
 	CourseTitle     string     `json:"course_title"`
 	BaseAmount      int64      `json:"base_amount,omitempty"`
 	UniqueCode      int        `json:"unique_code,omitempty"`
@@ -213,6 +260,8 @@ type ParticipantTrainings struct {
 	Email         string               `json:"email"`
 	FullName      string               `json:"full_name"`
 	Courses       []EnrolledCourse     `json:"courses"`
+	Batches       []EnrolledBatch      `json:"batches"`
+	Programs      []EnrolledProgram    `json:"programs"`
 	Certificates  []IssuedCertificate  `json:"certificates"`
 	PendingOrders []PendingCourseOrder `json:"pending_orders"`
 }
@@ -233,12 +282,15 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 		Email:         p.Email,
 		FullName:      p.FullName,
 		Courses:       []EnrolledCourse{},
+		Batches:       []EnrolledBatch{},
+		Programs:      []EnrolledProgram{},
 		Certificates:  []IssuedCertificate{},
 		PendingOrders: []PendingCourseOrder{},
 	}
 
 	cRows, err := a.P.Pool.Query(ctx, `
-		SELECT e.course, coalesce(c.title,''), coalesce(c.image,''), coalesce(e.progress::float8, 0), e.creation
+		SELECT e.course, coalesce(c.title,''), coalesce(c.image,''), coalesce(e.progress::float8, 0),
+		       e.creation, coalesce(e.enrollment_from_batch,'')
 		FROM lms_enrollment e
 		LEFT JOIN lms_course c ON c.name = e.course
 		WHERE e.member = $1
@@ -247,10 +299,11 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 		return err
 	}
 	defer cRows.Close()
+	courseByID := map[string]EnrolledCourse{}
 	for cRows.Next() {
 		var ec EnrolledCourse
 		var img string
-		if err := cRows.Scan(&ec.ID, &ec.Title, &img, &ec.Progress, &ec.EnrolledAt); err != nil {
+		if err := cRows.Scan(&ec.ID, &ec.Title, &img, &ec.Progress, &ec.EnrolledAt, &ec.EnrollmentFromBatch); err != nil {
 			return err
 		}
 		ec.Completed = ec.Progress >= 100
@@ -259,15 +312,120 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 		ec.URL = base + coursePath
 		ec.SSOURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(coursePath)
 		out.Courses = append(out.Courses, ec)
+		courseByID[ec.ID] = ec
 	}
 	if err := cRows.Err(); err != nil {
 		return err
+	}
+
+	bRows, err := a.P.Pool.Query(ctx, `
+		SELECT be.batch, coalesce(b.title, be.batch), coalesce(b.description,''), coalesce(b.meta_image,''),
+		       coalesce(b.category,''), coalesce(b.medium,'Online'),
+		       coalesce(b.start_date::text,''), coalesce(b.end_date::text,''),
+		       coalesce(b.start_time::text,''), coalesce(b.end_time::text,''),
+		       coalesce(b.timezone,''), be.creation
+		FROM lms_batch_enrollment be
+		LEFT JOIN lms_batch b ON b.name = be.batch
+		WHERE be.member = $1
+		ORDER BY be.creation DESC`, p.ID)
+	if err != nil {
+		return err
+	}
+	defer bRows.Close()
+	var batchIDs []string
+	for bRows.Next() {
+		var eb EnrolledBatch
+		var img string
+		if err := bRows.Scan(&eb.ID, &eb.Title, &eb.Description, &img, &eb.Category, &eb.Medium,
+			&eb.StartDate, &eb.EndDate, &eb.StartTime, &eb.EndTime, &eb.Timezone, &eb.EnrolledAt); err != nil {
+			return err
+		}
+		eb.ImageURL = absURL(base, img)
+		batchPath := "/lms/batches/" + url.PathEscape(eb.ID)
+		eb.URL = base + batchPath
+		eb.SSOURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(batchPath)
+		eb.Courses = []EnrolledCourse{}
+		out.Batches = append(out.Batches, eb)
+		batchIDs = append(batchIDs, eb.ID)
+	}
+	if err := bRows.Err(); err != nil {
+		return err
+	}
+	if len(batchIDs) > 0 {
+		bcMap, err := a.batchCoursesFor(ctx, base, batchIDs)
+		if err != nil {
+			return err
+		}
+		lcRows, err := a.P.Pool.Query(ctx, `
+			SELECT batch_name, name, coalesce(title,''), coalesce(date::text,''), coalesce(time::text,''), coalesce(duration,0), coalesce(join_url,'')
+			FROM lms_live_class
+			WHERE batch_name = ANY($1) AND date >= current_date
+			ORDER BY date ASC, time ASC`, batchIDs)
+		liveByBatch := map[string][]BatchLiveClass{}
+		if err == nil {
+			defer lcRows.Close()
+			for lcRows.Next() {
+				var bName string
+				var lc BatchLiveClass
+				if lcRows.Scan(&bName, &lc.ID, &lc.Title, &lc.Date, &lc.Time, &lc.Duration, &lc.JoinURL) == nil {
+					liveByBatch[bName] = append(liveByBatch[bName], lc)
+				}
+			}
+		}
+		for i := range out.Batches {
+			eb := &out.Batches[i]
+			bcs := bcMap[eb.ID]
+			var sum float64
+			for _, bc := range bcs {
+				if ec, ok := courseByID[bc.ID]; ok {
+					eb.Courses = append(eb.Courses, ec)
+					sum += ec.Progress
+				} else {
+					cp := "/lms/courses/" + url.PathEscape(bc.ID)
+					eb.Courses = append(eb.Courses, EnrolledCourse{
+						ID:                  bc.ID,
+						Title:               bc.Title,
+						ImageURL:            bc.ImageURL,
+						EnrollmentFromBatch: eb.ID,
+						URL:                 base + cp,
+						SSOURL:              base + "/sso/dak/start?redirect-to=" + url.QueryEscape(cp),
+					})
+				}
+			}
+			if len(eb.Courses) > 0 {
+				eb.Progress = sum / float64(len(eb.Courses))
+				eb.Completed = eb.Progress >= 100
+			}
+			eb.UpcomingClasses = liveByBatch[eb.ID]
+		}
+	}
+
+	pRows, err := a.P.Pool.Query(ctx, `
+		SELECT pm.parent, coalesce(pr.title, pm.parent), coalesce(pm.progress::float8, 0),
+		       coalesce(pr.course_count, 0), coalesce(pr.enforce_course_order, 0) = 1
+		FROM lms_program_member pm
+		LEFT JOIN lms_program pr ON pr.name = pm.parent
+		WHERE pm.member = $1
+		ORDER BY pm.creation DESC`, p.ID)
+	if err == nil {
+		defer pRows.Close()
+		for pRows.Next() {
+			var ep EnrolledProgram
+			if err := pRows.Scan(&ep.ID, &ep.Title, &ep.Progress, &ep.CourseCount, &ep.EnforceCourseOrder); err != nil {
+				return err
+			}
+			progPath := "/lms/programs/" + url.PathEscape(ep.ID)
+			ep.URL = base + progPath
+			ep.SSOURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(progPath)
+			out.Programs = append(out.Programs, ep)
+		}
 	}
 
 	certRows, err := a.P.Pool.Query(ctx, `
 		SELECT name,
 		       coalesce(nullif(certificate_number,''), name),
 		       coalesce(course,''),
+		       coalesce(batch_name,''),
 		       coalesce(nullif(certificate_title,''), nullif(course_title,''), nullif(batch_title,''), course, batch_name, ''),
 		       coalesce(issue_date::text, ''),
 		       coalesce(expiry_date::text, ''),
@@ -283,7 +441,7 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 	for certRows.Next() {
 		var cert IssuedCertificate
 		var certFile string
-		if err := certRows.Scan(&cert.ID, &cert.Number, &cert.CourseID, &cert.Title, &cert.IssueDate, &cert.ExpiryDate, &cert.Published, &certFile); err != nil {
+		if err := certRows.Scan(&cert.ID, &cert.Number, &cert.CourseID, &cert.BatchID, &cert.Title, &cert.IssueDate, &cert.ExpiryDate, &cert.Published, &certFile); err != nil {
 			return err
 		}
 		cert.VerifyURL = base + "/verify?number=" + url.QueryEscape(cert.Number)
@@ -291,6 +449,8 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 			cert.DownloadURL = absURL(base, certFile)
 		} else if cert.CourseID != "" {
 			cert.DownloadURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape("/lms/courses/"+url.PathEscape(cert.CourseID))
+		} else if cert.BatchID != "" {
+			cert.DownloadURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape("/lms/batches/"+url.PathEscape(cert.BatchID))
 		}
 		out.Certificates = append(out.Certificates, cert)
 	}
@@ -298,22 +458,34 @@ func (a *API) getParticipantTrainings(c *echo.Context) error {
 		return err
 	}
 
-	// Pending QRIS orders (if table exists; ignore undefined_table in case tests run before migration).
+	// Pending QRIS orders (course & batch; ignore undefined_table in case tests run before migration).
 	oRows, err := a.P.Pool.Query(ctx, `
-		SELECT o.order_id, o.course, coalesce(c.title, o.course), o.base_amount, o.unique_code, o.amount, o.status,
+		SELECT o.order_id,
+		       coalesce(nullif(o.item_type,''), 'course'),
+		       coalesce(o.course,''),
+		       coalesce(o.batch,''),
+		       CASE
+		         WHEN coalesce(nullif(o.item_type,''), 'course') = 'batch' THEN coalesce(b.title, o.batch)
+		         ELSE coalesce(c.title, o.course)
+		       END,
+		       o.base_amount, o.unique_code, o.amount, o.status,
 		       (coalesce(o.proof_url, '') <> ''), o.proof_uploaded_at, o.expires_at
 		FROM qris_course_orders o
 		LEFT JOIN lms_course c ON c.name = o.course
+		LEFT JOIN lms_batch b ON b.name = o.batch
 		WHERE o.member = $1 AND o.status = 'pending' AND (o.expires_at IS NULL OR o.expires_at > now())
 		ORDER BY o.created_at DESC`, p.ID)
 	if err == nil {
 		defer oRows.Close()
 		for oRows.Next() {
 			var po PendingCourseOrder
-			if err := oRows.Scan(&po.OrderID, &po.CourseID, &po.CourseTitle, &po.BaseAmount, &po.UniqueCode, &po.Amount, &po.Status, &po.ProofUploaded, &po.ProofUploadedAt, &po.ExpiresAt); err != nil {
+			if err := oRows.Scan(&po.OrderID, &po.ItemType, &po.CourseID, &po.BatchID, &po.CourseTitle, &po.BaseAmount, &po.UniqueCode, &po.Amount, &po.Status, &po.ProofUploaded, &po.ProofUploadedAt, &po.ExpiresAt); err != nil {
 				return err
 			}
 			payPath := "/lms/billing/course/" + url.PathEscape(po.CourseID)
+			if po.ItemType == "batch" && po.BatchID != "" {
+				payPath = "/lms/billing/batch/" + url.PathEscape(po.BatchID)
+			}
 			po.PayURL = base + "/sso/dak/start?redirect-to=" + url.QueryEscape(payPath)
 			out.PendingOrders = append(out.PendingOrders, po)
 		}

@@ -87,12 +87,22 @@
 								__('Allow users to enroll in this batch on their own.')
 							"
 						/>
-						<BooleanSwitch
-							size="sm"
-							v-model="batchDetail.doc.certification"
-							:label="__('Certification')"
-							:description="__('Issue certificates to batch participants.')"
-						/>
+						<div class="space-y-4">
+							<BooleanSwitch
+								size="sm"
+								v-model="batchDetail.doc.certification"
+								:label="__('Certification')"
+								:description="__('Issue certificates to batch participants.')"
+							/>
+							<Link
+								v-if="batchDetail.doc.certification"
+								doctype="LMS Certificate Template"
+								:label="__('Settingan / Desain Sertifikat')"
+								:placeholder="__('Pakai default LMS (opsional)')"
+								v-model="batchDetail.doc.certificate_template"
+								variant="outline"
+							/>
+						</div>
 						<div class="space-y-4">
 							<BooleanSwitch
 								size="sm"
@@ -460,26 +470,19 @@ onMounted(() => {
 
 useKeyboardShortcuts({ shortcuts: [saveShortcut(() => submitBatch())] })
 
-watch(
-	() => batchDetail.doc,
-	() => {
-		if (!batchDetail.doc) return
+const lastSyncedModified = ref<string | null>(null)
+let applyingServerData = false
 
-		if (originalDoc.value) {
-			isDirty.value =
-				JSON.stringify(batchDetail.doc) !== JSON.stringify(originalDoc.value)
-			if (isDirty.value) autoSave()
-		}
-
-		updateBatchData()
-		getMetaInfo('batches', batchDetail.doc?.name, meta)
-	},
-	{ deep: true }
-)
+const formatTime = (timeStr: string): string => {
+	const [hours, minutes] = timeStr.split(':')
+	const paddedHours = hours.length == 1 ? '0' + hours : hours
+	return `${paddedHours}:${minutes}`
+}
 
 const updateBatchData = (): void => {
 	const doc = batchDetail.doc
 	if (!doc) return
+	applyingServerData = true
 	Object.keys(doc).forEach((key) => {
 		if (key == 'instructors') {
 			instructors.value = []
@@ -500,14 +503,51 @@ const updateBatchData = (): void => {
 	for (const key of checkboxes) {
 		;(doc as Record<string, unknown>)[key] = doc[key] ? true : false
 	}
+	lastSyncedModified.value = doc.modified ?? null
 	originalDoc.value = structuredClone(toRaw(doc))
+	isDirty.value = false
+	nextTick(() => {
+		applyingServerData = false
+	})
 }
 
-const formatTime = (timeStr: string): string => {
-	const [hours, minutes] = timeStr.split(':')
-	const paddedHours = hours.length == 1 ? '0' + hours : hours
-	return `${paddedHours}:${minutes}`
-}
+watch(
+	() => batchDetail.doc,
+	() => {
+		if (!batchDetail.doc || applyingServerData) return
+
+		if (
+			!originalDoc.value ||
+			(batchDetail.doc.modified &&
+				batchDetail.doc.modified !== lastSyncedModified.value)
+		) {
+			updateBatchData()
+			getMetaInfo('batches', batchDetail.doc?.name, meta)
+			return
+		}
+
+		isDirty.value =
+			JSON.stringify(batchDetail.doc) !== JSON.stringify(originalDoc.value) ||
+			JSON.stringify(instructors.value) !==
+				JSON.stringify(
+					(originalDoc.value.instructors || [])
+						.map((i: CourseInstructor) => i.instructor)
+						.filter(Boolean)
+				)
+		if (isDirty.value) autoSave()
+	},
+	{ deep: true, immediate: true }
+)
+
+watch(
+	instructors,
+	() => {
+		if (applyingServerData || !batchDetail.doc || !originalDoc.value) return
+		isDirty.value = true
+		autoSave()
+	},
+	{ deep: true }
+)
 
 const submitBatch = (): void => {
 	const error = validateForm()
@@ -522,9 +562,19 @@ const submitBatch = (): void => {
 
 const updateBatch = (opts: { silent?: boolean } = {}): void => {
 	if (!batchDetail.doc) return
+	// Omit child tables owned by sibling components (BatchCourses, Assessments)
+	// and schedule tables not edited here, plus stale `modified`, so saving
+	// batch settings never overwrites courses/assessments added or removed
+	// while this form stays mounted.
+	const docFields: Record<string, unknown> = { ...batchDetail.doc }
+	delete docFields.modified
+	delete docFields.courses
+	delete docFields.assessment
+	delete docFields.timetable
+	delete docFields.timetable_legends
 	batchDetail.setValue.submit(
 		{
-			...batchDetail.doc,
+			...docFields,
 			instructors: instructors.value.map((instructor) => ({
 				instructor: instructor,
 			})),
@@ -534,8 +584,7 @@ const updateBatch = (opts: { silent?: boolean } = {}): void => {
 				updateMetaInfo('batches', data.name, meta)
 				if (!opts.silent) toast.success(__('Batch updated successfully'))
 				nextTick(() => {
-					originalDoc.value = structuredClone(data)
-					isDirty.value = false
+					updateBatchData()
 				})
 				// Refresh the shared batch resource so the Overview tab (which reads
 				// title/description/batch_details from this same resource) reflects

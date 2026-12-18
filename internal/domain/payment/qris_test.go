@@ -94,3 +94,50 @@ func TestQRISPaymentHookByAmount(t *testing.T) {
 	_, err = payment.ProcessQRISPaymentHook(t.Context(), env.P, "", &wrong, "paid", "", "")
 	require.ErrorIs(t, err, payment.ErrQRISOrderNotFound)
 }
+
+func TestQRISBatchCheckoutAndVerify(t *testing.T) {
+	env := newEnv(t)
+	admin := env.Login(t, "Administrator")
+	inst := env.User(t, "inst-qb@x.com", "Course Creator", "Moderator")
+	learner := env.User(t, "learner-qb@x.com", "LMS Student")
+
+	course := mkCourse(t, env, "Batch Exclusive Course", inst, document.Doc{"disable_self_learning": 1})
+	batch := mkBatch(t, env, "Paid QRIS Batch", inst, document.Doc{
+		"paid_batch": 1,
+		"amount":     750000,
+		"currency":   "IDR",
+		"seat_count": 10,
+		"courses":    []any{map[string]any{"course": course}},
+	})
+
+	cl := env.Login(t, learner)
+	var checkout map[string]any
+	cl.Call(t, "lms.lms.qris.get_checkout", map[string]any{
+		"item_type": "batch",
+		"item_id":   batch,
+	}, &checkout)
+	require.Equal(t, false, checkout["enrolled"])
+	require.Equal(t, "batch", checkout["item_type"])
+	order := checkout["order"].(map[string]any)
+	orderID := order["order_id"].(string)
+	require.Contains(t, orderID, "BATCH-")
+	uniqueCode := int(order["unique_code"].(float64))
+	require.Equal(t, int64(750000+uniqueCode), int64(order["amount"].(float64)))
+
+	// Approve -> batch enrollment + auto-enrolled in batch course (even with disable_self_learning=1)
+	var verified map[string]any
+	admin.Call(t, "lms.lms.qris.admin_verify_order", map[string]any{
+		"order_id": orderID,
+		"action":   "approve",
+	}, &verified)
+	require.Equal(t, "paid", verified["status"])
+
+	var statusResp map[string]any
+	cl.Call(t, "lms.lms.qris.get_order_status", map[string]any{"order_id": orderID}, &statusResp)
+	require.Equal(t, true, statusResp["enrolled"])
+
+	var cCount int
+	require.NoError(t, env.P.Pool.QueryRow(t.Context(),
+		`SELECT count(*) FROM lms_enrollment WHERE member = $1 AND course = $2`, learner, course).Scan(&cCount))
+	require.Equal(t, 1, cCount)
+}

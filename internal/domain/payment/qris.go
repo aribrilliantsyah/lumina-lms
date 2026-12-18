@@ -42,14 +42,17 @@ type QRISMethod struct {
 	SortOrder     int    `json:"sort_order"`
 }
 
-// QRISOrder is a pending/paid/expired/rejected course payment order.
+// QRISOrder is a pending/paid/expired/rejected course or batch payment order.
 type QRISOrder struct {
 	ID                int64      `json:"id"`
 	OrderID           string     `json:"order_id"`
 	Member            string     `json:"member"`
 	MemberName        string     `json:"member_name,omitempty"`
+	ItemType          string     `json:"item_type"` // course | batch
 	Course            string     `json:"course"`
+	Batch             string     `json:"batch,omitempty"`
 	CourseTitle       string     `json:"course_title,omitempty"`
+	BatchTitle        string     `json:"batch_title,omitempty"`
 	PaymentMethodID   *int64     `json:"payment_method_id"`
 	PaymentMethodName string     `json:"payment_method_name,omitempty"`
 	BaseAmount        int64      `json:"base_amount"`
@@ -75,7 +78,19 @@ var (
 
 func registerQRIS(p *platform.Platform) {
 	p.Methods.Add("lms.lms.qris.get_checkout", func(c *echo.Context, a compat.Args) (any, error) {
-		return qrisCheckout(common.Ctx(c), p, a.String("course"), a.String("coupon_code"))
+		itemType := strings.TrimSpace(a.String("item_type"))
+		itemID := strings.TrimSpace(a.String("item_id"))
+		if itemID == "" {
+			if b := strings.TrimSpace(a.String("batch")); b != "" {
+				itemType, itemID = "batch", b
+			} else {
+				itemID = strings.TrimSpace(a.String("course"))
+			}
+		}
+		if itemType == "" {
+			itemType = "course"
+		}
+		return qrisCheckout(common.Ctx(c), p, itemType, itemID, a.String("coupon_code"))
 	})
 	p.Methods.Add("lms.lms.qris.get_order_status", func(c *echo.Context, a compat.Args) (any, error) {
 		return qrisOrderStatus(common.Ctx(c), p, a.String("order_id"))
@@ -213,22 +228,49 @@ func deleteQRISMethod(ctx context.Context, p *platform.Platform, id int64) error
 	return err
 }
 
-func qrisCheckout(ctx context.Context, p *platform.Platform, course, coupon string) (map[string]any, error) {
+func qrisCheckout(ctx context.Context, p *platform.Platform, itemType, itemID, coupon string) (map[string]any, error) {
 	ac := actor.From(ctx)
 	if ac.IsGuest() || ac.User == "" {
 		return nil, compat.Permission("Please login to continue with payment.")
 	}
-	course = strings.TrimSpace(course)
-	if course == "" {
+	itemType = strings.ToLower(strings.TrimSpace(itemType))
+	if itemType == "" {
+		itemType = "course"
+	}
+	itemID = strings.TrimSpace(itemID)
+	if itemID == "" {
+		if itemType == "batch" {
+			return nil, compat.Validation("Batch is required.")
+		}
 		return nil, compat.Validation("Course is required.")
 	}
-	if exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, ac.User, course) {
-		return map[string]any{
-			"enrolled": true,
-			"redirect": common.LMSRoute(p, "courses/"+course),
-		}, nil
+	doctype := "LMS Course"
+	redirectPath := "courses/" + itemID
+	switch itemType {
+	case "course":
+		if exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, ac.User, itemID) {
+			return map[string]any{
+				"enrolled": true,
+				"redirect": common.LMSRoute(p, redirectPath),
+			}, nil
+		}
+	case "batch":
+		doctype = "LMS Batch"
+		redirectPath = "batches/" + itemID
+		if exists(ctx, p, `SELECT 1 FROM lms_batch_enrollment WHERE member = $1 AND batch = $2`, ac.User, itemID) {
+			return map[string]any{
+				"enrolled": true,
+				"redirect": common.LMSRoute(p, redirectPath),
+			}, nil
+		}
+		if ok, msg := verifyBillingAccess(ctx, p, doctype, itemID, "batch", ac.User); !ok {
+			return nil, compat.Validation("%s", msg)
+		}
+	default:
+		return nil, compat.Validation("Unsupported checkout type.")
 	}
-	details, err := orderSummary(ctx, p, "LMS Course", course, coupon, "")
+
+	details, err := orderSummary(ctx, p, doctype, itemID, coupon, "")
 	if err != nil {
 		return nil, err
 	}
@@ -239,14 +281,22 @@ func qrisCheckout(ctx context.Context, p *platform.Platform, course, coupon stri
 	}
 	baseAmount := int64(math.Round(details.Float("total_amount")))
 	if baseAmount <= 0 {
-		if _, err := p.Model.Insert(asMember(ctx, ac.User), document.Doc{
-			"doctype": "LMS Enrollment", "member": ac.User, "course": course,
-		}); err != nil {
-			return nil, err
+		if itemType == "batch" {
+			if _, err := p.Model.Insert(asMember(ctx, ac.User), document.Doc{
+				"doctype": "LMS Batch Enrollment", "member": ac.User, "batch": itemID,
+			}); err != nil {
+				return nil, err
+			}
+		} else {
+			if _, err := p.Model.Insert(asMember(ctx, ac.User), document.Doc{
+				"doctype": "LMS Enrollment", "member": ac.User, "course": itemID,
+			}); err != nil {
+				return nil, err
+			}
 		}
 		return map[string]any{
 			"enrolled": true,
-			"redirect": common.LMSRoute(p, "courses/"+course),
+			"redirect": common.LMSRoute(p, redirectPath),
 		}, nil
 	}
 
@@ -254,26 +304,39 @@ func qrisCheckout(ctx context.Context, p *platform.Platform, course, coupon stri
 	if err != nil {
 		return nil, err
 	}
-	order, err := ensureQRISOrder(ctx, p, ac.User, course, title, baseAmount, currency)
+	order, err := ensureQRISOrder(ctx, p, ac.User, itemType, itemID, title, baseAmount, currency)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
+	out := map[string]any{
 		"enrolled":        false,
+		"item_type":       itemType,
+		"item_title":      title,
 		"course_title":    title,
 		"order":           order,
 		"payment_methods": methods,
-	}, nil
+	}
+	if itemType == "batch" {
+		out["batch_title"] = title
+	}
+	return out, nil
 }
 
-func ensureQRISOrder(ctx context.Context, p *platform.Platform, member, course, courseTitle string, baseAmount int64, currency string) (QRISOrder, error) {
+func ensureQRISOrder(ctx context.Context, p *platform.Platform, member, itemType, itemID, itemTitle string, baseAmount int64, currency string) (QRISOrder, error) {
 	var o QRISOrder
+	itemCond := "o.course = $3"
+	if itemType == "batch" {
+		itemCond = "o.batch = $3"
+	}
 	err := scanQRISOrder(db(ctx, p).QueryRow(ctx, qrisOrderSelect+`
-		WHERE o.member = $1 AND o.course = $2 AND o.status = 'pending'
+		WHERE o.member = $1 AND coalesce(nullif(o.item_type,''),'course') = $2 AND `+itemCond+` AND o.status = 'pending'
 		  AND (o.expires_at IS NULL OR o.expires_at > now())
-		ORDER BY o.created_at DESC LIMIT 1`, member, course), &o)
+		ORDER BY o.created_at DESC LIMIT 1`, member, itemType, itemID), &o)
 	if err == nil && o.BaseAmount == baseAmount {
-		o.CourseTitle = courseTitle
+		o.CourseTitle = itemTitle
+		if itemType == "batch" {
+			o.BatchTitle = itemTitle
+		}
 		return o, nil
 	}
 
@@ -281,26 +344,37 @@ func ensureQRISOrder(ctx context.Context, p *platform.Platform, member, course, 
 	if err != nil {
 		return o, err
 	}
-	short := strings.ReplaceAll(course, " ", "")
+	short := strings.ReplaceAll(itemID, " ", "")
 	if len(short) > 8 {
 		short = short[:8]
 	}
-	orderID := fmt.Sprintf("COURSE-%s-%d", strings.ToUpper(short), time.Now().UnixMilli())
+	prefix := "COURSE"
+	courseCol, batchCol := itemID, ""
+	if itemType == "batch" {
+		prefix = "BATCH"
+		courseCol, batchCol = "", itemID
+	}
+	orderID := fmt.Sprintf("%s-%s-%d", prefix, strings.ToUpper(short), time.Now().UnixMilli())
 	amount := baseAmount + int64(code)
 	expires := time.Now().Add(24 * time.Hour)
 
 	err = db(ctx, p).QueryRow(ctx, `INSERT INTO qris_course_orders
-		(order_id, member, course, base_amount, unique_code, amount, currency, status, expires_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,'pending',$8)
+		(order_id, member, item_type, course, batch, base_amount, unique_code, amount, currency, status, expires_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10)
 		RETURNING id, created_at`,
-		orderID, member, course, baseAmount, code, amount, currency, expires).Scan(&o.ID, &o.CreatedAt)
+		orderID, member, itemType, courseCol, batchCol, baseAmount, code, amount, currency, expires).Scan(&o.ID, &o.CreatedAt)
 	if err != nil {
 		return o, err
 	}
 	o.OrderID = orderID
 	o.Member = member
-	o.Course = course
-	o.CourseTitle = courseTitle
+	o.ItemType = itemType
+	o.Course = courseCol
+	o.Batch = batchCol
+	o.CourseTitle = itemTitle
+	if itemType == "batch" {
+		o.BatchTitle = itemTitle
+	}
 	o.BaseAmount = baseAmount
 	o.UniqueCode = code
 	o.Amount = amount
@@ -343,17 +417,25 @@ func generateQRISUniqueCode(ctx context.Context, p *platform.Platform) (int, err
 }
 
 const qrisOrderSelect = `SELECT o.id, o.order_id, o.member, coalesce(u.full_name, o.member),
-	o.course, coalesce(c.title, o.course), o.payment_method_id, coalesce(pm.name, ''),
+	coalesce(nullif(o.item_type,''),'course'), coalesce(o.course,''), coalesce(o.batch,''),
+	CASE
+	  WHEN coalesce(nullif(o.item_type,''),'course') = 'batch' THEN coalesce(b.title, o.batch)
+	  ELSE coalesce(c.title, o.course)
+	END,
+	coalesce(b.title, o.batch, ''),
+	o.payment_method_id, coalesce(pm.name, ''),
 	o.base_amount, o.unique_code, o.amount, o.currency, o.status, o.proof_url, o.proof_uploaded_at,
 	o.verified_by, o.verified_at, o.admin_note, o.merchant_reference, o.paid_at, o.expires_at, o.created_at
 	FROM qris_course_orders o
 	LEFT JOIN "user" u ON u.name = o.member
 	LEFT JOIN lms_course c ON c.name = o.course
+	LEFT JOIN lms_batch b ON b.name = o.batch
 	LEFT JOIN qris_payment_methods pm ON pm.id = o.payment_method_id`
 
 func scanQRISOrder(row pgx.Row, o *QRISOrder) error {
 	return row.Scan(&o.ID, &o.OrderID, &o.Member, &o.MemberName,
-		&o.Course, &o.CourseTitle, &o.PaymentMethodID, &o.PaymentMethodName,
+		&o.ItemType, &o.Course, &o.Batch, &o.CourseTitle, &o.BatchTitle,
+		&o.PaymentMethodID, &o.PaymentMethodName,
 		&o.BaseAmount, &o.UniqueCode, &o.Amount, &o.Currency, &o.Status, &o.ProofURL, &o.ProofUploadedAt,
 		&o.VerifiedBy, &o.VerifiedAt, &o.AdminNote, &o.MerchantReference, &o.PaidAt, &o.ExpiresAt, &o.CreatedAt)
 }
@@ -370,7 +452,12 @@ func qrisOrderStatus(ctx context.Context, p *platform.Platform, orderID string) 
 	if o.Member != ac.User && !ac.HasAnyRole("System Manager", common.RoleModerator) {
 		return nil, compat.Permission("Not permitted.")
 	}
-	enrolled := exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, o.Member, o.Course)
+	var enrolled bool
+	if o.ItemType == "batch" {
+		enrolled = exists(ctx, p, `SELECT 1 FROM lms_batch_enrollment WHERE member = $1 AND batch = $2`, o.Member, o.Batch)
+	} else {
+		enrolled = exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, o.Member, o.Course)
+	}
 	return map[string]any{"order": o, "enrolled": enrolled}, nil
 }
 
@@ -416,7 +503,7 @@ func listQRISOrders(ctx context.Context, p *platform.Platform, status, q string)
 	}
 	if qs := strings.TrimSpace(q); qs != "" {
 		args = append(args, "%"+strings.ToLower(qs)+"%")
-		where = append(where, fmt.Sprintf("(lower(o.order_id) LIKE $%d OR lower(o.member) LIKE $%d OR lower(coalesce(u.full_name,'')) LIKE $%d OR lower(coalesce(c.title,'')) LIKE $%d)", len(args), len(args), len(args), len(args)))
+		where = append(where, fmt.Sprintf("(lower(o.order_id) LIKE $%d OR lower(o.member) LIKE $%d OR lower(coalesce(u.full_name,'')) LIKE $%d OR lower(coalesce(c.title,'')) LIKE $%d OR lower(coalesce(b.title,'')) LIKE $%d)", len(args), len(args), len(args), len(args), len(args)))
 	}
 	rows, err := db(ctx, p).Query(ctx, qrisOrderSelect+` WHERE `+strings.Join(where, " AND ")+` ORDER BY o.created_at DESC LIMIT 200`, args...)
 	if err != nil {
@@ -486,6 +573,10 @@ func MarkQRISOrderPaid(ctx context.Context, p *platform.Platform, orderID, verif
 			}
 			src = sdoc.Name()
 		}
+		payForType, payForDoc := "LMS Course", o.Course
+		if o.ItemType == "batch" {
+			payForType, payForDoc = "LMS Batch", o.Batch
+		}
 		payDoc, err := p.Model.Insert(model.Sudo(ctx), document.Doc{
 			"doctype":                   "LMS Payment",
 			"member":                    o.Member,
@@ -494,8 +585,8 @@ func MarkQRISOrderPaid(ctx context.Context, p *platform.Platform, orderID, verif
 			"source":                    src,
 			"amount":                    float64(o.Amount),
 			"currency":                  o.Currency,
-			"payment_for_document_type": "LMS Course",
-			"payment_for_document":      o.Course,
+			"payment_for_document_type": payForType,
+			"payment_for_document":      payForDoc,
 			"order_id":                  o.OrderID,
 			"payment_id":                merchantRef,
 			"payment_received":          1,
@@ -504,7 +595,13 @@ func MarkQRISOrderPaid(ctx context.Context, p *platform.Platform, orderID, verif
 		if err != nil {
 			return err
 		}
-		if !exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, o.Member, o.Course) {
+		if o.ItemType == "batch" {
+			if !exists(ctx, p, `SELECT 1 FROM lms_batch_enrollment WHERE member = $1 AND batch = $2`, o.Member, o.Batch) {
+				if err := completeEnrollment(ctx, p, o.Member, payDoc.Name(), "LMS Batch", o.Batch); err != nil {
+					return err
+				}
+			}
+		} else if !exists(ctx, p, `SELECT 1 FROM lms_enrollment WHERE member = $1 AND course = $2`, o.Member, o.Course) {
 			if err := completeEnrollment(ctx, p, o.Member, payDoc.Name(), "LMS Course", o.Course); err != nil {
 				return err
 			}

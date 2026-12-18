@@ -42,7 +42,7 @@ import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { openBatchForm } from '@/composables/useBatchForms'
 import ResponsiveListView from '@/components/ResponsiveListView.vue'
-import { createListResource, Button, toast } from 'frappe-ui'
+import { createListResource, getCachedResource, Button, toast } from 'frappe-ui'
 const readOnlyMode = window.read_only_mode
 
 const user = inject('$user')
@@ -101,6 +101,8 @@ const removeCourses = async (selections, unselectAll) => {
 		await courses.delete.submit(course)
 	}
 
+	getCachedResource(['batchCourses', props.batch.data?.name])?.reload()
+	props.batch.reload?.()
 	unselectAll()
 	toast.success(__('Courses deleted successfully'))
 }

@@ -26,7 +26,7 @@
 				v-if="!refusal"
 				:label="__('Save')"
 				variant="solid"
-				:loading="batchCourses.insert.loading"
+				:loading="batchCourseResource.loading"
 				@click="submit"
 			/>
 		</template>
@@ -35,7 +35,12 @@
 
 <script setup>
 import { computed, inject, ref } from 'vue'
-import { createListResource, getCachedListResource, toast } from 'frappe-ui'
+import {
+	createResource,
+	getCachedListResource,
+	getCachedResource,
+	toast,
+} from 'frappe-ui'
 import { useOnboarding } from '@framework/ui/components/Onboarding/index'
 import { useRoute, useRouter } from 'vue-router'
 import Link from '@/components/Controls/Link.vue'
@@ -58,6 +63,8 @@ const router = useRouter()
 const readOnlyMode = window.read_only_mode
 const { updateOnboardingStep } = useOnboarding('learning')
 
+const reloadBatchDetails = inject('reloadBatchDetails', null)
+
 const course = ref(null)
 const evaluator = ref(null)
 
@@ -71,21 +78,32 @@ const { close, saveAndReplace } = useFormRoute(
 // not go through a button, so the page has to say no by itself.
 //
 // UX gate, not an authorization boundary — the server-side permission check on
-// Batch Course is.
+// Batch Course / LMS Batch is.
 const refusal = computed(() => {
 	if (readOnlyMode) return __('This site is in read-only mode.')
-	if (!user.data?.is_moderator && !user.data?.is_instructor) {
+	if (!user.data?.is_moderator && !user.data?.is_evaluator) {
 		return __('You do not have permission to add courses to this batch.')
 	}
 	return ''
 })
 
-// This form's own insert resource. BatchCourses.vue used to hand its list down
-// through `v-model:courses`; a routed page has no parent to receive it from,
-// and a deep link has no parent mounted at all.
-const batchCourses = createListResource({
-	doctype: 'Batch Course',
-	parent: 'LMS Batch',
+// Use createResource targeting frappe.client.insert directly (like
+// AssessmentForm / EmailTemplateForm) so inserting does not fire a redundant
+// unfiltered get_list request on Batch Course.
+const batchCourseResource = createResource({
+	url: 'frappe.client.insert',
+	makeParams() {
+		return {
+			doc: {
+				doctype: 'Batch Course',
+				course: course.value,
+				evaluator: evaluator.value,
+				parent: props.batchName,
+				parenttype: 'LMS Batch',
+				parentfield: 'courses',
+			},
+		}
+	},
 })
 
 // The list this page inserted into lives on the tab behind it. Null when that
@@ -93,6 +111,8 @@ const batchCourses = createListResource({
 // anyway. Mirrors LiveClassForm.vue's reloadLiveClassList().
 const reloadBatchCourses = () => {
 	getCachedListResource(['batchCourses', props.batchName])?.reload()
+	getCachedResource(['batchCourses', props.batchName])?.reload()
+	reloadBatchDetails?.()
 }
 
 // Link calls this with one argument unless it is in `inlineCreate` mode, which
@@ -103,24 +123,25 @@ const openNewCourse = () => {
 }
 
 // submitResource, not a bare submit(): createResource rethrows after onError, so
-// the rejection would be unhandled, and a throw from onSuccess (updateOnboarding
-// Step, when onboarding is not registered) would be toasted as a failed request
-// even though the row was inserted.
+// the rejection would be unhandled, and a throw from onSuccess would be toasted
+// as a failed request even though the row was inserted.
 const submit = () => {
 	if (refusal.value) return
+	if (!course.value) {
+		toast.error(__('Please select a course'))
+		return
+	}
 	return submitResource(
-		batchCourses.insert,
-		{
-			course: course.value,
-			evaluator: evaluator.value,
-			parent: props.batchName,
-			parenttype: 'LMS Batch',
-			parentfield: 'courses',
-		},
+		batchCourseResource,
+		{},
 		{
 			onSuccess() {
 				if (user.data?.is_system_manager) {
-					updateOnboardingStep('add_batch_course')
+					try {
+						updateOnboardingStep('add_batch_course')
+					} catch {
+						// onboarding checklist may not be initialized
+					}
 				}
 				reloadBatchCourses()
 				toast.success(__('Course added to batch successfully'))

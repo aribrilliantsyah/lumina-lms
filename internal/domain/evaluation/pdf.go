@@ -2,16 +2,19 @@ package evaluation
 
 import (
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/flosch/pongo2/v6"
 	"github.com/labstack/echo/v5"
+	"github.com/skip2/go-qrcode"
 
 	"lms/internal/actor"
 	"lms/internal/compat"
@@ -27,7 +30,7 @@ import (
 const defaultPrintFormat = "Certificate"
 
 // pdfTools are tried in order; the first one on PATH renders the PDF.
-var pdfTools = []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "wkhtmltopdf"}
+var pdfTools = []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "msedge", "wkhtmltopdf"}
 
 func registerPDF(p *platform.Platform, f *files.Files) {
 	p.Methods.Register(compat.Method{Name: "frappe.utils.print_format.download_pdf", Raw: true,
@@ -69,7 +72,8 @@ func downloadPDF(c *echo.Context, p *platform.Platform, f *files.Files, a compat
 	if handled, err := uploadedPDF(c, f, doc); handled {
 		return err
 	}
-	html, err := certificateHTML(ctx, p, f, doc, a.String("format"))
+	verifyURL := certificateVerifyURL(c, p, doc)
+	html, err := certificateHTML(ctx, p, f, doc, a.String("format"), verifyURL)
 	if err != nil {
 		return err
 	}
@@ -82,8 +86,43 @@ func downloadPDF(c *echo.Context, p *platform.Platform, f *files.Files, a compat
 	return c.Blob(http.StatusOK, "application/pdf", pdf)
 }
 
+func certificateVerifyURL(c *echo.Context, p *platform.Platform, doc document.Doc) string {
+	num := strings.TrimSpace(doc.Str("certificate_number"))
+	if num == "" {
+		num = doc.Name()
+	}
+	if num == "" {
+		return ""
+	}
+	base := ""
+	if c != nil && c.Request() != nil && c.Request().Host != "" {
+		scheme := c.Scheme()
+		if scheme == "" {
+			scheme = "https"
+		}
+		base = scheme + "://" + c.Request().Host
+	} else if p != nil && p.Cfg.SiteName != "" {
+		base = "https://" + p.Cfg.SiteName
+	}
+	return base + "/verify?number=" + url.QueryEscape(num)
+}
+
+func resolveEffectiveCertificateDesign(ctx context.Context, p *platform.Platform, doc document.Doc) (CertificateDesign, bool) {
+	var q store.DB
+	if p != nil && p.Pool != nil {
+		q = p.Model.DB(ctx)
+	}
+	if raw, checkEnabled := resolveCertificateDesignRaw(ctx, p, q, doc); raw != "" {
+		if d, err := parseCertificateDesign(raw); err == nil && (!checkEnabled || d.enabled()) {
+			return d, true
+		}
+	}
+	d, _ := parseCertificateDesign("")
+	return d, false
+}
+
 // certificateHTML renders the requested Print Format (the standard one when empty or "Certificate").
-func certificateHTML(ctx context.Context, p *platform.Platform, f *files.Files, doc document.Doc, format string) (string, error) {
+func certificateHTML(ctx context.Context, p *platform.Platform, f *files.Files, doc document.Doc, format string, verifyURL string) (string, error) {
 	css, err := templateFS.ReadFile("templates/certificate.css")
 	if err != nil {
 		return "", err
@@ -91,6 +130,9 @@ func certificateHTML(ctx context.Context, p *platform.Platform, f *files.Files, 
 	body, err := templateFS.ReadFile("templates/certificate.html")
 	if err != nil {
 		return "", err
+	}
+	if format == "" {
+		format = doc.Str("template")
 	}
 	if format != "" && format != defaultPrintFormat {
 		pf, err := p.Store.Get(ctx, p.Model.DB(ctx), "Print Format", format)
@@ -106,7 +148,8 @@ func certificateHTML(ctx context.Context, p *platform.Platform, f *files.Files, 
 	if err != nil {
 		return "", compat.Validation("Print Format %s cannot be rendered: %v", format, err)
 	}
-	inner, err := tpl.Execute(certificateContext(ctx, p, f, doc))
+	certCtx := certificateContext(ctx, p, f, doc, verifyURL)
+	inner, err := tpl.Execute(certCtx)
 	if err != nil {
 		return "", compat.Validation("Print Format %s cannot be rendered: %v", format, err)
 	}
@@ -118,10 +161,16 @@ func certificateHTML(ctx context.Context, p *platform.Platform, f *files.Files, 
 	if err != nil {
 		return "", err
 	}
-	return ptpl.Execute(pongo2.Context{"title": doc.Name(), "css": string(css), "body": inner})
+	paper := "A4 landscape"
+	if format == "" || format == defaultPrintFormat {
+		if design, hasCustom := resolveEffectiveCertificateDesign(ctx, p, doc); hasCustom {
+			paper = design.paperSpec().CSSSize
+		}
+	}
+	return ptpl.Execute(pongo2.Context{"title": doc.Name(), "css": string(css), "body": inner, "paper": paper})
 }
 
-func certificateContext(ctx context.Context, p *platform.Platform, f *files.Files, doc document.Doc) pongo2.Context {
+func certificateContext(ctx context.Context, p *platform.Platform, f *files.Files, doc document.Doc, verifyURL string) pongo2.Context {
 	q := p.Model.DB(ctx)
 	fullName, _ := p.Store.Value(ctx, q, "User", doc.Str("member"), "full_name")
 	course := map[string]any{}
@@ -142,13 +191,78 @@ func certificateContext(ctx context.Context, p *platform.Platform, f *files.File
 		}
 		rows.Close()
 	}
+
+	design, hasCustom := resolveEffectiveCertificateDesign(ctx, p, doc)
+	designCtx := certificateDesignContext(design, f)
+
 	issue := ""
-	if d, ok := dateOf(doc["issue_date"]); ok {
-		issue = formatMediumDate(d)
+	switch design.IssueDateSource {
+	case "today":
+		issue = formatMediumDate(today(ctx, p))
+	case "fixed":
+		if t, err := time.Parse("2006-01-02", design.FixedIssueDate); err == nil {
+			issue = formatMediumDate(t)
+		}
 	}
-	return pongo2.Context{"doc": map[string]any(doc), "member": map[string]any{"full_name": document.ToString(fullName)},
-		"course": course, "logo": localAsset(f, document.ToString(logo)), "brand_name": document.ToString(brand),
-		"instructors": instructors, "issue_date": issue}
+	if issue == "" {
+		if d, ok := dateOf(doc["issue_date"]); ok {
+			issue = formatMediumDate(d)
+		}
+	}
+
+	institution := resolveMemberInstitution(ctx, p, doc)
+	eventName := document.ToString(course["title"])
+	if eventName == "" {
+		eventName = doc.Str("batch_title")
+	}
+	if eventName == "" {
+		eventName = doc.Str("certificate_title")
+	}
+
+	qrDataURL := ""
+	showQR, _ := designCtx["show_qr_code"].(bool)
+	if hasCustom && showQR && verifyURL != "" {
+		if pngBytes, err := qrcode.Encode(verifyURL, qrcode.Medium, 256); err == nil {
+			qrDataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes)
+		}
+	}
+
+	return pongo2.Context{
+		"doc":               map[string]any(doc),
+		"has_custom_design": hasCustom,
+		"design":            designCtx,
+		"member":            map[string]any{"full_name": document.ToString(fullName)},
+		"institution":       institution,
+		"course":            course,
+		"event_name":        eventName,
+		"logo":              localAsset(f, document.ToString(logo)),
+		"brand_name":        document.ToString(brand),
+		"instructors":       instructors,
+		"issue_date":        issue,
+		"qr_data_url":       qrDataURL,
+		"verify_url":        verifyURL,
+	}
+}
+
+func resolveMemberInstitution(ctx context.Context, p *platform.Platform, doc document.Doc) string {
+	if inst := strings.TrimSpace(doc.Str("institution")); inst != "" {
+		return inst
+	}
+	member := doc.Str("member")
+	if member == "" || p == nil || p.Pool == nil {
+		return ""
+	}
+	q := p.Model.DB(ctx)
+	if v, _ := p.Store.Value(ctx, q, "User", member, "college"); strings.TrimSpace(document.ToString(v)) != "" {
+		return strings.TrimSpace(document.ToString(v))
+	}
+	var inst string
+	_ = q.QueryRow(ctx, `SELECT company FROM work_experience WHERE parent = $1 AND coalesce(company, '') <> '' ORDER BY current DESC, idx ASC LIMIT 1`, member).Scan(&inst)
+	if strings.TrimSpace(inst) != "" {
+		return strings.TrimSpace(inst)
+	}
+	_ = q.QueryRow(ctx, `SELECT institution_name FROM education_detail WHERE parent = $1 AND coalesce(institution_name, '') <> '' ORDER BY idx ASC LIMIT 1`, member).Scan(&inst)
+	return strings.TrimSpace(inst)
 }
 
 // localAsset turns a site file URL into a file:// URL the headless renderer can load.
@@ -157,7 +271,11 @@ func localAsset(f *files.Files, u string) string {
 		return u
 	}
 	if p := f.PathFor(u); p != "" {
-		return (&url.URL{Scheme: "file", Path: p}).String()
+		path := filepath.ToSlash(p)
+		if runtime.GOOS == "windows" {
+			path = "/" + path
+		}
+		return (&url.URL{Scheme: "file", Path: path}).String()
 	}
 	return u
 }
@@ -166,6 +284,18 @@ func findPDFTool() (string, string) {
 	for _, t := range pdfTools {
 		if path, err := exec.LookPath(t); err == nil {
 			return t, path
+		}
+	}
+	if runtime.GOOS == "windows" {
+		for _, base := range []string{os.Getenv("PROGRAMFILES"), os.Getenv("PROGRAMFILES(X86)")} {
+			for _, part := range []string{"Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"} {
+				path := filepath.Join(base, filepath.FromSlash(part))
+				if base != "" {
+					if _, err := os.Stat(path); err == nil {
+						return "chrome", path
+					}
+				}
+			}
 		}
 	}
 	return "", ""
@@ -190,11 +320,19 @@ func htmlToPDF(ctx context.Context, html string) ([]byte, error) {
 	defer cancel()
 	var cmd *exec.Cmd
 	if tool == "wkhtmltopdf" {
-		cmd = exec.CommandContext(ctx, bin, "--quiet", "--enable-local-file-access", "-O", "Landscape", in, out)
+		orientation := "Landscape"
+		if strings.Contains(html, "size: A4 portrait;") {
+			orientation = "Portrait"
+		}
+		cmd = exec.CommandContext(ctx, bin, "--quiet", "--enable-local-file-access", "-O", orientation, in, out)
 	} else {
+		fileURL := (&url.URL{Scheme: "file", Path: "/" + filepath.ToSlash(in)}).String()
+		if runtime.GOOS != "windows" {
+			fileURL = (&url.URL{Scheme: "file", Path: in}).String()
+		}
 		cmd = exec.CommandContext(ctx, bin, "--headless", "--disable-gpu", "--no-sandbox", "--no-first-run",
 			"--user-data-dir="+filepath.Join(dir, "profile"), "--no-pdf-header-footer", "--print-to-pdf-no-header",
-			"--print-to-pdf="+out, (&url.URL{Scheme: "file", Path: in}).String())
+			"--print-to-pdf="+out, fileURL)
 	}
 	msg, runErr := cmd.CombinedOutput()
 	pdf, err := os.ReadFile(out)

@@ -1,3 +1,112 @@
+{% if has_custom_design or doc.design_json %}
+<div style="box-sizing:border-box;position:relative;width:100vw;height:100vh;overflow:hidden;text-align:center;{{ design.sheet_style|safe }}">
+{% if design.design_type == 'background' and design.background %}
+<img src="{{ design.background }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;{{ design.background_transform|safe }}">
+{% endif %}
+{% if design.design_type == 'template' and design.layout == 'ribbon' %}
+<div style="position:absolute;left:5.5%;top:0;bottom:0;width:5.7%;z-index:0;background:{{ design.accent }};"></div>
+{% endif %}
+{% if design.design_type == 'template' and design.layout == 'frame' %}
+<div style="pointer-events:none;position:absolute;top:27pt;bottom:27pt;left:27pt;right:27pt;border-radius:14pt;border:4.2pt solid {{ design.accent }};z-index:0;"></div>
+{% endif %}
+{% if design.design_type == 'template' and design.layout == 'split' %}
+<div style="position:absolute;left:0;top:0;bottom:0;width:31%;z-index:0;background:{{ design.accent }};"></div>
+{% endif %}
+{% if design.design_type == 'template' and design.layout == 'editorial' %}
+<div style="position:absolute;left:50pt;top:29pt;width:143pt;height:7.5pt;z-index:0;background:{{ design.accent }};"></div>
+{% endif %}
+{% if design.design_type == 'template' and design.layout == 'bold' %}
+<div style="pointer-events:none;position:absolute;left:97.5%;top:50%;width:227pt;height:160%;transform:translate(-50%,-50%) rotate(12deg);z-index:0;background:{{ design.accent }};"></div>
+{% endif %}
+
+<div style="box-sizing:border-box;position:relative;z-index:10;width:100%;height:100%;padding:6%;display:flex;flex-direction:column;">
+  <div style="box-sizing:border-box;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:space-between;{{ design.content_align_style|safe }}{{ design.content_panel_style|safe }}">
+    <div style="width:100%;{% if design.design_type == 'template' and design.layout == 'editorial' %}max-width:72%;{% endif %}{% if design.styles.organizationName.visible or design.styles.titleText.visible %}padding-bottom:20pt;{% endif %}">
+      {% if design.styles.organizationName.visible %}
+      <p style="margin:0;text-transform:uppercase;{{ design.styles.organizationName.css|safe }}">{{ design.organization|default:brand_name|default:'DAK Event' }}</p>
+      {% endif %}
+      {% if design.styles.titleText.visible %}
+      <h1 style="margin:0;margin-top:{% if design.styles.organizationName.visible %}12pt{% else %}0{% endif %};{{ design.styles.titleText.css|safe }}">{{ design.title|default:'Sertifikat Partisipasi' }}</h1>
+      {% endif %}
+    </div>
+
+    <div style="width:100%;{% if design.design_type == 'template' and design.layout == 'split' %}margin-left:auto;max-width:62%;{% else %}margin:0 auto;max-width:86%;{% endif %}">
+      {% if design.styles.certificateNumber.visible and doc.certificate_number %}
+      <p style="margin:0;{{ design.styles.certificateNumber.css|safe }}">{{ doc.certificate_number }}</p>
+      {% endif %}
+      {% if design.styles.recipientLabel.visible %}
+      <p style="margin:0;margin-top:10pt;{{ design.styles.recipientLabel.css|safe }}">Diberikan kepada</p>
+      {% endif %}
+      {% if design.styles.recipientName.visible %}
+      <p style="margin:0;margin-top:14pt;{{ design.styles.recipientName.css|safe }}">{{ member.full_name }}</p>
+      {% endif %}
+      {% if design.styles.institution.visible and institution %}
+      <p style="margin:0;margin-top:12pt;{{ design.styles.institution.css|safe }}">{{ institution }}</p>
+      {% endif %}
+      {% if design.styles.bodyText.visible %}
+      <p style="margin:0;margin-top:12pt;{{ design.styles.bodyText.css|safe }}">{{ design.body|default:'Diberikan kepada peserta atas partisipasi aktif dalam kegiatan ini.' }}</p>
+      {% endif %}
+      {% if design.styles.eventName.visible %}
+      <p style="margin:0;margin-top:14pt;{{ design.styles.eventName.css|safe }}">{% if event_name %}{{ event_name }}{% elif course.title %}{{ course.title }}{% else %}{{ doc.certificate_title }}{% endif %}</p>
+      {% endif %}
+    </div>
+
+    <div style="display:grid;width:100%;align-items:end;text-align:left;padding-top:14pt;gap:{{ design.footer_gap }};{{ design.footer_grid_style|safe }}">
+      {% if design.has_left_footer %}
+      <div style="{{ design.left_footer_order|safe }}">
+        {% if design.styles.dateLabel.visible %}
+        <p style="margin:0;{{ design.styles.dateLabel.css|safe }}">Tanggal sertifikat</p>
+        {% endif %}
+        {% if design.styles.issueDate.visible %}
+        <p style="margin:0;margin-top:{% if design.styles.dateLabel.visible %}4pt{% else %}0{% endif %};{{ design.styles.issueDate.css|safe }}">{{ issue_date }}</p>
+        {% endif %}
+        {% if design.styles.footerText.visible %}
+        <p style="margin:0;margin-top:{% if design.styles.dateLabel.visible or design.styles.issueDate.visible %}8pt{% else %}0{% endif %};{{ design.styles.footerText.css|safe }}">{{ design.footer|default:'Terima kasih telah menjadi bagian dari kegiatan ini.' }}</p>
+        {% endif %}
+      </div>
+      {% else %}
+        {% if design.signature_count == 1 %}
+        <div style="order:1;"></div>
+        {% elif design.signature_count == 2 and design.signature_layout == 'left_right' %}
+        <div style="order:2;"></div>
+        {% endif %}
+      {% endif %}
+
+      {% if design.signatures|length > 0 %}
+      <div style="{% if design.is_two_sig_split %}display:contents;{% else %}order:2;display:grid;align-items:end;grid-template-columns:repeat({{ design.signature_count }},minmax(0,1fr));gap:{{ design.sig_gap }};{% endif %}">
+        {% for signer in design.signatures %}
+        <div style="text-align:center;{{ signer.order_style|safe }}">
+          {% if signer.image %}
+          <img src="{{ signer.image }}" style="display:block;margin-left:auto;margin-right:auto;object-fit:contain;{{ signer.img_style|safe }}">
+          {% endif %}
+          {% if (design.styles.signerName.visible and signer.name) or (design.styles.signerTitle.visible and signer.title) or signer.image %}
+          <div style="margin:0 auto;width:min(100%,140pt);height:1pt;background:{{ design.line_color }};"></div>
+          {% endif %}
+          {% if design.styles.signerName.visible and signer.name %}
+          <p style="margin:0;margin-top:6pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{{ design.styles.signerName.css|safe }}">{{ signer.name }}</p>
+          {% endif %}
+          {% if design.styles.signerTitle.visible and signer.title %}
+          <p style="margin:0;margin-top:2pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{{ design.styles.signerTitle.css|safe }}">{{ signer.title }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% for image in design.logos %}
+<img src="{{ image.url }}" style="position:absolute;z-index:30;object-fit:contain;{{ image.style|safe }}">
+{% endfor %}
+
+{% if design.show_qr_code and qr_data_url %}
+<div style="box-sizing:border-box;position:absolute;z-index:30;display:flex;align-items:center;justify-content:center;background:#ffffff;border-radius:5pt;padding:2.5pt;border:1pt solid #e2e8f0;{{ design.qr_style|safe }}">
+  <img src="{{ qr_data_url }}" alt="QR" style="width:100%;height:100%;object-fit:contain;">
+</div>
+{% endif %}
+</div>
+{% else %}
 <meta name="pdfkit-orientation" content="Landscape">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,3 +165,4 @@
     </div>
     {% endif %}
 </div>
+{% endif %}

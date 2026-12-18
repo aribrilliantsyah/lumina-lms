@@ -57,6 +57,7 @@ import { openBatchForm } from '@/composables/useBatchForms'
 import ResponsiveListView from '@/components/ResponsiveListView.vue'
 
 const user = inject('$user')
+const reloadBatchDetails = inject('reloadBatchDetails', null)
 const readOnlyMode = window.read_only_mode
 
 const props = defineProps({
@@ -114,6 +115,7 @@ const removeAssessments = (selections, unselectAll) => {
 		{
 			onSuccess(data) {
 				assessments.reload()
+				reloadBatchDetails?.()
 				unselectAll()
 			},
 		}

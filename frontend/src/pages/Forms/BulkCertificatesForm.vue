@@ -32,8 +32,13 @@
 					:options="courseOptions"
 				/>
 				<Link
+					v-model="details.certificate_template"
+					:label="__('Settingan / Desain Sertifikat')"
+					doctype="LMS Certificate Template"
+				/>
+				<Link
 					v-model="details.template"
-					:label="__('Template')"
+					:label="__('Print Format (Legacy)')"
 					doctype="Print Format"
 					:filters="{
 						doc_type: 'LMS Certificate',
@@ -68,7 +73,7 @@
 	</FormShell>
 </template>
 <script setup>
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, inject, reactive, ref, watch } from 'vue'
 import { createResource, FormControl, toast } from 'frappe-ui'
 import { useRoute } from 'vue-router'
 import BooleanSwitch from '@/components/Controls/BooleanSwitch.vue'
@@ -133,11 +138,22 @@ const refusal = computed(() => {
 const details = reactive({
 	issue_date: dayjs().format('YYYY-MM-DD'),
 	expiry_date: null,
+	certificate_template: null,
 	template: null,
 	evaluator: null,
 	published: true,
 	course: null,
 })
+
+watch(
+	() => batch.data?.certificate_template,
+	(tpl) => {
+		if (tpl && !details.certificate_template) {
+			details.certificate_template = tpl
+		}
+	},
+	{ immediate: true }
+)
 
 const createCertificate = createResource({
 	url: 'frappe.client.insert',
@@ -147,6 +163,7 @@ const createCertificate = createResource({
 				doctype: 'LMS Certificate',
 				issue_date: details.issue_date,
 				expiry_date: details.expiry_date,
+				certificate_template: details.certificate_template,
 				template: details.template,
 				published: details.published,
 				course: values.course,

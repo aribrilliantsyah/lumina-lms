@@ -116,3 +116,48 @@ func TestPrograms(t *testing.T) {
 	require.Equal(t, false, courses[1].(map[string]any)["eligible"])
 	require.Contains(t, details, "progress")
 }
+
+func TestBatchCourseClientInsertAndBatchUpdate(t *testing.T) {
+	env := newEnv(t)
+	eval := env.User(t, "bc-eval@example.com", "Batch Evaluator", "Course Creator")
+	c1 := mkCourse(t, env, eval)
+	c2 := mkCourse(t, env, eval)
+	b := mkBatch(t, env, c1, eval, eval, document.Doc{})
+
+	cl := env.Login(t, eval)
+	var inserted map[string]any
+	cl.Call(t, "frappe.client.insert", map[string]any{
+		"doc": map[string]any{
+			"doctype":     "Batch Course",
+			"course":      c2,
+			"evaluator":   nil,
+			"parent":      b,
+			"parenttype":  "LMS Batch",
+			"parentfield": "courses",
+		},
+	}, &inserted)
+	require.Equal(t, c2, inserted["course"])
+	require.NotEmpty(t, inserted["title"])
+
+	var list []map[string]any
+	cl.Call(t, "frappe.client.get_list", map[string]any{
+		"doctype":  "Batch Course",
+		"filters":  map[string]any{"parent": b, "parenttype": "LMS Batch"},
+		"fields":   []string{"name", "course", "title", "evaluator"},
+		"parent":   "LMS Batch",
+		"order_by": "idx",
+	}, &list)
+	require.Len(t, list, 2)
+
+	// Saving batch settings without child table fields preserves newly inserted Batch Course rows.
+	var updated map[string]any
+	cl.Call(t, "frappe.client.set_value", map[string]any{
+		"doctype": "LMS Batch",
+		"name":    b,
+		"fieldname": map[string]any{
+			"description": "Updated batch description",
+		},
+	}, &updated)
+	batchDoc := env.Get(t, "LMS Batch", b)
+	require.Len(t, batchDoc.Children("courses"), 2)
+}

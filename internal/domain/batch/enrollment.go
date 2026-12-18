@@ -21,6 +21,9 @@ import (
 func registerEnrollment(p *platform.Platform) {
 	p.Hooks.On("LMS Batch Enrollment", hooks.Validate, func(hc *hooks.Ctx) error { return validateBatchEnrollment(p, hc) })
 	p.Hooks.On("LMS Batch Enrollment", hooks.AfterInsert, func(hc *hooks.Ctx) error {
+		if err := enrollInBatchCourses(hc.Ctx, p, hc.Doc.Str("batch"), hc.Doc.Str("member")); err != nil {
+			return err
+		}
 		if err := sendConfirmationEmail(hc.Ctx, p, hc.Actor, hc.Doc); err != nil {
 			return err
 		}
@@ -91,7 +94,7 @@ func validateBatchEnrollment(p *platform.Platform, hc *hooks.Ctx) error {
 	if seats != 0 && enrolled >= seats {
 		return compat.Validation("There are no seats available in this batch.")
 	}
-	return enrollInBatchCourses(ctx, p, batch, d.Str("member"))
+	return nil
 }
 
 func label(p *platform.Platform, field string) string {

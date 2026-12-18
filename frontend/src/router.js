@@ -81,4 +81,24 @@ export async function guardNavigation(to, from, next) {
 
 router.beforeEach(guardNavigation)
 
+router.onError((error, to) => {
+	const msg = String(error?.message || error || '')
+	if (
+		/Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+			msg
+		)
+	) {
+		const target = to?.fullPath || window.location.pathname + window.location.search
+		const key = `lumina:chunk-reload:${target}`
+		try {
+			if (!window.sessionStorage?.getItem(key)) {
+				window.sessionStorage?.setItem(key, '1')
+				window.location.assign(target)
+			}
+		} catch {
+			window.location.assign(target)
+		}
+	}
+})
+
 export default router

@@ -277,8 +277,13 @@ const saveChapter = () => {
 			validate: validateChapter,
 			onSuccess() {
 				if (!isEdit.value) {
-					if (user.data?.is_system_manager)
-						updateOnboardingStep('create_first_chapter')
+					if (user.data?.is_system_manager) {
+						try {
+							updateOnboardingStep('create_first_chapter')
+						} catch {
+							// onboarding checklist may not be initialized
+						}
+					}
 					capture('chapter_created')
 				}
 				// Stands in for the modal's `created`/`updated` emits: a route

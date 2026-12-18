@@ -38,6 +38,7 @@
   "paid_certificate",
   "column_break_acoj",
   "enable_certification",
+  "certificate_template",
   "section_break_vqbh",
   "course_price",
   "currency",
@@ -277,6 +278,12 @@
    "fieldtype": "Link",
    "label": "Evaluator",
    "options": "Course Evaluator"
+  },
+  {
+   "fieldname": "certificate_template",
+   "fieldtype": "Link",
+   "label": "Certificate Template",
+   "options": "LMS Certificate Template"
   },
   {
    "fieldname": "card_gradient",

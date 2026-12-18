@@ -59,6 +59,7 @@ const props = defineProps({
 })
 
 const user = inject('$user')
+const reloadBatchDetails = inject('reloadBatchDetails', null)
 const route = useRoute()
 const router = useRouter()
 const readOnlyMode = window.read_only_mode
@@ -77,7 +78,7 @@ const { close, saveAndReplace } = useFormRoute(
 // LMS Assessment is.
 const refusal = computed(() => {
 	if (readOnlyMode) return __('This site is in read-only mode.')
-	if (!user.data?.is_moderator && !user.data?.is_instructor) {
+	if (!user.data?.is_moderator && !user.data?.is_evaluator) {
 		return __('You do not have permission to add assessments to this batch.')
 	}
 	return ''
@@ -109,6 +110,7 @@ const assessmentResource = createResource({
 // link, where that tab was never mounted — correct, since it fetches on mount.
 const reloadAssessments = () => {
 	getCachedResource(['batchAssessments', props.batchName])?.reload()
+	reloadBatchDetails?.()
 }
 
 // Creating the underlying quiz or assignment is a different page, so leave the
@@ -134,6 +136,10 @@ const createAssessment = () => {
 
 const submit = () => {
 	if (refusal.value) return
+	if (!assessmentType.value || !assessment.value) {
+		toast.error(__('Please select an assessment type and assessment'))
+		return
+	}
 	submitResource(
 		assessmentResource,
 		{},

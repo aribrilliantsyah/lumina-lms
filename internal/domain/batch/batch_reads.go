@@ -26,7 +26,7 @@ var batchListFields = []string{"name", "title", "description", "seat_count", "pa
 
 var batchDetailFields = []string{"name", "title", "description", "batch_details", "batch_details_raw", "start_date",
 	"end_date", "start_time", "end_time", "seat_count", "published", "amount", "amount_usd", "currency", "paid_batch",
-	"evaluation_end_date", "allow_self_enrollment", "certification", "evaluation", "timezone", "category",
+	"evaluation_end_date", "allow_self_enrollment", "certification", "certificate_template", "evaluation", "timezone", "category",
 	"zoom_account", "conferencing_provider", "google_meet_account", "video_link"}
 
 func registerBatchReads(p *platform.Platform) {

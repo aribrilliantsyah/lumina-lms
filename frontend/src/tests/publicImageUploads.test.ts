@@ -291,6 +291,7 @@ const MANIFEST: Record<string, Privacy[]> = {
 	'components/Courses/CourseThumbnailField.vue': ['public', 'public'],
 	// An uploaded certificate PDF is served to its holder and on /verify.
 	'pages/Forms/CertificateForm.vue': ['public'],
+	'components/CertificateDesignEditor.vue': ['public', 'public', 'public'],
 	// Deliberately not readable by other users.
 	'components/Assignment.vue': ['private', 'private', 'private'],
 	'components/Modals/JobApplicationModal.vue': ['private'],
@@ -300,6 +301,7 @@ const MANIFEST: Record<string, Privacy[]> = {
 	// form was hand-rolled: get_transformed_fields sets no `public` flag on any
 	// of them, so `:is_private="true"` here is what keeps it private.
 	'components/Settings/PaymentGateways/PaymentGatewayForm.vue': ['private'],
+	'components/Settings/QRIS/QRISMethods.vue': ['public'],
 	// Neither literal. `per-field` reads the field's own `public` flag,
 	// `computed` is any other expression, and `undeclared` passes no uploadArgs
 	// at all, which for a RichTextEditor means private (its uploadFile defaults

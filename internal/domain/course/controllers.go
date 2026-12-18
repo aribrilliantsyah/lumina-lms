@@ -313,9 +313,6 @@ func validateEnrollmentEligibility(hc *hooks.Ctx) error {
 		course = document.Doc{}
 	}
 	admin := isEnrollmentAdmin(hc.Actor)
-	if course.Bool("disable_self_learning") && !admin {
-		return compat.Validation("You cannot enroll in this course as self-learning is disabled. Please contact the Administrator.")
-	}
 	if batch := d.Str("enrollment_from_batch"); batch != "" {
 		if !exists(ctx, q, `SELECT 1 FROM batch_course WHERE parent = $1 AND course = $2`, batch, d.Str("course")) {
 			return compat.Validation("This batch is not associated with this course.")
@@ -323,6 +320,9 @@ func validateEnrollmentEligibility(hc *hooks.Ctx) error {
 		if exists(ctx, q, `SELECT 1 FROM lms_batch_enrollment WHERE batch = $1 AND member = $2`, batch, d.Str("member")) {
 			return nil
 		}
+	}
+	if course.Bool("disable_self_learning") && !admin {
+		return compat.Validation("You cannot enroll in this course as self-learning is disabled. Please contact the Administrator.")
 	}
 	if !course.Bool("published") && !admin {
 		return compat.Validation("You cannot enroll in an unpublished course.")

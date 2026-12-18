@@ -344,22 +344,36 @@ export const routes = [
 		],
 	},
 	{
+		path: '/certificates/templates/new',
+		name: 'NewCertificateTemplate',
+		component: () => import('@/pages/Forms/CertificateTemplateForm.vue'),
+	},
+	{
+		path: '/certificates/templates/edit/:templateName',
+		name: 'CertificateTemplateForm',
+		component: () => import('@/pages/Forms/CertificateTemplateForm.vue'),
+		props: true,
+	},
+	{
+		path: '/certificates/settings',
+		name: 'CertificateSettings',
+		component: () => import('@/pages/CertificateSettings.vue'),
+	},
+	{
+		path: '/certificates/new',
+		name: 'NewCertificate',
+		component: () => import('@/pages/Forms/CertificateForm.vue'),
+	},
+	{
+		path: '/certificates/edit/:certificateName',
+		name: 'CertificateForm',
+		component: () => import('@/pages/Forms/CertificateForm.vue'),
+		props: true,
+	},
+	{
 		path: '/certificates',
 		name: 'Certificates',
 		component: () => import('@/pages/Certificates.vue'),
-		children: [
-			{
-				path: 'new',
-				name: 'NewCertificate',
-				component: () => import('@/pages/Forms/CertificateForm.vue'),
-			},
-			{
-				path: 'edit/:certificateName',
-				name: 'CertificateForm',
-				component: () => import('@/pages/Forms/CertificateForm.vue'),
-				props: true,
-			},
-		],
 	},
 	{
 		path: '/assignments/submissions',

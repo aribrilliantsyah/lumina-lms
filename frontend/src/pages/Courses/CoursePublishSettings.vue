@@ -142,22 +142,32 @@
 
 				<div
 					v-if="doc?.enable_certification || doc?.paid_certificate"
-					class="flex flex-wrap items-center gap-1 text-p-sm text-ink-gray-6"
+					class="space-y-3"
 				>
-					<span>
-						{{
-							__(
-								'Certificates render from a certificate template. See the guide to customize one.'
-							)
-						}}
-					</span>
-					<button
-						type="button"
-						class="font-medium text-ink-gray-8 underline"
-						@click="openPrintFormats"
-					>
-						{{ __('Certificate templates guide') }}
-					</button>
+					<Link
+						v-model="doc.certificate_template"
+						doctype="LMS Certificate Template"
+						:label="__('Settingan / Desain Sertifikat')"
+						:placeholder="__('Pakai default LMS (opsional)')"
+						variant="outline"
+						@update:modelValue="markDirty()"
+					/>
+					<div class="flex flex-wrap items-center gap-1 text-p-sm text-ink-gray-6">
+						<span>
+							{{
+								__(
+									'Pilih settingan sertifikat dari menu Certificates, atau biarkan kosong untuk memakai template default.'
+								)
+							}}
+						</span>
+						<button
+							type="button"
+							class="font-medium text-ink-gray-8 underline"
+							@click="openPrintFormats"
+						>
+							{{ __('Certificate templates guide') }}
+						</button>
+					</div>
 				</div>
 			</div>
 		</CollapsibleSection>

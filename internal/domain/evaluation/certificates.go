@@ -225,8 +225,10 @@ func createCertificate(ctx context.Context, p *platform.Platform, course string)
 	if m.Progress < 100 {
 		return nil, compat.Validation("You have not completed the course yet.")
 	}
+	certTpl, _ := p.Store.Value(ctx, q, "LMS Course", course, "certificate_template")
 	return p.Model.Insert(model.Sudo(ctx), document.Doc{"doctype": "LMS Certificate", "member": user, "course": course,
-		"issue_date": compat.FormatDate(today(ctx, p)), "template": defaultCertificateTemplate(), ignorePerms: 1})
+		"issue_date": compat.FormatDate(today(ctx, p)), "template": defaultCertificateTemplate(),
+		"certificate_template": nilIfEmpty(document.ToString(certTpl)), ignorePerms: 1})
 }
 
 // defaultCertificateTemplate: the install sets the LMS Certificate default print format to "Certificate".

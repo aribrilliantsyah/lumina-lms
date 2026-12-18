@@ -1,18 +1,20 @@
 <template>
 	<ListPage
 		:breadcrumbs="breadcrumbs"
-		:title="__('{0} Certificates').format(totalCertificates.data || 0)"
+		:title="pageTitle"
 		layout="list"
-		:columns="columns"
-		:rows="certificates.data || []"
-		:list-options="listOptions"
-		:total-count="totalCertificates.data ?? 0"
-		:loading="certificates.list.loading"
-		:has-next-page="certificates.hasNextPage"
-		v-model:page-length="pageLength"
-		empty-name="Certificates"
+		:columns="activeColumns"
+		:rows="activeRows"
+		:list-options="activeListOptions"
+		:total-count="activeTotalCount"
+		:loading="activeLoading"
+		:has-next-page="activeHasNextPage"
+		v-model:page-length="activePageLength"
+		:empty-name="
+			activeTab === 'templates' ? 'Settingan Sertifikat' : 'Certificates'
+		"
 		empty-icon="lucide-award"
-		@load-more="certificates.next()"
+		@load-more="loadMore"
 	>
 		<template #actions>
 			<HeaderButton
@@ -29,10 +31,21 @@
 				</Button>
 			</a>
 			<Button
-				v-if="!readOnlyMode"
+				v-if="!readOnlyMode && activeTab === 'templates'"
+				variant="solid"
+				data-testid="certificate-template-create"
+				@click="openTemplateForm('new')"
+			>
+				<template #prefix>
+					<span class="lucide-plus size-4" />
+				</template>
+				{{ __('Buat Settingan Sertifikat') }}
+			</Button>
+			<Button
+				v-else-if="!readOnlyMode"
 				variant="solid"
 				data-testid="certificate-create"
-				@click="openForm('new')"
+				@click="openCertificateForm('new')"
 			>
 				<template #prefix>
 					<span class="lucide-plus size-4" />
@@ -42,10 +55,20 @@
 		</template>
 
 		<template #filters>
+			<TabButtons
+				v-model="activeTab"
+				data-testid="certificates-mode-tabs"
+				:options="modeTabs"
+				class="!w-fit"
+			/>
 			<FormControl
 				type="text"
 				v-model="search"
-				:placeholder="__('Search name or number')"
+				:placeholder="
+					activeTab === 'templates'
+						? __('Cari nama settingan sertifikat')
+						: __('Search name or number')
+				"
 				:aria-label="__('Search')"
 			>
 				<template #prefix>
@@ -53,6 +76,7 @@
 				</template>
 			</FormControl>
 			<Select
+				v-if="activeTab === 'issued'"
 				v-model="sourceFilter"
 				:options="sourceOptions"
 				:placeholder="__('Source')"
@@ -60,42 +84,79 @@
 		</template>
 
 		<template #cell="{ column, value, row }">
-			<span
-				v-if="column.key == 'certificate_number'"
-				class="font-mono text-sm text-ink-gray-8"
-			>
-				{{ value || '—' }}
-			</span>
-			<span v-else-if="column.key == 'title'" class="truncate">
-				{{ value }}
-			</span>
-			<Badge
-				v-else-if="column.key == 'source'"
-				:theme="value == 'Uploaded' ? 'blue' : 'gray'"
-				:label="value == 'Uploaded' ? __('Uploaded PDF') : __('Generated')"
-			/>
-			<span
-				v-else-if="column.key == 'issue_date'"
-				class="text-sm tabular-nums text-ink-gray-6"
-			>
-				{{ value }}
-			</span>
-			<span v-else-if="column.key == 'published'" class="text-sm">
+			<!-- Template tab cells -->
+			<template v-if="activeTab === 'templates'">
 				<span
-					v-if="row.published"
-					class="lucide-check size-4 text-ink-green-5"
-					:aria-label="__('Published')"
+					v-if="column.key == 'title'"
+					class="font-medium text-ink-gray-9"
+				>
+					{{ value }}
+				</span>
+				<Badge
+					v-else-if="column.key == 'is_default'"
+					:theme="row.is_default ? 'green' : 'gray'"
+					:label="row.is_default ? __('Default LMS') : __('Opsional')"
 				/>
-				<span v-else class="text-ink-gray-4">—</span>
-			</span>
-			<span v-else>{{ value }}</span>
+				<span
+					v-else-if="column.key == 'template_summary'"
+					class="text-sm text-ink-gray-6"
+				>
+					{{ value }}
+				</span>
+				<span
+					v-else-if="column.key == 'number_format'"
+					class="font-mono text-xs text-ink-gray-6"
+				>
+					{{ value }}
+				</span>
+				<span
+					v-else-if="column.key == 'modified'"
+					class="text-sm tabular-nums text-ink-gray-6"
+				>
+					{{ value }}
+				</span>
+				<span v-else>{{ value }}</span>
+			</template>
+
+			<!-- Issued certificates tab cells -->
+			<template v-else>
+				<span
+					v-if="column.key == 'certificate_number'"
+					class="font-mono text-sm text-ink-gray-8"
+				>
+					{{ value || '—' }}
+				</span>
+				<span v-else-if="column.key == 'title'" class="truncate">
+					{{ value }}
+				</span>
+				<Badge
+					v-else-if="column.key == 'source'"
+					:theme="value == 'Uploaded' ? 'blue' : 'gray'"
+					:label="value == 'Uploaded' ? __('Uploaded PDF') : __('Generated')"
+				/>
+				<span
+					v-else-if="column.key == 'issue_date'"
+					class="text-sm tabular-nums text-ink-gray-6"
+				>
+					{{ value }}
+				</span>
+				<span v-else-if="column.key == 'published'" class="text-sm">
+					<span
+						v-if="row.published"
+						class="lucide-check size-4 text-ink-green-5"
+						:aria-label="__('Published')"
+					/>
+					<span v-else class="text-ink-gray-4">—</span>
+				</span>
+				<span v-else>{{ value }}</span>
+			</template>
 		</template>
 
 		<template #selection-actions="{ unselectAll, selections }">
 			<Button
 				variant="ghost"
 				:label="__('Delete')"
-				@click="deleteCertificates(selections, unselectAll)"
+				@click="deleteSelected(selections, unselectAll)"
 			>
 				<template #icon>
 					<span class="lucide-trash-2 size-4" aria-hidden="true" />
@@ -103,9 +164,8 @@
 			</Button>
 		</template>
 	</ListPage>
-
-	<router-view @saved="onSaved" />
 </template>
+
 <script setup>
 import {
 	Badge,
@@ -113,6 +173,7 @@ import {
 	createListResource,
 	createResource,
 	FormControl,
+	TabButtons,
 	toast,
 	usePageMeta,
 } from 'frappe-ui'
@@ -122,15 +183,22 @@ import Select from '@/components/Controls/Select.vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { sessionStore } from '@/stores/session'
-import { openFormRoute } from '@/composables/useFormRoute'
+import { parseCertificateDesignJson } from '@/utils/certificateDesign'
 
 const user = inject('$user')
 const dayjs = inject('$dayjs')
 const router = useRouter()
 const { brand } = sessionStore()
 const readOnlyMode = window.read_only_mode
+
+const activeTab = ref('templates')
 const search = ref('')
 const sourceFilter = ref('')
+
+const modeTabs = computed(() => [
+	{ label: __('Settingan Sertifikat'), value: 'templates' },
+	{ label: __('Sertifikat Terbit'), value: 'issued' },
+])
 
 const canManage = () =>
 	Boolean(
@@ -144,18 +212,67 @@ onMounted(() => {
 		router.push({ name: 'CertifiedParticipants' })
 		return
 	}
-	search.value = router.currentRoute.value.query.q || ''
-	sourceFilter.value = router.currentRoute.value.query.source || ''
+	const q = router.currentRoute.value.query
+	activeTab.value = q.tab === 'issued' ? 'issued' : 'templates'
+	search.value = q.q || ''
+	sourceFilter.value = q.source || ''
 })
 
-const openForm = (certificateName) => {
-	openFormRoute(
-		router,
+const openTemplateForm = (templateName) => {
+	void router.push(
+		templateName === 'new'
+			? { name: 'NewCertificateTemplate' }
+			: { name: 'CertificateTemplateForm', params: { templateName } }
+	)
+}
+
+const openCertificateForm = (certificateName) => {
+	void router.push(
 		certificateName === 'new'
 			? { name: 'NewCertificate' }
 			: { name: 'CertificateForm', params: { certificateName } }
 	)
 }
+
+const templateOrFilters = computed(() => {
+	const q = (search.value || '').trim()
+	if (!q) return {}
+	return { title: ['like', `%${q}%`] }
+})
+
+const templates = createListResource({
+	doctype: 'LMS Certificate Template',
+	fields: ['name', 'title', 'is_default', 'design_json', 'modified'],
+	orderBy: 'is_default desc, modified desc',
+	cache: ['lms_certificate_templates'],
+	pageLength: 24,
+	auto: true,
+	transform(data) {
+		return data.map((row) => {
+			const parsed = parseCertificateDesignJson(row.design_json)
+			return {
+				...row,
+				template_summary:
+					parsed.designType === 'background'
+						? `Custom Background · ${parsed.paperSize}`
+						: `${parsed.templateKey} (${parsed.templateColor}) · ${parsed.paperSize}`,
+				number_format: parsed.numberFormat || 'CERT/{YEAR}/{EVENT}/{SEQ}',
+				modified: row.modified
+					? dayjs(row.modified).format('DD MMM YYYY')
+					: '',
+			}
+		})
+	},
+})
+
+const totalTemplates = createResource({
+	url: 'frappe.client.get_count',
+	makeParams: () => ({
+		doctype: 'LMS Certificate Template',
+		or_filters: templateOrFilters.value,
+	}),
+	auto: true,
+})
 
 const filters = computed(() => {
 	const f = {}
@@ -164,7 +281,6 @@ const filters = computed(() => {
 	return f
 })
 
-// One search box over the three things people look a certificate up by.
 const orFilters = computed(() => {
 	const q = (search.value || '').trim()
 	if (!q) return {}
@@ -215,39 +331,113 @@ const totalCertificates = createResource({
 	auto: true,
 })
 
-const reload = () => {
+const reloadTemplates = () => {
+	templates.update({ orFilters: templateOrFilters.value })
+	templates.reload()
+	totalTemplates.reload()
+}
+
+const reloadIssued = () => {
 	certificates.update({ filters: filters.value, orFilters: orFilters.value })
 	certificates.reload()
 	totalCertificates.reload()
 }
 
-watch([search, sourceFilter], () => {
+watch([activeTab, search, sourceFilter], () => {
 	router.replace({
-		query: { q: search.value || undefined, source: sourceFilter.value || undefined },
+		query: {
+			tab: activeTab.value === 'issued' ? 'issued' : undefined,
+			q: search.value || undefined,
+			source:
+				activeTab.value === 'issued' ? sourceFilter.value || undefined : undefined,
+		},
 	})
-	reload()
+	if (activeTab.value === 'templates') reloadTemplates()
+	else reloadIssued()
 })
 
-const onSaved = () => reload()
+const pageTitle = computed(() =>
+	activeTab.value === 'templates'
+		? __('{0} Settingan Sertifikat').format(totalTemplates.data || 0)
+		: __('{0} Certificates').format(totalCertificates.data || 0)
+)
 
-const pageLength = computed({
-	get: () => certificates.pageLength,
+const activeRows = computed(() =>
+	activeTab.value === 'templates'
+		? templates.data || []
+		: certificates.data || []
+)
+const activeTotalCount = computed(() =>
+	activeTab.value === 'templates'
+		? totalTemplates.data ?? 0
+		: totalCertificates.data ?? 0
+)
+const activeLoading = computed(() =>
+	activeTab.value === 'templates'
+		? templates.list.loading
+		: certificates.list.loading
+)
+const activeHasNextPage = computed(() =>
+	activeTab.value === 'templates'
+		? templates.hasNextPage
+		: certificates.hasNextPage
+)
+
+const activePageLength = computed({
+	get: () =>
+		activeTab.value === 'templates'
+			? templates.pageLength
+			: certificates.pageLength,
 	set: (value) => {
-		certificates.update({ pageLength: value, start: 0 })
-		certificates.reload()
+		if (activeTab.value === 'templates') {
+			templates.update({ pageLength: value, start: 0 })
+			templates.reload()
+		} else {
+			certificates.update({ pageLength: value, start: 0 })
+			certificates.reload()
+		}
 	},
 })
 
-const listOptions = computed(() => ({
+const loadMore = () => {
+	if (activeTab.value === 'templates') templates.next()
+	else certificates.next()
+}
+
+const activeListOptions = computed(() => ({
 	showTooltip: false,
 	selectable: !readOnlyMode,
 	onRowClick: (row) => {
 		if (readOnlyMode) return
-		openForm(row.name)
+		if (activeTab.value === 'templates') openTemplateForm(row.name)
+		else openCertificateForm(row.name)
 	},
 }))
 
-const columns = computed(() => [
+const templateColumns = computed(() => [
+	{ label: __('Nama Settingan'), key: 'title', width: 1.6, icon: 'lucide-award' },
+	{
+		label: __('Desain & Kertas'),
+		key: 'template_summary',
+		width: 1.5,
+		icon: 'lucide-palette',
+	},
+	{
+		label: __('Format Nomor'),
+		key: 'number_format',
+		width: 1.2,
+		icon: 'lucide-hash',
+	},
+	{ label: __('Status'), key: 'is_default', width: 0.7, icon: 'lucide-star' },
+	{
+		label: __('Diperbarui'),
+		key: 'modified',
+		width: 0.8,
+		icon: 'lucide-calendar',
+	},
+])
+
+const issuedColumns = computed(() => [
 	{
 		label: __('Number'),
 		key: 'certificate_number',
@@ -255,11 +445,25 @@ const columns = computed(() => [
 		icon: 'lucide-hash',
 	},
 	{ label: __('Member'), key: 'member_name', width: 1.2, icon: 'lucide-user' },
-	{ label: __('Course / Program'), key: 'title', width: 1.6, icon: 'lucide-book-open' },
+	{
+		label: __('Course / Program'),
+		key: 'title',
+		width: 1.6,
+		icon: 'lucide-book-open',
+	},
 	{ label: __('Source'), key: 'source', width: 0.8, icon: 'lucide-file' },
-	{ label: __('Issued'), key: 'issue_date', width: 0.8, icon: 'lucide-calendar' },
+	{
+		label: __('Issued'),
+		key: 'issue_date',
+		width: 0.8,
+		icon: 'lucide-calendar',
+	},
 	{ label: __('Public'), key: 'published', width: 0.5, icon: 'lucide-globe' },
 ])
+
+const activeColumns = computed(() =>
+	activeTab.value === 'templates' ? templateColumns.value : issuedColumns.value
+)
 
 const sourceOptions = computed(() => [
 	{ label: ' ', value: ' ' },
@@ -267,17 +471,23 @@ const sourceOptions = computed(() => [
 	{ label: __('Uploaded PDF'), value: 'Uploaded' },
 ])
 
-const deleteCertificates = async (selections, unselectAll) => {
+const deleteSelected = async (selections, unselectAll) => {
+	const resource = activeTab.value === 'templates' ? templates : certificates
 	try {
 		for (const name of Array.from(selections)) {
-			await certificates.delete.submit(name)
+			await resource.delete.submit(name)
 		}
-		toast.success(__('Certificates deleted'))
+		toast.success(
+			activeTab.value === 'templates'
+				? __('Settingan sertifikat dihapus')
+				: __('Certificates deleted')
+		)
 	} catch (err) {
-		toast.error(err?.messages?.[0] || __('Unable to delete certificate'))
+		toast.error(err?.messages?.[0] || __('Unable to delete'))
 	}
 	unselectAll()
-	reload()
+	if (activeTab.value === 'templates') reloadTemplates()
+	else reloadIssued()
 }
 
 const breadcrumbs = computed(() => [

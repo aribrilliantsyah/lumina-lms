@@ -28,6 +28,7 @@ declare module 'vue' {
     BottomSheet: typeof import('./src/components/BottomSheet.vue')['default']
     BrandSettings: typeof import('./src/components/Settings/BrandSettings.vue')['default']
     Categories: typeof import('./src/components/Settings/Categories.vue')['default']
+    CertificateDesignEditor: typeof import('./src/components/CertificateDesignEditor.vue')['default']
     CertificationLinks: typeof import('./src/components/CertificationLinks.vue')['default']
     ChannelView: typeof import('./src/components/Settings/Raven/ChannelView.vue')['default']
     ChapterRow: typeof import('./src/components/ChapterRow.vue')['default']

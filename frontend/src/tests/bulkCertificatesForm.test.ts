@@ -135,7 +135,8 @@ const FIELD_LABELS = [
 	'Issue Date',
 	'Expiry Date',
 	'Course',
-	'Template',
+	'Settingan / Desain Sertifikat',
+	'Print Format (Legacy)',
 	'Published',
 ]
 

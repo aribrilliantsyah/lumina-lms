@@ -1329,6 +1329,9 @@
                           },
                           "courses": {
                             "type": "integer"
+                          },
+                          "batches": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -1378,6 +1381,64 @@
         "tags": [
           "Courses"
         ]
+      }
+    },
+    "/batches": {
+      "get": {
+        "summary": "List published batches",
+        "operationId": "listBatches",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "medium", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["upcoming", "ongoing", "archived", "all"] } },
+          { "name": "paid", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "course", "in": "query", "schema": { "type": "string" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "per_page", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paginated list of published batches." } },
+        "security": [{ "bearer": [] }],
+        "x-required-scope": "courses:read",
+        "tags": ["Courses"]
+      }
+    },
+    "/batches/{id}": {
+      "get": {
+        "summary": "Get one published batch",
+        "operationId": "getBatch",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Published batch detail with courses and assessments." }, "404": { "description": "Not found." } },
+        "security": [{ "bearer": [] }],
+        "x-required-scope": "courses:read",
+        "tags": ["Courses"]
+      }
+    },
+    "/programs": {
+      "get": {
+        "summary": "List published learning paths (LMS Program)",
+        "operationId": "listPrograms",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "per_page", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "Paginated list of published learning paths." } },
+        "security": [{ "bearer": [] }],
+        "x-required-scope": "courses:read",
+        "tags": ["Courses"]
+      }
+    },
+    "/programs/{id}": {
+      "get": {
+        "summary": "Get one published learning path (LMS Program)",
+        "operationId": "getProgram",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Published program detail with ordered courses." }, "404": { "description": "Not found." } },
+        "security": [{ "bearer": [] }],
+        "x-required-scope": "courses:read",
+        "tags": ["Courses"]
       }
     }
   },

@@ -185,14 +185,50 @@ input.bad{border-color:#dc2626}
   if (!zones.includes(here)) zones.unshift(here);
   $('time_zone').innerHTML = zones.map((z) => '<option' + (z === here ? ' selected' : '') + '>' + z + '</option>').join('');
 
+  const compressLogo = async (file, maxDim = 1600) => {
+    if (!file || !file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') return file;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = url;
+      });
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, w, h);
+      const toBlob = (mime, q) => new Promise((res) => c.toBlob(res, mime, q));
+      let blob = await toBlob('image/webp', 0.8), ext = '.webp';
+      if (!blob || blob.type !== 'image/webp') { blob = await toBlob('image/jpeg', 0.82); ext = '.jpg'; }
+      if (!blob || blob.size >= file.size) return file;
+      const base = file.name.replace(/\.[^.]+$/, '') || 'logo';
+      return new File([blob], base + ext, { type: blob.type });
+    } catch (_) {
+      return file;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
   // Logo picker with preview.
+  let compressedLogo = null;
   const pv = $('pv'), empty = pv.innerHTML;
   $('pick').addEventListener('click', () => $('logo').click());
-  $('clear').addEventListener('click', () => { $('logo').value = ''; pv.innerHTML = empty; $('clear').classList.add('hidden'); setErr('logo', ''); });
-  $('logo').addEventListener('change', () => {
-    const file = $('logo').files[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { setErr('logo', 'Logo must be 2 MB or smaller.'); $('logo').value = ''; return; }
+  $('clear').addEventListener('click', () => { $('logo').value = ''; compressedLogo = null; pv.innerHTML = empty; $('clear').classList.add('hidden'); setErr('logo', ''); });
+  $('logo').addEventListener('change', async () => {
+    const raw = $('logo').files[0];
+    if (!raw) { compressedLogo = null; return; }
+    const file = await compressLogo(raw);
+    if (file.size > 2 * 1024 * 1024) { setErr('logo', 'Logo must be 2 MB or smaller.'); $('logo').value = ''; compressedLogo = null; return; }
+    compressedLogo = file;
     setErr('logo', '');
     const img = document.createElement('img');
     img.alt = '';
@@ -208,7 +244,7 @@ input.bad{border-color:#dc2626}
       ['Username', $('username').value.trim().toLowerCase()],
       ['Email', $('email').value.trim()],
       ['Organisation', $('org_name').value.trim()],
-      ['Logo', $('logo').files[0] ? $('logo').files[0].name : 'Default Lumina logo'],
+      ['Logo', compressedLogo ? compressedLogo.name : ($('logo').files[0] ? $('logo').files[0].name : 'Default Lumina logo')],
       ['Time zone', $('time_zone').value],
     ];
     $('sum').innerHTML = rows.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('');
@@ -221,7 +257,9 @@ input.bad{border-color:#dc2626}
     const go = $('go'), banner = $('banner');
     go.disabled = true; go.textContent = 'Setting up…'; banner.classList.add('hidden');
     try {
-      const r = await fetch('/api/setup', { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } });
+      const fd = new FormData(f);
+      if (compressedLogo) fd.set('logo', compressedLogo, compressedLogo.name);
+      const r = await fetch('/api/setup', { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { location.href = j.redirect || '/lms'; return; }
       if (r.status === 409) { location.href = '/login'; return; }
