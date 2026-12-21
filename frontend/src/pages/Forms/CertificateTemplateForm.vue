@@ -14,7 +14,7 @@
 				<p class="mt-1 text-sm text-ink-gray-5">
 					{{
 						__(
-							'Atur desain, format nomor, tanda tangan, logo, dan QR verifikasi. Settingan ini bisa dipilih di Pelatihan (Course) maupun Batch tanpa perlu memilih member.'
+							'Configure design, number format, signatures, logos, and verification QR. This template can be selected in a Course or Batch without selecting a participant.'
 						)
 					}}
 				</p>
@@ -22,7 +22,7 @@
 			<div v-if="canManage" class="flex items-center gap-2">
 				<HeaderButton
 					data-testid="certificate-template-save"
-					:label="__('Simpan Settingan')"
+					:label="__('Save Template')"
 					variant="solid"
 					:loading="saving"
 					@click="save"
@@ -42,16 +42,16 @@
 					<div class="md:col-span-2">
 						<FormControl
 							v-model="tpl.title"
-							:label="__('Nama Settingan / Judul Sertifikat')"
+							:label="__('Template Name / Certificate Title')"
 							:required="true"
 							maxlength="200"
-							placeholder="Contoh: Sertifikat Pelatihan Digital Marketing"
+							placeholder="Example: Digital Marketing Training Certificate"
 							data-testid="certificate-template-title"
 						/>
 						<p class="mt-1.5 text-xs text-ink-gray-5">
 							{{
 								__(
-									'Dipakai untuk memilih settingan ini di pengaturan Pelatihan (Course) atau Batch.'
+									'Used to select this template in Course or Batch settings.'
 								)
 							}}
 						</p>
@@ -60,10 +60,10 @@
 						<BooleanSwitch
 							size="sm"
 							v-model="tpl.is_default"
-							:label="__('Jadikan Default LMS')"
+							:label="__('Set as LMS Default')"
 							:description="
 								__(
-									'Dipakai otomatis jika pelatihan/batch belum memilih settingan sertifikat khusus.'
+									'Automatically used if a course or batch has not selected a custom certificate template.'
 								)
 							"
 						/>
@@ -71,9 +71,9 @@
 					<div class="md:col-span-3">
 						<FormControl
 							v-model="tpl.description"
-							:label="__('Catatan internal (opsional)')"
+							:label="__('Internal notes (optional)')"
 							maxlength="2000"
-							placeholder="Keterangan singkat untuk admin..."
+							placeholder="Short description for admins..."
 						/>
 					</div>
 				</div>
@@ -90,9 +90,9 @@
 				class="sticky bottom-4 z-20 rounded-2xl border border-outline-gray-2 bg-white/95 p-3 shadow-lg backdrop-blur"
 			>
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<Button @click="close">{{ __('Kembali') }}</Button>
+					<Button @click="close">{{ __('Back') }}</Button>
 					<HeaderButton
-						:label="__('Simpan Settingan')"
+						:label="__('Save Template')"
 						variant="solid"
 						:loading="saving"
 						@click="save"
@@ -135,8 +135,8 @@ const { brand } = sessionStore()
 const isNew = computed(() => props.templateName === 'new')
 const formTitle = computed(() =>
 	isNew.value
-		? __('Buat Settingan Sertifikat')
-		: __('Edit Settingan Sertifikat')
+		? __('Create Certificate Template')
+		: __('Edit Certificate Template')
 )
 
 const canManage = computed(() => {
@@ -203,18 +203,18 @@ const close = () => void router.push({ name: 'Certificates' })
 const save = () => {
 	if (!canManage.value || saving.value) return
 	if (!tpl.title.trim()) {
-		toast.error(__('Nama settingan sertifikat wajib diisi.'))
+		toast.error(__('Certificate template name is required.'))
 		return
 	}
 	if (isNew.value) {
 		submitResource(insert, undefined, {
 			onSuccess: () => {
-				toast.success(__('Settingan sertifikat berhasil dibuat.'))
+				toast.success(__('Certificate template created.'))
 				close()
 			},
 			onError: (err: unknown) =>
 				toast.error(
-					resourceErrorMessage(err, __('Gagal menyimpan settingan sertifikat.'))
+					resourceErrorMessage(err, __('Failed to save certificate template.'))
 				),
 		})
 		return
@@ -222,12 +222,12 @@ const save = () => {
 	if (!doc?.doc) return
 	submitResource(doc.setValue, payload(), {
 		onSuccess: () => {
-			toast.success(__('Settingan sertifikat berhasil diperbarui.'))
+			toast.success(__('Certificate template updated.'))
 			close()
 		},
 		onError: (err: unknown) =>
 			toast.error(
-				resourceErrorMessage(err, __('Gagal memperbarui settingan sertifikat.'))
+				resourceErrorMessage(err, __('Failed to update certificate template.'))
 			),
 	})
 }

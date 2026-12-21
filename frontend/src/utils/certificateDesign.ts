@@ -96,39 +96,39 @@ export const CERTIFICATE_TEMPLATES = [
 	{
 		key: 'classic',
 		label: 'Classic Center',
-		description: 'Komposisi formal simetris.',
+		description: 'Formal symmetrical composition.',
 	},
 	{
 		key: 'ribbon',
 		label: 'Ribbon Column',
-		description: 'Aksen pita vertikal.',
+		description: 'Vertical ribbon accent.',
 	},
 	{
 		key: 'frame',
 		label: 'Museum Frame',
-		description: 'Bingkai tegas di dalam kertas.',
+		description: 'Crisp inner paper frame.',
 	},
 	{
 		key: 'split',
 		label: 'Split Panel',
-		description: 'Panel identitas di sisi kiri.',
+		description: 'Identity panel on the left side.',
 	},
 	{
 		key: 'editorial',
 		label: 'Editorial Mark',
-		description: 'Header asimetris ala publikasi.',
+		description: 'Asymmetric publication-style header.',
 	},
 	{
 		key: 'bold',
 		label: 'Bold Diagonal',
-		description: 'Aksen diagonal modern.',
+		description: 'Modern diagonal accent.',
 	},
 ] as const
 
 export const CERTIFICATE_PALETTES = [
 	{
 		key: 'blue',
-		label: 'Biru',
+		label: 'Blue',
 		accent: '#1554cf',
 		soft: '#eef5ff',
 		wash: '#d9e8ff',
@@ -136,7 +136,7 @@ export const CERTIFICATE_PALETTES = [
 	},
 	{
 		key: 'gold',
-		label: 'Emas',
+		label: 'Gold',
 		accent: '#b7791f',
 		soft: '#fff7ed',
 		wash: '#fdecc8',
@@ -144,7 +144,7 @@ export const CERTIFICATE_PALETTES = [
 	},
 	{
 		key: 'green',
-		label: 'Hijau',
+		label: 'Green',
 		accent: '#047857',
 		soft: '#ecfdf5',
 		wash: '#c8f6df',
@@ -229,7 +229,7 @@ export const CERTIFICATE_FONT_OPTIONS: Array<{
 	},
 	{
 		key: 'serif',
-		label: 'Serif Klasik (Times)',
+		label: 'Classic Serif (Times)',
 		shortLabel: 'Serif',
 		cssFamily: "'Times New Roman', Times, Georgia, serif",
 	},
@@ -248,68 +248,68 @@ export const CERTIFICATE_TEXT_ELEMENT_META: Array<{
 }> = [
 	{
 		key: 'organizationName',
-		label: 'Nama organisasi',
-		hint: 'Header nama penyelenggara',
+		label: 'Organization Name',
+		hint: 'Organizer header name',
 	},
 	{
 		key: 'titleText',
-		label: 'Judul sertifikat',
-		hint: 'Judul utama sertifikat',
+		label: 'Certificate Title',
+		hint: 'Main certificate heading',
 	},
 	{
 		key: 'certificateNumber',
-		label: 'Nomor sertifikat',
-		hint: 'Kode nomor unik sertifikat',
+		label: 'Certificate Number',
+		hint: 'Unique certificate number code',
 	},
 	{
 		key: 'recipientLabel',
-		label: 'Label "Diberikan kepada"',
-		hint: 'Teks pengantar sebelum nama',
+		label: '"Awarded to" Label',
+		hint: 'Introductory text before recipient name',
 	},
 	{
 		key: 'recipientName',
-		label: 'Nama peserta',
-		hint: 'Nama lengkap penerima sertifikat',
+		label: 'Participant Name',
+		hint: 'Full name of the certificate recipient',
 	},
 	{
 		key: 'institution',
-		label: 'Nama instansi peserta',
-		hint: 'Asal instansi/perusahaan peserta',
+		label: 'Participant Institution',
+		hint: 'Participant organization or company',
 	},
 	{
 		key: 'bodyText',
-		label: 'Teks keterangan',
-		hint: 'Paragraf keterangan sertifikat',
+		label: 'Body Text',
+		hint: 'Certificate description paragraph',
 	},
 	{
 		key: 'eventName',
-		label: 'Nama acara / program',
-		hint: 'Judul kursus, batch, atau program',
+		label: 'Event / Program Name',
+		hint: 'Course, batch, or program title',
 	},
 	{
 		key: 'dateLabel',
-		label: 'Label tanggal sertifikat',
-		hint: 'Teks "Tanggal sertifikat"',
+		label: 'Certificate Date Label',
+		hint: '"Certificate Date" label text',
 	},
 	{
 		key: 'issueDate',
-		label: 'Tanggal terbit',
-		hint: 'Tanggal yang tercetak di sertifikat',
+		label: 'Issue Date',
+		hint: 'Date printed on the certificate',
 	},
 	{
 		key: 'footerText',
-		label: 'Catatan bawah',
-		hint: 'Teks catatan di pojok kiri bawah',
+		label: 'Footer Note',
+		hint: 'Note text in the bottom-left corner',
 	},
 	{
 		key: 'signerName',
-		label: 'Nama penanda tangan',
-		hint: 'Nama pada blok TTD',
+		label: 'Signer Name',
+		hint: 'Name on the signature block',
 	},
 	{
 		key: 'signerTitle',
-		label: 'Jabatan penanda tangan',
-		hint: 'Jabatan pada blok TTD',
+		label: 'Signer Title',
+		hint: 'Title or role on the signature block',
 	},
 ]
 
@@ -591,10 +591,10 @@ export function createDefaultCertificateDesign(): CertificateDesignState {
 		qrOffsetY: 84,
 		showInstitution: false,
 		organizationName: '',
-		titleText: 'Sertifikat Partisipasi',
+		titleText: 'Certificate of Participation',
 		bodyText:
-			'Diberikan kepada peserta atas partisipasi aktif dalam kegiatan ini.',
-		footerText: 'Terima kasih telah menjadi bagian dari kegiatan ini.',
+			'Awarded to the participant for active participation in this program.',
+		footerText: 'Thank you for being part of this program.',
 		textStyles: defaultCertificateTextStyles(),
 		logos: [],
 		signatures: [

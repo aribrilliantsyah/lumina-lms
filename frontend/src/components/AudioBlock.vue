@@ -117,7 +117,7 @@ watch(isPlaying, (newVal) => {
 	}
 })
 </script>
-<style>
+<style scoped>
 .duration-slider {
 	flex: 1;
 	-webkit-appearance: none;
@@ -134,13 +134,13 @@ watch(isPlaying, (newVal) => {
 }
 
 @media screen and (-webkit-min-device-pixel-ratio: 0) {
-	input[type='range'] {
+	.duration-slider {
 		overflow: hidden;
 		width: 150px;
 		-webkit-appearance: none;
 	}
 
-	input[type='range']::-webkit-slider-thumb {
+	.duration-slider::-webkit-slider-thumb {
 		-webkit-appearance: none;
 		cursor: pointer;
 		box-shadow: -150px 0 0 150px var(--surface-gray-10);

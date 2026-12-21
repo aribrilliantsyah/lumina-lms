@@ -153,10 +153,10 @@ describe('CertificateDesignEditor', () => {
 
 		expect(wrapper.text()).toContain('Classic Center')
 		expect(wrapper.text()).toContain('Bold Diagonal')
-		expect(wrapper.text()).toContain('Tampilan & Gaya Setiap Elemen Teks')
-		expect(wrapper.text()).toContain('Tanda Tangan (Multi TTD)')
-		expect(wrapper.text()).toContain('Logo Sertifikat (Multi Logo)')
-		expect(wrapper.text()).toContain('Tampilkan QR Code Verifikasi')
+		expect(wrapper.text()).toContain('Appearance & Style per Text Element')
+		expect(wrapper.text()).toContain('Signatures (Multi-Signature)')
+		expect(wrapper.text()).toContain('Certificate Logos (Multi-Logo)')
+		expect(wrapper.text()).toContain('Show Verification QR Code')
 	})
 })
 

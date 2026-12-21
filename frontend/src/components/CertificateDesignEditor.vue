@@ -7,16 +7,16 @@
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2 class="text-base font-semibold text-ink-gray-9">
-						{{ __('Desain & Pengaturan Sertifikat') }}
+						{{ __('Certificate Design & Settings') }}
 					</h2>
 					<p class="mt-1 text-sm text-ink-gray-5">
 						{{
 							defaultDesignJson
 								? __(
-										'Saat ini memakai Pengaturan Sertifikat Default (atau template Print Format jika dipilih). Aktifkan editor bila ingin menyesuaikan sertifikat ini.'
+										'Currently using the Default Certificate Settings (or Print Format template if selected). Enable the editor to customize this certificate.'
 									)
 								: __(
-										'Aktifkan editor desain untuk mengatur template, warna, ukuran kertas, tipografi, logo, tanda tangan, dan QR verifikasi.'
+										'Enable the design editor to configure template, colors, paper size, typography, logos, signatures, and verification QR.'
 									)
 						}}
 					</p>
@@ -27,14 +27,14 @@
 						data-testid="load-default-design"
 						@click="loadDefaultDesign"
 					>
-						{{ __('Muat Pengaturan Default') }}
+						{{ __('Load Default Settings') }}
 					</Button>
 					<Button
 						variant="solid"
 						data-testid="enable-custom-design"
 						@click="enableEditor"
 					>
-						{{ __('Kustomisasi Desain') }}
+						{{ __('Customize Design') }}
 					</Button>
 				</div>
 			</div>
@@ -46,7 +46,7 @@
 				class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-gray-2 bg-surface-base px-4 py-3"
 			>
 				<div class="text-sm text-ink-gray-6">
-					{{ __('Desain kustom aktif untuk sertifikat ini.') }}
+					{{ __('Custom design is active for this certificate.') }}
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					<Button
@@ -54,10 +54,10 @@
 						size="sm"
 						@click="loadDefaultDesign"
 					>
-						{{ __('Muat Pengaturan Default') }}
+						{{ __('Load Default Settings') }}
 					</Button>
 					<Button size="sm" @click="disableEditor">
-						{{ __('Gunakan Template Standar') }}
+						{{ __('Use Standard Template') }}
 					</Button>
 				</div>
 			</div>
@@ -81,7 +81,7 @@
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="text-sm font-semibold text-ink-gray-9">
-								{{ __('Preview Sertifikat') }}
+								{{ __('Certificate Preview') }}
 							</span>
 							<span
 								class="inline-flex items-center rounded-full bg-surface-gray-2 px-2.5 py-0.5 text-xs font-medium text-ink-gray-6"
@@ -92,7 +92,7 @@
 							<span
 								class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700"
 							>
-								Skala {{ Math.round((previewScale || 1) * 100) }}%
+								Scale {{ Math.round((previewScale || 1) * 100) }}%
 							</span>
 						</div>
 						<div
@@ -108,7 +108,7 @@
 								"
 								@click="setPreviewLayout('top')"
 							>
-								Atas 100%
+								Top 100%
 							</button>
 							<button
 								type="button"
@@ -120,7 +120,7 @@
 								"
 								@click="setPreviewLayout('side')"
 							>
-								Samping Sticky
+								Side Sticky
 							</button>
 						</div>
 					</div>
@@ -274,7 +274,7 @@
 													},
 												]"
 											>
-												{{ design.titleText || 'Sertifikat Partisipasi' }}
+												{{ design.titleText || 'Certificate of Participation' }}
 											</h3>
 										</div>
 
@@ -301,7 +301,7 @@
 													{ marginTop: ptCqi(10) },
 												]"
 											>
-												Diberikan kepada
+												Awarded to
 											</p>
 											<p
 												v-show="isTextVisible('recipientName')"
@@ -310,7 +310,7 @@
 													{ marginTop: ptCqi(14) },
 												]"
 											>
-												{{ memberName || 'Nama Peserta' }}
+												{{ memberName || 'Participant Name' }}
 											</p>
 											<p
 												v-show="isTextVisible('institution')"
@@ -319,7 +319,7 @@
 													{ marginTop: ptCqi(12) },
 												]"
 											>
-												{{ institutionName || 'Nama Instansi' }}
+												{{ institutionName || 'Institution Name' }}
 											</p>
 											<p
 												v-show="isTextVisible('bodyText')"
@@ -330,7 +330,7 @@
 											>
 												{{
 													design.bodyText ||
-													'Diberikan kepada peserta atas partisipasi aktif dalam kegiatan ini.'
+													'Awarded to the participant for active participation in this program.'
 												}}
 											</p>
 											<p
@@ -340,7 +340,7 @@
 													{ marginTop: ptCqi(14) },
 												]"
 											>
-												{{ courseTitle || 'Nama Kursus / Program' }}
+												{{ courseTitle || 'Course / Program Name' }}
 											</p>
 										</div>
 
@@ -369,7 +369,7 @@
 													v-show="isTextVisible('dateLabel')"
 													:style="textStyleCss('dateLabel')"
 												>
-													Tanggal sertifikat
+													Certificate Date
 												</p>
 												<p
 													v-show="isTextVisible('issueDate')"
@@ -399,7 +399,7 @@
 												>
 													{{
 														design.footerText ||
-														'Terima kasih telah menjadi bagian dari kegiatan ini.'
+														'Thank you for being part of this program.'
 													}}
 												</p>
 											</div>
@@ -496,7 +496,7 @@
 														{{
 															sig.signerName ||
 															(design.signatures.length === 1
-																? 'Nama penanda tangan'
+																? 'Signer Name'
 																: '')
 														}}
 													</p>
@@ -514,7 +514,7 @@
 													>
 														{{
 															sig.signerTitle ||
-															(design.signatures.length === 1 ? 'Jabatan' : '')
+															(design.signatures.length === 1 ? 'Title' : '')
 														}}
 													</p>
 												</div>
@@ -543,7 +543,7 @@
 									data-certificate-qr
 									class="absolute z-30 flex cursor-grab touch-none select-none items-center justify-center rounded-[0.6cqi] bg-white p-[0.3cqi] ring-1 ring-slate-200 active:cursor-grabbing"
 									draggable="false"
-									title="QR Code Verifikasi (Seret untuk atur posisi)"
+									title="Verification QR Code (Drag to reposition)"
 									:style="qrTransformStyle"
 									@pointerdown.stop="startQrDrag"
 								>
@@ -564,7 +564,7 @@
 					<p class="mt-4 text-xs leading-5 text-ink-gray-5">
 						{{
 							__(
-								'Preview memakai skala proporsional. Nama peserta, tanggal, nomor sertifikat, dan QR verifikasi akan mengikuti data sertifikat saat PDF dibuat.'
+								'Preview uses proportional scaling. Participant name, date, certificate number, and verification QR will use the actual certificate data when the PDF is generated.'
 							)
 						}}
 					</p>
@@ -601,7 +601,7 @@
 							</button>
 						</div>
 						<span class="px-2 text-[11px] text-ink-gray-4">
-							{{ __('Pilih bagian agar preview 100% tetap terlihat saat edit') }}
+							{{ __('Select a section to keep the 100% preview visible while editing') }}
 						</span>
 					</div>
 
@@ -620,12 +620,12 @@
 							<div class="flex items-start justify-between gap-4">
 								<div>
 									<p class="font-semibold text-ink-gray-9">
-										{{ __('Pengaturan E-Sertifikat') }}
+										{{ __('E-Certificate Settings') }}
 									</p>
 									<p class="mt-1 text-sm leading-6 text-ink-gray-5">
 										{{
 											__(
-												'Pilih tampilan desain, ukuran kertas, format nomor, dan elemen sertifikat.'
+												'Choose design layout, paper size, number format, and certificate elements.'
 											)
 										}}
 									</p>
@@ -639,20 +639,20 @@
 										type="checkbox"
 										class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 									/>
-									<span>{{ __('Aktif') }}</span>
+									<span>{{ __('Active') }}</span>
 								</label>
 							</div>
 
 							<div class="mt-5 grid gap-4 sm:grid-cols-2">
 								<div>
 									<label class="mb-1.5 block text-xs font-semibold text-ink-gray-7">
-										{{ __('Desain') }}
+										{{ __('Design') }}
 									</label>
 									<select
 										v-model="design.designType"
 										class="w-full rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-2 text-sm text-ink-gray-9"
 									>
-										<option value="template">{{ __('Pakai template') }}</option>
+										<option value="template">{{ __('Use template') }}</option>
 										<option value="background">
 											{{ __('Upload background') }}
 										</option>
@@ -660,7 +660,7 @@
 								</div>
 								<div>
 									<label class="mb-1.5 block text-xs font-semibold text-ink-gray-7">
-										{{ __('Ukuran kertas') }}
+										{{ __('Paper size') }}
 									</label>
 									<select
 										v-model="design.paperSize"
@@ -686,12 +686,12 @@
 							<div v-show="design.designType === 'template'" class="space-y-5">
 								<div>
 									<label class="block text-sm font-semibold text-ink-gray-9">
-										{{ __('Desain template') }}
+										{{ __('Template design') }}
 									</label>
 									<p class="text-xs leading-5 text-ink-gray-5">
 										{{
 											__(
-												'Pilih komposisi sertifikat. Warna bisa diatur terpisah di bawahnya.'
+												'Choose a certificate layout. Colors can be configured separately below.'
 											)
 										}}
 									</p>
@@ -760,7 +760,7 @@
 
 								<div>
 									<label class="mb-2 block text-sm font-semibold text-ink-gray-9">
-										{{ __('Warna template') }}
+										{{ __('Template color') }}
 									</label>
 									<div class="grid gap-2 sm:grid-cols-3">
 										<label
@@ -802,7 +802,7 @@
 							<!-- Background Upload -->
 							<div v-show="design.designType === 'background'" class="space-y-3">
 								<label class="block text-sm font-semibold text-ink-gray-9">
-									{{ __('Background sertifikat') }}
+									{{ __('Certificate background') }}
 								</label>
 								<div class="flex flex-wrap items-center gap-2">
 									<FileUploader
@@ -815,7 +815,7 @@
 											<Button :loading="uploading" @click="openFileSelector">
 												{{
 													design.backgroundPath
-														? __('Ganti Background')
+														? __('Change Background')
 														: __('Upload Background')
 												}}
 											</Button>
@@ -827,13 +827,13 @@
 										variant="ghost"
 										@click="design.backgroundPath = ''"
 									>
-										{{ __('Hapus') }}
+										{{ __('Remove') }}
 									</Button>
 								</div>
 								<p class="text-xs leading-5 text-ink-gray-5">
 									{{
 										__(
-											'Gunakan gambar rasio landscape. Seret background langsung di preview untuk mengatur posisi. JPG, PNG, atau WebP.'
+											'Use a landscape image. Drag the background directly on the preview to adjust its position. JPG, PNG, or WebP.'
 										)
 									}}
 								</p>
@@ -842,7 +842,7 @@
 									class="grid gap-3 rounded-xl bg-surface-gray-1 p-3 ring-1 ring-outline-gray-2 sm:grid-cols-3"
 								>
 									<label class="text-xs font-semibold text-ink-gray-7">
-										Geser X ({{ design.backgroundOffsetX }}%)
+										Offset X ({{ design.backgroundOffsetX }}%)
 										<input
 											v-model.number="design.backgroundOffsetX"
 											class="mt-2 w-full accent-blue-600"
@@ -853,7 +853,7 @@
 										/>
 									</label>
 									<label class="text-xs font-semibold text-ink-gray-7">
-										Geser Y ({{ design.backgroundOffsetY }}%)
+										Offset Y ({{ design.backgroundOffsetY }}%)
 										<input
 											v-model.number="design.backgroundOffsetY"
 											class="mt-2 w-full accent-blue-600"
@@ -894,12 +894,12 @@
 								/>
 								<span>
 									<span class="block font-semibold text-ink-gray-9">
-										{{ __('Tampilkan panel putih di atas desain') }}
+										{{ __('Show white panel over design') }}
 									</span>
 									<span class="mt-1 block leading-6">
 										{{
 											__(
-												'Matikan jika background/template sudah punya area teks sendiri.'
+												'Disable if your background/template already has its own text area.'
 											)
 										}}
 									</span>
@@ -912,7 +912,7 @@
 							>
 								<div class="flex items-center justify-between gap-3">
 									<label class="text-sm font-semibold text-ink-gray-8">
-										{{ __('Opacity panel putih') }}
+										{{ __('White panel opacity') }}
 									</label>
 									<span class="text-xs font-semibold text-ink-gray-5">
 										{{ Math.round(Number(design.contentPanelOpacity || 0) * 100) }}%
@@ -940,7 +940,7 @@
 										<label
 											class="mb-1.5 block text-xs font-semibold text-ink-gray-7"
 										>
-											{{ __('Format nomor sertifikat') }}
+											{{ __('Certificate number format') }}
 										</label>
 										<input
 											v-model="design.numberFormat"
@@ -948,14 +948,14 @@
 											class="w-full rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-2 font-mono text-sm text-ink-gray-9"
 										/>
 										<p class="mt-1.5 text-xs leading-5 text-ink-gray-5">
-											Token: {YEAR}, {MONTH}, {DAY}, {EVENT}, {SEQ}, {REG}, {TICKET}
+											Tokens: {YEAR}, {MONTH}, {DAY}, {EVENT}, {SEQ}, {REG}, {TICKET}
 										</p>
 									</div>
 									<div>
 										<label
 											class="mb-1.5 block text-xs font-semibold text-ink-gray-7"
 										>
-											{{ __('Tanggal sertifikat') }}
+											{{ __('Certificate date') }}
 										</label>
 										<select
 											v-model="design.issueDateSource"
@@ -963,19 +963,19 @@
 											@change="onIssueDateSourceChange"
 										>
 											<option value="event_end">
-												{{ __('Tanggal terbit sertifikat') }}
+												{{ __('Certificate issue date') }}
 											</option>
 											<option value="today">
-												{{ __('Tanggal saat dicetak') }}
+												{{ __('Print date') }}
 											</option>
-											<option value="fixed">{{ __('Tanggal khusus') }}</option>
+											<option value="fixed">{{ __('Custom date') }}</option>
 										</select>
 									</div>
 								</div>
 
 								<div v-show="design.issueDateSource === 'fixed'">
 									<label class="mb-1.5 block text-xs font-semibold text-ink-gray-7">
-										{{ __('Tanggal khusus') }}
+										{{ __('Custom date') }}
 									</label>
 									<input
 										v-model="design.fixedIssueDate"
@@ -987,7 +987,7 @@
 								<div>
 									<div class="mb-2 flex items-center justify-between gap-2">
 										<label class="text-xs font-semibold text-ink-gray-7">
-											{{ __('Nama organisasi') }}
+											{{ __('Organization name') }}
 										</label>
 										<label
 											class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-gray-6"
@@ -997,13 +997,13 @@
 												type="checkbox"
 												class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 											/>
-											<span>{{ __('Tampilkan') }}</span>
+											<span>{{ __('Show') }}</span>
 										</label>
 									</div>
 									<input
 										v-model="design.organizationName"
 										maxlength="180"
-										placeholder="Contoh: Digital Amore Kriyanesia"
+										placeholder="Example: Digital Amore Kriyanesia"
 										class="w-full rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-2 text-sm text-ink-gray-9"
 									/>
 								</div>
@@ -1011,7 +1011,7 @@
 								<div>
 									<div class="mb-2 flex items-center justify-between gap-2">
 										<label class="text-xs font-semibold text-ink-gray-7">
-											{{ __('Judul sertifikat') }}
+											{{ __('Certificate title') }}
 										</label>
 										<label
 											class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-gray-6"
@@ -1021,7 +1021,7 @@
 												type="checkbox"
 												class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 											/>
-											<span>{{ __('Tampilkan') }}</span>
+											<span>{{ __('Show') }}</span>
 										</label>
 									</div>
 									<input
@@ -1040,13 +1040,13 @@
 										class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 										@change="syncInstitutionFlag(false)"
 									/>
-									<span>{{ __('Tampilkan nama instansi peserta') }}</span>
+									<span>{{ __('Show participant institution name') }}</span>
 								</label>
 
 								<div>
 									<div class="mb-2 flex items-center justify-between gap-2">
 										<label class="text-xs font-semibold text-ink-gray-7">
-											{{ __('Teks keterangan') }}
+											{{ __('Body text') }}
 										</label>
 										<label
 											class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-gray-6"
@@ -1056,7 +1056,7 @@
 												type="checkbox"
 												class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 											/>
-											<span>{{ __('Tampilkan') }}</span>
+											<span>{{ __('Show') }}</span>
 										</label>
 									</div>
 									<textarea
@@ -1070,7 +1070,7 @@
 								<div>
 									<div class="mb-2 flex items-center justify-between gap-2">
 										<label class="text-xs font-semibold text-ink-gray-7">
-											{{ __('Catatan bawah') }}
+											{{ __('Footer note') }}
 										</label>
 										<label
 											class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-gray-6"
@@ -1080,7 +1080,7 @@
 												type="checkbox"
 												class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 											/>
-											<span>{{ __('Tampilkan') }}</span>
+											<span>{{ __('Show') }}</span>
 										</label>
 									</div>
 									<input
@@ -1100,19 +1100,19 @@
 							<div class="flex flex-wrap items-start justify-between gap-3">
 								<div>
 									<h3 class="text-sm font-semibold text-ink-gray-9">
-										{{ __('Tampilan & Gaya Setiap Elemen Teks') }}
+										{{ __('Appearance & Style per Text Element') }}
 									</h3>
 									<p class="mt-0.5 text-xs leading-5 text-ink-gray-5">
 										{{
 											__(
-												'Atur show/hide, font, ukuran, warna teks, dan outline pada setiap elemen teks sertifikat.'
+												'Configure visibility, font, size, text color, and outline for each certificate text element.'
 											)
 										}}
 									</p>
 								</div>
 								<div class="flex flex-wrap items-center gap-1.5">
 									<span class="text-[11px] font-semibold text-ink-gray-5">
-										Font semua:
+										Font for all:
 									</span>
 									<button
 										v-for="fontOpt in fontOptions"
@@ -1198,7 +1198,7 @@
 												v-show="!design.textStyles[meta.key].visible"
 												class="rounded-full bg-surface-gray-2 px-2.5 py-1 text-[11px] font-semibold text-ink-gray-4"
 											>
-												Disembunyikan
+												Hidden
 											</span>
 											<button
 												type="button"
@@ -1213,7 +1213,7 @@
 														activeTextStyleKey === meta.key ? null : meta.key
 												"
 											>
-												{{ activeTextStyleKey === meta.key ? 'Tutup' : 'Atur' }}
+												{{ activeTextStyleKey === meta.key ? 'Close' : 'Edit' }}
 											</button>
 										</div>
 									</div>
@@ -1242,7 +1242,7 @@
 
 										<div>
 											<label class="block text-xs font-semibold text-ink-gray-7">
-												Gaya huruf
+												Font style
 											</label>
 											<div class="mt-1 flex gap-1.5">
 												<button
@@ -1292,7 +1292,7 @@
 															!design.textStyles[meta.key].underline
 													"
 												>
-													U Garis
+													U Underline
 												</button>
 											</div>
 										</div>
@@ -1301,7 +1301,7 @@
 											<div
 												class="flex items-center justify-between text-xs font-semibold text-ink-gray-7"
 											>
-												<span>Ukuran (pt)</span>
+												<span>Size (pt)</span>
 												<span>{{ design.textStyles[meta.key].fontSize }} pt</span>
 											</div>
 											<div class="mt-1 flex items-center gap-2">
@@ -1328,7 +1328,7 @@
 											<div
 												class="flex items-center justify-between text-xs font-semibold text-ink-gray-7"
 											>
-												<span>Warna teks</span>
+												<span>Text color</span>
 												<button
 													v-show="design.textStyles[meta.key].color"
 													type="button"
@@ -1368,14 +1368,14 @@
 												<div
 													class="flex items-center justify-between text-xs font-semibold text-ink-gray-7"
 												>
-													<span>Ketebalan outline</span>
+													<span>Outline width</span>
 													<span>
 														{{
 															Number(
 																design.textStyles[meta.key].outlineWidth || 0
 															) > 0
 																? `${design.textStyles[meta.key].outlineWidth} pt`
-																: 'Nonaktif'
+																: 'Off'
 														}}
 													</span>
 												</div>
@@ -1394,7 +1394,7 @@
 												<label
 													class="block text-xs font-semibold text-ink-gray-7"
 												>
-													Warna outline
+													Outline color
 												</label>
 												<div class="mt-1 flex items-center gap-2">
 													<input
@@ -1413,7 +1413,7 @@
 											<div
 												class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-ink-gray-7"
 											>
-												<span>Posisi vertikal teks (Naik / Turun)</span>
+												<span>Vertical text position (Up / Down)</span>
 												<div class="flex items-center gap-2">
 													<span class="font-mono text-[11px]">
 														{{
@@ -1447,7 +1447,7 @@
 														)
 													"
 												>
-													&uarr; Naik
+													&uarr; Up
 												</button>
 												<input
 													v-model.number="design.textStyles[meta.key].offsetY"
@@ -1469,7 +1469,7 @@
 														)
 													"
 												>
-													&darr; Turun
+													&darr; Down
 												</button>
 												<input
 													v-model.number="design.textStyles[meta.key].offsetY"
@@ -1499,12 +1499,12 @@
 							<div class="flex items-center justify-between gap-3">
 								<div>
 									<h3 class="text-sm font-semibold text-ink-gray-9">
-										{{ __('Tanda Tangan (Multi TTD)') }}
+										{{ __('Signatures (Multi-Signature)') }}
 									</h3>
 									<p class="mt-0.5 text-xs leading-5 text-ink-gray-5">
 										{{
 											__(
-												'Tambahkan 1 sampai maksimal 3 penanda tangan beserta gambar tanda tangan masing-masing.'
+												'Add 1 to 3 signers along with their respective signature images.'
 											)
 										}}
 									</p>
@@ -1514,7 +1514,7 @@
 									:disabled="design.signatures.length >= 3"
 									@click="addSignature"
 								>
-									+ {{ __('Tambah TTD') }}
+									+ {{ __('Add Signature') }}
 								</Button>
 							</div>
 
@@ -1523,12 +1523,12 @@
 								class="mt-4 rounded-xl border border-outline-gray-2 bg-surface-gray-1 p-3.5"
 							>
 								<p class="text-xs font-semibold text-ink-gray-9">
-									{{ __('Posisi 2 Tanda Tangan') }}
+									{{ __('2-Signature Layout') }}
 								</p>
 								<p class="mt-0.5 text-[11px] text-ink-gray-5">
 									{{
 										__(
-											'Pilih penempatan dua tanda tangan pada bagian bawah sertifikat.'
+											'Choose how two signatures are positioned at the bottom of the certificate.'
 										)
 									}}
 								</p>
@@ -1564,7 +1564,7 @@
 								>
 									{{
 										__(
-											'Belum ada penanda tangan. Klik "Tambah TTD" jika ingin menampilkan blok tanda tangan.'
+											'No signers yet. Click "Add Signature" to display a signature block.'
 										)
 									}}
 								</div>
@@ -1580,37 +1580,37 @@
 										<span
 											class="text-xs font-bold uppercase tracking-wider text-ink-gray-6"
 										>
-											Penanda Tangan #{{ index + 1 }}
+											Signer #{{ index + 1 }}
 										</span>
 										<button
 											type="button"
 											class="text-xs font-semibold text-red-600 hover:text-red-700"
 											@click="removeSignature(index)"
 										>
-											{{ __('Hapus TTD') }}
+											{{ __('Remove Signature') }}
 										</button>
 									</div>
 
 									<div class="mt-3 grid gap-3 sm:grid-cols-2">
 										<div>
 											<label class="mb-1 block text-xs font-semibold text-ink-gray-7">
-												{{ __('Nama penanda tangan') }}
+												{{ __('Signer name') }}
 											</label>
 											<input
 												v-model="sig.signerName"
 												maxlength="150"
-												placeholder="Contoh: Dr. Budi Santoso"
+												placeholder="Example: Dr. Budi Santoso"
 												class="w-full rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-2 text-sm text-ink-gray-9"
 											/>
 										</div>
 										<div>
 											<label class="mb-1 block text-xs font-semibold text-ink-gray-7">
-												{{ __('Jabatan penanda tangan') }}
+												{{ __('Signer title') }}
 											</label>
 											<input
 												v-model="sig.signerTitle"
 												maxlength="150"
-												placeholder="Contoh: Direktur Utama"
+												placeholder="Example: Managing Director"
 												class="w-full rounded-lg border border-outline-gray-2 bg-surface-base px-3 py-2 text-sm text-ink-gray-9"
 											/>
 										</div>
@@ -1619,7 +1619,7 @@
 									<div class="mt-3">
 										<div class="mb-1.5 flex items-center justify-between gap-2">
 											<label class="text-xs font-semibold text-ink-gray-7">
-												{{ __('Gambar tanda tangan (opsional)') }}
+												{{ __('Signature image (optional)') }}
 											</label>
 											<button
 												v-if="sig.signatureUrl"
@@ -1627,7 +1627,7 @@
 												class="text-xs font-semibold text-red-600 hover:text-red-700"
 												@click="sig.signatureUrl = ''"
 											>
-												{{ __('Hapus gambar') }}
+												{{ __('Remove image') }}
 											</button>
 										</div>
 										<FileUploader
@@ -1640,8 +1640,8 @@
 												<Button :loading="uploading" @click="openFileSelector">
 													{{
 														sig.signatureUrl
-															? __('Ganti Gambar TTD')
-															: __('Upload Gambar TTD')
+															? __('Change Signature Image')
+															: __('Upload Signature Image')
 													}}
 												</Button>
 											</template>
@@ -1649,7 +1649,7 @@
 										<p class="mt-1 text-[11px] text-ink-gray-5">
 											{{
 												__(
-													'PNG/WebP transparan memberi hasil paling bersih.'
+													'Transparent PNG/WebP gives the cleanest result.'
 												)
 											}}
 										</p>
@@ -1665,7 +1665,7 @@
 											<label
 												class="flex-1 text-xs font-semibold text-ink-gray-7"
 											>
-												Zoom tanda tangan ({{
+												Signature zoom ({{
 													Number(sig.signatureScale || 1).toFixed(2)
 												}}x)
 												<input
@@ -1697,12 +1697,12 @@
 								<div class="flex items-center justify-between gap-3">
 									<div>
 										<h3 class="text-sm font-semibold text-ink-gray-9">
-											{{ __('Logo Sertifikat (Multi Logo)') }}
+											{{ __('Certificate Logos (Multi-Logo)') }}
 										</h3>
 										<p class="mt-0.5 text-xs leading-5 text-ink-gray-5">
 											{{
 												__(
-													'Tambahkan beberapa logo (penyelenggara, sponsor, partner). Seret langsung tiap logo di preview untuk atur posisi.'
+													'Add multiple logos (organizer, sponsor, partner). Drag each logo directly on the preview to adjust its position.'
 												)
 											}}
 										</p>
@@ -1712,7 +1712,7 @@
 										:disabled="design.logos.length >= 12"
 										@click="addLogo"
 									>
-										+ {{ __('Tambah Logo') }}
+										+ {{ __('Add Logo') }}
 									</Button>
 								</div>
 
@@ -1723,7 +1723,7 @@
 									>
 										{{
 											__(
-												'Belum ada logo. Klik "Tambah Logo" untuk mengunggah logo sertifikat.'
+												'No logos yet. Click "Add Logo" to upload a certificate logo.'
 											)
 										}}
 									</div>
@@ -1744,7 +1744,7 @@
 												class="text-xs font-semibold text-red-600 hover:text-red-700"
 												@click="design.logos.splice(index, 1)"
 											>
-												{{ __('Hapus') }}
+												{{ __('Remove') }}
 											</button>
 										</div>
 
@@ -1770,7 +1770,7 @@
 														>
 															{{
 																logo.url
-																	? __('Ganti Logo')
+																	? __('Change Logo')
 																	: __('Upload Logo')
 															}}
 														</Button>
@@ -1783,7 +1783,7 @@
 											class="mt-3 grid gap-3 rounded-xl bg-surface-base p-3 ring-1 ring-outline-gray-2 sm:grid-cols-3"
 										>
 											<label class="text-xs font-semibold text-ink-gray-7">
-												Posisi X ({{ logo.offsetX }}%)
+												Position X ({{ logo.offsetX }}%)
 												<input
 													v-model.number="logo.offsetX"
 													class="mt-1.5 w-full accent-blue-600"
@@ -1794,7 +1794,7 @@
 												/>
 											</label>
 											<label class="text-xs font-semibold text-ink-gray-7">
-												Posisi Y ({{ logo.offsetY }}%)
+												Position Y ({{ logo.offsetY }}%)
 												<input
 													v-model.number="logo.offsetY"
 													class="mt-1.5 w-full accent-blue-600"
@@ -1830,12 +1830,12 @@
 										type="checkbox"
 										class="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
 									/>
-									<span>{{ __('Tampilkan QR Code Verifikasi') }}</span>
+									<span>{{ __('Show Verification QR Code') }}</span>
 								</label>
 								<p class="mt-1.5 text-xs leading-5 text-ink-gray-5">
 									{{
 										__(
-											'QR code untuk cek keaslian sertifikat di halaman verifikasi publik (/verify). Seret QR code di preview untuk atur posisi bebas.'
+											'QR code to verify certificate authenticity on the public verification page (/verify). Drag the QR code on the preview to position it freely.'
 										)
 									}}
 								</p>
@@ -1844,7 +1844,7 @@
 									class="mt-3 grid gap-3 rounded-xl bg-surface-gray-1 p-3 ring-1 ring-outline-gray-2 sm:grid-cols-3"
 								>
 									<label class="text-xs font-semibold text-ink-gray-7">
-										Posisi X ({{ design.qrOffsetX }}%)
+										Position X ({{ design.qrOffsetX }}%)
 										<input
 											v-model.number="design.qrOffsetX"
 											class="mt-2 w-full accent-blue-600"
@@ -1855,7 +1855,7 @@
 										/>
 									</label>
 									<label class="text-xs font-semibold text-ink-gray-7">
-										Posisi Y ({{ design.qrOffsetY }}%)
+										Position Y ({{ design.qrOffsetY }}%)
 										<input
 											v-model.number="design.qrOffsetY"
 											class="mt-2 w-full accent-blue-600"
@@ -1954,28 +1954,28 @@ const imageTypes = ['.png', '.jpg', '.jpeg', '.webp']
 const validateImage = (file: File) => validateFile(file, true, 'image')
 
 const editorSections = [
-	{ key: 'general', label: 'Umum & Desain' },
-	{ key: 'typography', label: 'Teks & Gaya' },
-	{ key: 'signatures', label: 'Tanda Tangan' },
-	{ key: 'media', label: 'Logo & QR Code' },
-	{ key: 'all', label: 'Semua Pengaturan' },
+	{ key: 'general', label: 'General & Design' },
+	{ key: 'typography', label: 'Text & Style' },
+	{ key: 'signatures', label: 'Signatures' },
+	{ key: 'media', label: 'Logos & QR Code' },
+	{ key: 'all', label: 'All Settings' },
 ] as const
 
 const signatureLayoutOptions = [
 	{
 		value: 'default',
-		title: 'Standar (Tengah & Kanan)',
-		desc: 'Tanggal di kiri, 2 TTD di tengah–kanan',
+		title: 'Standard (Center & Right)',
+		desc: 'Date on left, 2 signatures center–right',
 	},
 	{
 		value: 'left_center',
-		title: 'Kiri & Tengah',
-		desc: 'TTD #1 di kiri, TTD #2 di tengah',
+		title: 'Left & Center',
+		desc: 'Signature #1 on left, #2 in center',
 	},
 	{
 		value: 'left_right',
-		title: 'Kiri & Kanan',
-		desc: 'TTD #1 di kiri, TTD #2 di kanan',
+		title: 'Left & Right',
+		desc: 'Signature #1 on left, #2 on right',
 	},
 ] as const
 
@@ -2291,7 +2291,7 @@ function fontLabelShort(family: CertificateFontFamily): string {
 function offsetYLabel(val: number): string {
 	const n = Number(val || 0)
 	if (n === 0) return 'Normal (0 pt)'
-	return n < 0 ? `Naik ${Math.abs(n)} pt` : `Turun ${n} pt`
+	return n < 0 ? `Up ${Math.abs(n)} pt` : `Down ${n} pt`
 }
 
 function onIssueDateSourceChange() {
@@ -2406,7 +2406,7 @@ const previewIssueDateText = computed(() => {
 		source = new Date(props.issueDate)
 	}
 	if (Number.isNaN(source.getTime())) source = new Date()
-	return source.toLocaleDateString('id-ID', {
+	return source.toLocaleDateString('en-US', {
 		day: '2-digit',
 		month: 'long',
 		year: 'numeric',

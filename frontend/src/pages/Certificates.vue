@@ -11,7 +11,7 @@
 		:has-next-page="activeHasNextPage"
 		v-model:page-length="activePageLength"
 		:empty-name="
-			activeTab === 'templates' ? 'Settingan Sertifikat' : 'Certificates'
+			activeTab === 'templates' ? 'Certificate Templates' : 'Certificates'
 		"
 		empty-icon="lucide-award"
 		@load-more="loadMore"
@@ -39,7 +39,7 @@
 				<template #prefix>
 					<span class="lucide-plus size-4" />
 				</template>
-				{{ __('Buat Settingan Sertifikat') }}
+				{{ __('Create Certificate Template') }}
 			</Button>
 			<Button
 				v-else-if="!readOnlyMode"
@@ -66,7 +66,7 @@
 				v-model="search"
 				:placeholder="
 					activeTab === 'templates'
-						? __('Cari nama settingan sertifikat')
+						? __('Search template name')
 						: __('Search name or number')
 				"
 				:aria-label="__('Search')"
@@ -95,7 +95,7 @@
 				<Badge
 					v-else-if="column.key == 'is_default'"
 					:theme="row.is_default ? 'green' : 'gray'"
-					:label="row.is_default ? __('Default LMS') : __('Opsional')"
+					:label="row.is_default ? __('LMS Default') : __('Optional')"
 				/>
 				<span
 					v-else-if="column.key == 'template_summary'"
@@ -196,8 +196,8 @@ const search = ref('')
 const sourceFilter = ref('')
 
 const modeTabs = computed(() => [
-	{ label: __('Settingan Sertifikat'), value: 'templates' },
-	{ label: __('Sertifikat Terbit'), value: 'issued' },
+	{ label: __('Certificate Templates'), value: 'templates' },
+	{ label: __('Issued Certificates'), value: 'issued' },
 ])
 
 const canManage = () =>
@@ -358,7 +358,7 @@ watch([activeTab, search, sourceFilter], () => {
 
 const pageTitle = computed(() =>
 	activeTab.value === 'templates'
-		? __('{0} Settingan Sertifikat').format(totalTemplates.data || 0)
+		? __('{0} Certificate Templates').format(totalTemplates.data || 0)
 		: __('{0} Certificates').format(totalCertificates.data || 0)
 )
 
@@ -415,22 +415,22 @@ const activeListOptions = computed(() => ({
 }))
 
 const templateColumns = computed(() => [
-	{ label: __('Nama Settingan'), key: 'title', width: 1.6, icon: 'lucide-award' },
+	{ label: __('Template Name'), key: 'title', width: 1.6, icon: 'lucide-award' },
 	{
-		label: __('Desain & Kertas'),
+		label: __('Design & Paper'),
 		key: 'template_summary',
 		width: 1.5,
 		icon: 'lucide-palette',
 	},
 	{
-		label: __('Format Nomor'),
+		label: __('Number Format'),
 		key: 'number_format',
 		width: 1.2,
 		icon: 'lucide-hash',
 	},
 	{ label: __('Status'), key: 'is_default', width: 0.7, icon: 'lucide-star' },
 	{
-		label: __('Diperbarui'),
+		label: __('Updated On'),
 		key: 'modified',
 		width: 0.8,
 		icon: 'lucide-calendar',
@@ -479,7 +479,7 @@ const deleteSelected = async (selections, unselectAll) => {
 		}
 		toast.success(
 			activeTab.value === 'templates'
-				? __('Settingan sertifikat dihapus')
+				? __('Certificate templates deleted')
 				: __('Certificates deleted')
 		)
 	} catch (err) {
