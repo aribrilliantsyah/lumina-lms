@@ -3,6 +3,7 @@ package batch
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/labstack/echo/v5"
 
@@ -86,9 +87,11 @@ func getProgramDetails(ctx context.Context, p *platform.Platform, name string) (
 		return nil, compat.Validation("Please login to view program details.")
 	}
 	q := p.Model.DB(ctx)
-	user := actor.From(ctx).User
-	isMember := exists(ctx, p, `SELECT 1 FROM lms_program_member WHERE parent = $1 AND member = $2`, name, user)
-	if !exists(ctx, p, `SELECT 1 FROM lms_program WHERE name = $1 AND published = 1`, name) && !isMember {
+	act := actor.From(ctx)
+	user := act.User
+	isMember := !act.IsGuest() && exists(ctx, p, `SELECT 1 FROM lms_program_member WHERE parent = $1 AND member = $2`, name, user)
+	isAuthor := act.IsAdmin() || hasProgramAuthoringRole(act)
+	if !exists(ctx, p, `SELECT 1 FROM lms_program WHERE name = $1 AND published = 1`, name) && !isMember && !isAuthor {
 		return nil, compat.Validation("You are not authorized to view the details of this program.")
 	}
 	rows, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program",
@@ -98,31 +101,40 @@ func getProgramDetails(ctx context.Context, p *platform.Platform, name string) (
 		return nil, err
 	}
 	prog := rows[0]
-	courses, err := p.Store.Pluck(ctx, q, "LMS Program Course", "course", store.Eq(map[string]any{"parent": name}))
+	prog["is_enrolled"] = isMember
+	if isMember {
+		var progress any = 0
+		if r, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program Member", Fields: []string{"progress"},
+			Filters: store.Eq(map[string]any{"parent": name, "member": user}), Limit: 1}); err == nil && len(r) > 0 && r[0]["progress"] != nil {
+			progress = r[0]["progress"]
+		}
+		prog["progress"] = progress
+	}
+	courseRows, err := p.Store.List(ctx, q, store.ListQuery{
+		Doctype: "LMS Program Course",
+		Fields:  []string{"course"},
+		Filters: store.Eq(map[string]any{"parent": name}),
+		OrderBy: "idx asc",
+	})
 	if err != nil {
 		return nil, err
 	}
 	list := []document.Doc{}
 	previous := 0.0
-	for i, c := range courses {
-		d, err := courseDetails(ctx, p, c)
+	for _, cr := range courseRows {
+		d, err := courseDetails(ctx, p, cr.Str("course"))
 		if err != nil {
 			return nil, err
 		}
-		d["eligible"] = i == 0 || previous == 100
+		if len(d) == 0 {
+			continue
+		}
+		d["eligible"] = len(list) == 0 || previous >= 100
 		previous = 0
 		if m, ok := d["membership"].(document.Doc); ok {
 			previous = m.Float("progress")
 		}
 		list = append(list, d)
-		if !actor.From(ctx).IsGuest() {
-			var progress any
-			if r, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program Member", Fields: []string{"progress"},
-				Filters: store.Eq(map[string]any{"parent": name, "member": user}), Limit: 1}); err == nil && len(r) > 0 {
-				progress = r[0]["progress"]
-			}
-			prog["progress"] = progress
-		}
 	}
 	prog["courses"] = list
 	return prog, nil
@@ -130,17 +142,47 @@ func getProgramDetails(ctx context.Context, p *platform.Platform, name string) (
 
 // enrollInProgram ports utils.enroll_in_program.
 func enrollInProgram(ctx context.Context, p *platform.Platform, program string) error {
+	act := actor.From(ctx)
+	if act.IsGuest() {
+		return compat.Validation("Please login to enroll in a program.")
+	}
 	if !exists(ctx, p, `SELECT 1 FROM lms_program WHERE name = $1 AND published = 1`, program) {
 		return compat.Validation("You cannot enroll in an unpublished program.")
 	}
-	user := actor.From(ctx).User
+	user := act.User
 	if exists(ctx, p, `SELECT 1 FROM lms_program_member WHERE parent = $1 AND member = $2`, program, user) {
 		return nil
 	}
 	// Python saves the row under parentfield "members", which LMS Program does not
 	// have; the row is stored under program_members so the program counts it.
-	_, err := p.Model.Insert(model.Sudo(ctx), document.Doc{"doctype": "LMS Program Member", "parent": program,
-		"parenttype": "LMS Program", "parentfield": "program_members", "member": user})
+	if _, err := p.Model.Insert(model.Sudo(ctx), document.Doc{"doctype": "LMS Program Member", "parent": program,
+		"parenttype": "LMS Program", "parentfield": "program_members", "member": user}); err != nil {
+		return err
+	}
+	return syncProgramMemberProgress(ctx, p, program, user)
+}
+
+func syncProgramMemberProgress(ctx context.Context, p *platform.Platform, program, member string) error {
+	q := p.Model.DB(ctx)
+	rows, err := p.Store.List(ctx, q, store.ListQuery{
+		Doctype: "LMS Program Course",
+		Fields:  []string{"course"},
+		Filters: store.Eq(map[string]any{"parent": program}),
+		OrderBy: "idx asc",
+	})
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	total := 0.0
+	for _, r := range rows {
+		var v *float64
+		_ = q.QueryRow(ctx, `SELECT progress FROM lms_enrollment WHERE course = $1 AND member = $2 ORDER BY creation LIMIT 1`, r.Str("course"), member).Scan(&v)
+		if v != nil {
+			total += *v
+		}
+	}
+	avg := math.Ceil(total / float64(len(rows)))
+	_, err = q.Exec(ctx, `UPDATE lms_program_member SET progress = $3 WHERE parent = $1 AND member = $2`, program, member, avg)
 	return err
 }
 

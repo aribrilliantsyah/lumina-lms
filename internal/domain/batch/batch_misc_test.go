@@ -100,6 +100,17 @@ func TestPrograms(t *testing.T) {
 
 	stu.Fail(t, "lms.lms.utils.get_program_details", map[string]any{"program_name": draft}, "ValidationError")
 	stu.Fail(t, "lms.lms.utils.enroll_in_program", map[string]any{"program": draft}, "ValidationError")
+	env.Guest().Fail(t, "lms.lms.utils.enroll_in_program", map[string]any{"program": pub}, "AuthenticationError")
+
+	// Before enrolling, a student can inspect a published program (e.g. from /lms/programs/:name)
+	// and sees is_enrolled=false with ordered courses.
+	var preview map[string]any
+	stu.Call(t, "lms.lms.utils.get_program_details", map[string]any{"program_name": pub}, &preview)
+	require.Equal(t, false, preview["is_enrolled"])
+	require.Len(t, preview["courses"].([]any), 2)
+	require.Equal(t, c1, preview["courses"].([]any)[0].(map[string]any)["name"])
+	require.Equal(t, c2, preview["courses"].([]any)[1].(map[string]any)["name"])
+
 	stu.Call(t, "lms.lms.utils.enroll_in_program", map[string]any{"program": pub}, nil)
 	stu.Call(t, "lms.lms.utils.enroll_in_program", map[string]any{"program": pub}, nil)
 	require.EqualValues(t, 1, env.Get(t, "LMS Program", pub).Int("member_count"))
@@ -112,9 +123,26 @@ func TestPrograms(t *testing.T) {
 	stu.Call(t, "lms.lms.utils.get_program_details", map[string]any{"program_name": pub}, &details)
 	courses := details["courses"].([]any)
 	require.Len(t, courses, 2)
+	require.Equal(t, true, details["is_enrolled"])
 	require.Equal(t, true, courses[0].(map[string]any)["eligible"])
 	require.Equal(t, false, courses[1].(map[string]any)["eligible"])
 	require.Contains(t, details, "progress")
+
+	// Program whose title has spaces (e.g. "AI Destination") and pre-completed course syncs initial progress.
+	progWithSpaces := env.InsertAs(t, author, document.Doc{"doctype": "LMS Program", "title": "AI Destination", "published": 1,
+		"enforce_course_order": 1, "program_courses": []any{map[string]any{"course": c1}, map[string]any{"course": c2}}}).Name()
+	require.Equal(t, "AI Destination", progWithSpaces)
+	_, err = env.P.Pool.Exec(env.Ctx, `INSERT INTO lms_enrollment (name, creation, modified, modified_by, owner, course, member, member_type, progress)
+		VALUES ('ENR-PRE-1', now(), now(), $1, $1, $2, $1, 'Student', 100)`, student, c1)
+	require.NoError(t, err)
+	stu.Call(t, "lms.lms.utils.enroll_in_program", map[string]any{"program": progWithSpaces}, nil)
+	var spaceDetails map[string]any
+	stu.Call(t, "lms.lms.utils.get_program_details", map[string]any{"program_name": progWithSpaces}, &spaceDetails)
+	require.Equal(t, true, spaceDetails["is_enrolled"])
+	require.EqualValues(t, 50, spaceDetails["progress"])
+	spaceCourses := spaceDetails["courses"].([]any)
+	require.Equal(t, true, spaceCourses[0].(map[string]any)["eligible"])
+	require.Equal(t, true, spaceCourses[1].(map[string]any)["eligible"])
 }
 
 func TestBatchCourseClientInsertAndBatchUpdate(t *testing.T) {
