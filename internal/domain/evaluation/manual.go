@@ -9,7 +9,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -246,11 +245,10 @@ func uploadedPDF(c *echo.Context, f *files.Files, doc document.Doc) (bool, error
 	if doc.Str("source") != sourceUploaded || doc.Str("certificate_file") == "" || f == nil {
 		return false, nil
 	}
-	path := f.PathFor(doc.Str("certificate_file"))
-	if path == "" {
+	if f.PathFor(doc.Str("certificate_file")) == "" {
 		return true, compat.Validation("The uploaded certificate file is not stored on this server.")
 	}
-	b, err := os.ReadFile(path)
+	b, _, err := f.ReadBytes(c.Request().Context(), doc.Str("certificate_file"))
 	if err != nil {
 		return true, compat.Validation("The uploaded certificate file is missing.")
 	}

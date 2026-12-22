@@ -152,12 +152,13 @@ const hasLanguageChanged = computed(
 const updateProfile = createResource({
 	url: 'frappe.client.set_value',
 	makeParams() {
+		const { image, ...fields } = profile
 		return {
 			doctype: 'User',
 			name: user.data?.name,
 			fieldname: {
-				user_image: profile.image || null,
-				...profile,
+				user_image: image || null,
+				...fields,
 			},
 		}
 	},
@@ -195,6 +196,7 @@ const saveProfile = () => {
 				// payload, and the page behind this one is now visible, so it would
 				// render a half-shaped profile for the tick before the reload lands.
 				props.profile?.reload()
+				user.reload?.()
 				toast.success(__('Profile updated successfully'))
 				if (languageChanged) {
 					// A language change only takes effect after the whole SPA reloads,

@@ -1,7 +1,7 @@
 <template>
 	<div class="flex flex-col gap-1.5">
 		<span v-if="label" class="px-1.5 text-xs-medium text-ink-gray-5">
-			{{ label }}
+			{{ __(label) }}
 		</span>
 		<div
 			class="flex flex-col overflow-hidden rounded-7 border border-outline-gray-1 bg-surface-base"

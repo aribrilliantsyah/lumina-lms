@@ -53,7 +53,7 @@ func getPrograms(ctx context.Context, p *platform.Platform) (any, error) {
 	seen := map[string]bool{}
 	for _, m := range members {
 		prog := document.Doc{"name": m["parent"], "progress": m["progress"]}
-		rows, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count"},
+		rows, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count", "enforce_course_order"},
 			Filters: store.Eq(map[string]any{"name": m.Str("parent")}), Limit: 1})
 		if err != nil {
 			return nil, err
@@ -67,7 +67,7 @@ func getPrograms(ctx context.Context, p *platform.Platform) (any, error) {
 		seen[m.Str("parent")] = true
 		enrolled = append(enrolled, prog)
 	}
-	published, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count"},
+	published, err := p.Store.List(ctx, q, store.ListQuery{Doctype: "LMS Program", Fields: []string{"name", "course_count", "member_count", "enforce_course_order"},
 		Filters: store.Eq(map[string]any{"published": 1})})
 	if err != nil {
 		return nil, err

@@ -12,6 +12,15 @@
 			>
 				{{ logInLabel }}
 			</a>
+			<button
+				type="button"
+				data-testid="mobile-guest-language"
+				class="mt-2 inline-flex items-center gap-2 rounded-5 border border-outline-gray-2 px-3 py-1.5 text-p-sm text-ink-gray-7"
+				@click="showLanguage = true"
+			>
+				<span class="lucide-languages size-4" aria-hidden="true" />
+				<span>{{ __('Language') }}: {{ currentLanguage.toUpperCase() }}</span>
+			</button>
 		</div>
 
 		<template v-else>
@@ -65,6 +74,19 @@
 				/>
 			</div>
 		</BottomSheet>
+
+		<BottomSheet
+			:model-value="showLanguage"
+			:title="languageSheetTitle"
+			@update:model-value="showLanguage = false"
+		>
+			<div data-testid="language-sheet" class="px-3">
+				<SettingsRowList
+					:groups="buildLanguageRows(currentLanguage)"
+					@action="chooseLanguage"
+				/>
+			</div>
+		</BottomSheet>
 	</MobilePageLayout>
 </template>
 
@@ -84,6 +106,11 @@ import { safeUrl } from '@/utils/safeUrl'
 import { setThemePreference, themePreference } from '@/utils/theme'
 import type { ThemePreference } from '@/utils/theme'
 import {
+	currentLanguage,
+	setLanguage,
+	type Language,
+} from '@/utils/language'
+import {
 	ensureMobileNavLinks,
 	otherLinks,
 	sidebarLinks,
@@ -100,7 +127,9 @@ import SettingsRowList from '@/components/Layouts/settings/mobile/SettingsRowLis
 import { buildYouRows } from '@/components/Settings/Mobile/mobileRows'
 import {
 	buildAppearanceRows,
+	buildLanguageRows,
 	COLOUR_MODE_ACTION,
+	LANGUAGE_ACTION,
 	type SettingsUser,
 } from '@/components/Settings/Mobile/mobileRows'
 
@@ -173,6 +202,7 @@ const groups = computed(() =>
 		otherLinks: otherLinks.value,
 		primaryLabels: primaryLabels.value,
 		themePreference: themePreference.value,
+		language: currentLanguage.value,
 		unreadCount: unreadCount.value,
 		hasRoute: (name: string) => router.hasRoute(name),
 	})
@@ -203,11 +233,15 @@ watch(
 onMounted(() => loadUnreadCount())
 
 const showColourMode = ref(false)
+const showLanguage = ref(false)
 
 // Called from script rather than inline in the template: a `<script setup>`
 // template resolves only what the component exposes.
-const colourModeSheetTitle = __('Colour mode')
-const colourModeSheetDescription = __('Applies to this device only.')
+const colourModeSheetTitle = computed(() => __('Colour mode'))
+const colourModeSheetDescription = computed(() =>
+	__('Applies to this device only.')
+)
+const languageSheetTitle = computed(() => __('Language'))
 
 // The block's one control, and why the avatar and name above it are inert: a
 // single link carrying its own visible text has the accessible name "View
@@ -221,7 +255,7 @@ const colourModeSheetDescription = __('Applies to this device only.')
 //
 // The named route rather than `/user/${username}`: the router encodes the
 // parameter, and a username is user-supplied.
-const viewProfileLabel = __('View profile')
+const viewProfileLabel = computed(() => __('View profile'))
 
 // `px-3` is the compensation LessonForm and PageBody's filters sheet also make:
 // BottomSheet's body is px-2 against a px-5 header, so a caller adds 12px to
@@ -230,17 +264,23 @@ const viewProfileLabel = __('View profile')
 // A plain <a>, not a router link: /login is Frappe's own server-rendered page,
 // outside the SPA — the same reason MobileLayout's Log in tab uses
 // `window.location`.
-const signedOutPrompt = __('Log in to see your account.')
-const logInLabel = __('Log in')
+const signedOutPrompt = computed(() => __('Log in to see your account.'))
+const logInLabel = computed(() => __('Log in'))
 
 const chooseColourMode = (mode: string): void => {
 	setThemePreference(mode as ThemePreference)
 	showColourMode.value = false
 }
 
+const chooseLanguage = (lang: string): void => {
+	void setLanguage(lang as Language)
+	showLanguage.value = false
+}
+
 const activate = (action: string): void => {
 	if (action === 'notifications') toggleNotifications()
 	else if (action === COLOUR_MODE_ACTION) showColourMode.value = true
+	else if (action === LANGUAGE_ACTION) showLanguage.value = true
 	else if (action === 'logout') logout.submit()
 }
 

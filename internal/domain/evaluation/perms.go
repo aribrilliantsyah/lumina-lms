@@ -76,7 +76,7 @@ func certificateHasPermission(ctx context.Context, p *platform.Platform, a actor
 	if !isReadPType(pt) {
 		return false
 	}
-	return doc.Bool("published")
+	return doc.Bool("published") || doc.Str("member") == a.User
 }
 
 // isAssignedEvaluator: scope comes from the stored row, never from the caller's copy.
@@ -143,7 +143,7 @@ func registerPermissions(p *platform.Platform) {
 		if a.HasAnyRole(common.RoleModerator, common.RoleInstructor, common.RoleEvaluator) {
 			return nil, nil
 		}
-		return sq.Expr(`"lms_certificate"."published" = 1`), nil
+		return sq.Expr(`("lms_certificate"."published" = 1 OR "lms_certificate"."member" = ?)`, a.User), nil
 	})
 	p.Perm.RegisterHasPermission("LMS Certificate Evaluation", func(ctx context.Context, a actor.Actor, doc document.Doc, pt perm.PType) bool {
 		return evaluationHasPermission(ctx, p, a, doc, pt)

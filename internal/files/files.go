@@ -67,6 +67,57 @@ func (f *Files) PathFor(fileURL string) string {
 	return ""
 }
 
+// s3KeyFor maps a /files/... or /private/files/... URL to its S3 object key.
+func s3KeyFor(fileURL string) (string, string) {
+	u := strings.SplitN(fileURL, "?", 2)[0]
+	switch {
+	case strings.HasPrefix(u, "/files/"):
+		rel := strings.TrimPrefix(u, "/files/")
+		return "lms/public/" + strings.TrimLeft(path.Clean("/"+rel), "/"), filepath.Ext(rel)
+	case strings.HasPrefix(u, "/private/files/"):
+		rel := strings.TrimPrefix(u, "/private/files/")
+		return "lms/private/" + strings.TrimLeft(path.Clean("/"+rel), "/"), filepath.Ext(rel)
+	}
+	return "", ""
+}
+
+// ReadBytes reads a local or S3-backed file URL and returns its bytes and MIME content-type.
+func (f *Files) ReadBytes(ctx context.Context, fileURL string) ([]byte, string, error) {
+	p := f.PathFor(fileURL)
+	if p == "" {
+		return nil, "", os.ErrNotExist
+	}
+	ext := filepath.Ext(strings.SplitN(fileURL, "?", 2)[0])
+	if data, err := os.ReadFile(p); err == nil {
+		ct := mime.TypeByExtension(ext)
+		if ct == "" {
+			ct = http.DetectContentType(data)
+		}
+		return data, ct, nil
+	}
+	if f.S3 != nil {
+		if key, keyExt := s3KeyFor(fileURL); key != "" {
+			body, ct, err := f.S3.Get(ctx, key)
+			if err != nil {
+				return nil, "", err
+			}
+			defer body.Close()
+			data, err := io.ReadAll(io.LimitReader(body, MaxUpload+1))
+			if err != nil {
+				return nil, "", err
+			}
+			if ct == "" {
+				ct = mime.TypeByExtension(keyExt)
+			}
+			if ct == "" {
+				ct = http.DetectContentType(data)
+			}
+			return data, ct, nil
+		}
+	}
+	return nil, "", os.ErrNotExist
+}
+
 func (f *Files) safeJoin(root, rel string) string {
 	clean := path.Clean("/" + rel)
 	p := filepath.Join(root, filepath.FromSlash(clean))

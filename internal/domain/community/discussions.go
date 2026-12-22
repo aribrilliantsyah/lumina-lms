@@ -28,7 +28,7 @@ const (
 )
 
 var profileFields = []string{"first_name", "last_name", "full_name", "name", "username", "user_image", "bio", "headline",
-	"language", "cover_image", "open_to", "linkedin", "github", "twitter"}
+	"language", "cover_image", "open_to", "linkedin", "github", "twitter", "creation"}
 
 func registerProfile(p *platform.Platform) {
 	p.Methods.Add("lms.lms.api.get_profile_details", func(c *echo.Context, a compat.Args) (any, error) {
@@ -68,11 +68,112 @@ func profileDetails(ctx context.Context, p *platform.Platform, a compat.Args) (a
 	if err != nil {
 		return nil, err
 	}
-	if !own && !common.UserHasRole(ctx, q, ac.User, common.RoleModerator) {
+	isModerator := common.UserHasRole(ctx, q, ac.User, common.RoleModerator)
+	if !own && !isModerator {
 		roles = slices.DeleteFunc(roles, func(r string) bool { return !slices.Contains(lmsRoles, r) })
 	}
 	details["roles"] = roles
+	stats, err := profileStats(ctx, p, details.Name())
+	if err != nil {
+		return nil, err
+	}
+	details["stats"] = stats
+	taught, err := profileTaughtCourses(ctx, q, details.Name())
+	if err != nil {
+		return nil, err
+	}
+	details["taught_courses"] = taught
+	if own || isModerator {
+		enrolled, err := profileEnrolledCourses(ctx, q, details.Name())
+		if err != nil {
+			return nil, err
+		}
+		details["enrolled_courses"] = enrolled
+	}
 	return details, nil
+}
+
+func profileStats(ctx context.Context, p *platform.Platform, member string) (map[string]int64, error) {
+	queries := map[string]string{
+		"courses_enrolled":  `SELECT count(*) FROM lms_enrollment WHERE member = $1`,
+		"courses_completed": `SELECT count(*) FROM lms_enrollment WHERE member = $1 AND progress::text LIKE '%100%'`,
+		"batches_enrolled":  `SELECT count(*) FROM lms_batch_enrollment WHERE member = $1`,
+		"certificates":      `SELECT count(*) FROM lms_certificate WHERE member = $1`,
+		"badges":            `SELECT count(*) FROM lms_badge_assignment WHERE member = $1`,
+		"courses_taught":    `SELECT count(DISTINCT ci.parent) FROM course_instructor ci JOIN lms_course c ON ci.parent = c.name WHERE ci.instructor = $1 AND c.published = 1`,
+	}
+	stats := make(map[string]int64, len(queries))
+	for k, sql := range queries {
+		n, err := count(ctx, p, sql, member)
+		if err != nil {
+			return nil, err
+		}
+		stats[k] = n
+	}
+	return stats, nil
+}
+
+func profileTaughtCourses(ctx context.Context, q store.DB, member string) ([]map[string]any, error) {
+	rows, err := q.Query(ctx, `SELECT c.name, c.title, c.image, c.short_introduction
+		FROM course_instructor ci
+		JOIN lms_course c ON ci.parent = c.name
+		WHERE ci.instructor = $1 AND c.published = 1
+		GROUP BY c.name, c.title, c.image, c.short_introduction, c.published_on
+		ORDER BY c.published_on DESC NULLS LAST
+		LIMIT 6`, member)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var name, title, image, intro *string
+		if err := rows.Scan(&name, &title, &image, &intro); err != nil {
+			return nil, err
+		}
+		out = append(out, map[string]any{
+			"name":               derefStr(name),
+			"title":              derefStr(title),
+			"image":              derefStr(image),
+			"short_introduction": derefStr(intro),
+		})
+	}
+	return out, rows.Err()
+}
+
+func profileEnrolledCourses(ctx context.Context, q store.DB, member string) ([]map[string]any, error) {
+	rows, err := q.Query(ctx, `SELECT c.name, c.title, c.image, coalesce(e.progress, 0)
+		FROM lms_enrollment e
+		JOIN lms_course c ON e.course = c.name
+		WHERE e.member = $1
+		ORDER BY e.modified DESC
+		LIMIT 6`, member)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	for rows.Next() {
+		var name, title, image *string
+		var progress float64
+		if err := rows.Scan(&name, &title, &image, &progress); err != nil {
+			return nil, err
+		}
+		out = append(out, map[string]any{
+			"name":     derefStr(name),
+			"title":    derefStr(title),
+			"image":    derefStr(image),
+			"progress": progress,
+		})
+	}
+	return out, rows.Err()
+}
+
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // userRoles ports frappe.get_roles(user): Has Role rows plus the automatic roles.

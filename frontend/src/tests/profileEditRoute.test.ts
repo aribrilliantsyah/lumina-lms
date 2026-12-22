@@ -355,4 +355,25 @@ describe('the profile edit route', () => {
 		await flushPromises()
 		expect(wrapper.text()).not.toContain('Not Saved')
 	})
+
+	it('submits user_image without unknown image field on save', async () => {
+		const router = makeRouter()
+		await router.push(`/user/${USERNAME}/edit`)
+		const wrapper = mountForm(router, USERNAME)
+		await flushPromises()
+
+		const callArgs = createResourceMock.mock.calls.at(-1)?.[0] as {
+			url: string
+			makeParams: () => {
+				doctype: string
+				name: string
+				fieldname: Record<string, unknown>
+			}
+		}
+		expect(callArgs.url).toBe('frappe.client.set_value')
+		const params = callArgs.makeParams()
+		expect(params.fieldname).not.toHaveProperty('image')
+		expect(params.fieldname.user_image).toBe('/files/john.png')
+		expect(params.fieldname.first_name).toBe('John')
+	})
 })

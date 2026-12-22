@@ -63,22 +63,27 @@ func TestCertificates(t *testing.T) {
 		"instructors": []any{map[string]any{"instructor": instr}}}).Name()
 	st.Fail(t, "lms.lms.api.get_certification_details", map[string]any{"course": hidden}, "PermissionError")
 
-	// Certificate list: published only for students; categories from published rows.
+	// Certificate list: create_certificate publishes by default; unpublishing hides it from other students but not the owner.
 	var cats []map[string]any
 	st.Call(t, "lms.lms.api.get_certification_categories", nil, &cats)
-	require.Empty(t, cats)
+	require.Equal(t, []map[string]any{{"label": "Go 101", "value": "Go 101"}}, cats)
 	_, err := env.P.Store.Exists(env.Ctx, env.P.Model.DB(env.Ctx), "LMS Certificate", name)
 	require.NoError(t, err)
 	var list []map[string]any
-	env.Login(t, other).Call(t, "frappe.client.get_list", map[string]any{"doctype": "LMS Certificate", "fields": []string{"name"}}, &list)
-	require.Empty(t, list)
-	env.Login(t, modr).Call(t, "frappe.client.set_value", map[string]any{"doctype": "LMS Certificate", "name": name, "fieldname": "published", "value": 1}, nil)
-	st.Call(t, "lms.lms.api.get_certification_categories", nil, &cats)
-	require.Equal(t, []map[string]any{{"label": "Go 101", "value": "Go 101"}}, cats)
+	st.Call(t, "frappe.client.get_list", map[string]any{"doctype": "LMS Certificate", "fields": []string{"name"}, "filters": map[string]any{"member": stud}}, &list)
+	require.Len(t, list, 1)
+	require.Equal(t, name, list[0]["name"])
 	env.Login(t, other).Call(t, "frappe.client.get_list", map[string]any{"doctype": "LMS Certificate", "fields": []string{"name"}}, &list)
 	require.Len(t, list, 1)
+	env.Login(t, modr).Call(t, "frappe.client.set_value", map[string]any{"doctype": "LMS Certificate", "name": name, "fieldname": "published", "value": 0}, nil)
+	st.Call(t, "lms.lms.api.get_certification_categories", nil, &cats)
+	require.Empty(t, cats)
+	env.Login(t, other).Call(t, "frappe.client.get_list", map[string]any{"doctype": "LMS Certificate", "fields": []string{"name"}}, &list)
+	require.Empty(t, list)
+	st.Call(t, "frappe.client.get_list", map[string]any{"doctype": "LMS Certificate", "fields": []string{"name"}, "filters": map[string]any{"member": stud}}, &list)
+	require.Len(t, list, 1)
 	// A student may not write someone else's certificate.
-	env.Login(t, other).Fail(t, "frappe.client.set_value", map[string]any{"doctype": "LMS Certificate", "name": name, "fieldname": "published", "value": 0}, "PermissionError")
+	env.Login(t, other).Fail(t, "frappe.client.set_value", map[string]any{"doctype": "LMS Certificate", "name": name, "fieldname": "published", "value": 1}, "PermissionError")
 }
 
 func TestSaveEvaluationAndCertificateDetails(t *testing.T) {

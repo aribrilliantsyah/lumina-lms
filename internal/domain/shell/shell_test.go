@@ -141,3 +141,46 @@ func TestSidebarAndUploads(t *testing.T) {
 	resp, _ = env.Guest().GetURL(url)
 	require.Equal(t, 403, resp.StatusCode)
 }
+
+func TestUserCanEditOwnProfile(t *testing.T) {
+	env := apptest.New(t)
+	env.User(t, "s1@x.com", "LMS Student")
+	env.User(t, "s2@x.com", "LMS Student")
+
+	cl := env.Login(t, "s1@x.com")
+	var updated map[string]any
+	cl.Call(t, "frappe.client.set_value", map[string]any{
+		"doctype": "User",
+		"name":    "s1@x.com",
+		"fieldname": map[string]any{
+			"first_name": "Siti",
+			"last_name":  "Aminah",
+			"headline":   "Learner",
+			"bio":        "<p>Halo</p>",
+			"user_image": "/files/avatar.png",
+			"open_to":    "Work",
+			"linkedin":   "https://linkedin.com/in/siti",
+			"github":     "https://github.com/siti",
+			"twitter":    "https://twitter.com/siti",
+		},
+	}, &updated)
+	require.Equal(t, "Siti", updated["first_name"])
+	require.Equal(t, "Siti Aminah", updated["full_name"])
+	require.Equal(t, "<p>Halo</p>", updated["bio"])
+
+	// Cover image update via single-field set_value also works.
+	cl.Call(t, "frappe.client.set_value", map[string]any{
+		"doctype":   "User",
+		"name":      "s1@x.com",
+		"fieldname": "cover_image",
+		"value":     "/files/cover.png",
+	}, &updated)
+	require.Equal(t, "/files/cover.png", updated["cover_image"])
+
+	// Cannot edit another user's profile.
+	cl.Fail(t, "frappe.client.set_value", map[string]any{
+		"doctype":   "User",
+		"name":      "s2@x.com",
+		"fieldname": map[string]any{"first_name": "Hacked"},
+	}, "PermissionError")
+}

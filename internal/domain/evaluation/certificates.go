@@ -228,7 +228,7 @@ func createCertificate(ctx context.Context, p *platform.Platform, course string)
 	certTpl, _ := p.Store.Value(ctx, q, "LMS Course", course, "certificate_template")
 	return p.Model.Insert(model.Sudo(ctx), document.Doc{"doctype": "LMS Certificate", "member": user, "course": course,
 		"issue_date": compat.FormatDate(today(ctx, p)), "template": defaultCertificateTemplate(),
-		"certificate_template": nilIfEmpty(document.ToString(certTpl)), ignorePerms: 1})
+		"certificate_template": nilIfEmpty(document.ToString(certTpl)), "published": 1, ignorePerms: 1})
 }
 
 // defaultCertificateTemplate: the install sets the LMS Certificate default print format to "Certificate".

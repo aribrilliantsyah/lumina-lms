@@ -129,6 +129,7 @@ declare module 'vue' {
     ProfileSocialLinks: typeof import('./src/components/Profile/ProfileSocialLinks.vue')['default']
     ProgrammingExerciseModal: typeof import('./src/components/Modals/ProgrammingExerciseModal.vue')['default']
     ProgramProgressSummary: typeof import('./src/components/Programs/ProgramProgressSummary.vue')['default']
+    ProgramThumbnail: typeof import('./src/components/Programs/ProgramThumbnail.vue')['default']
     ProgressBar: typeof import('./src/components/ProgressBar.vue')['default']
     QRISCheckout: typeof import('./src/components/QRISCheckout.vue')['default']
     QRISMethods: typeof import('./src/components/Settings/QRIS/QRISMethods.vue')['default']

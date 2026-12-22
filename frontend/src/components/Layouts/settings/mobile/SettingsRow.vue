@@ -2,7 +2,7 @@
 	<component
 		:is="tag"
 		:type="tag === 'button' ? 'button' : undefined"
-		:aria-label="tag === 'button' ? label : undefined"
+		:aria-label="tag === 'button' ? __(label) : undefined"
 		:href="safeUrl(href)"
 		:target="opensInNewTab ? '_blank' : undefined"
 		:rel="opensInNewTab ? 'noopener noreferrer' : undefined"
@@ -15,14 +15,14 @@
 			aria-hidden="true"
 		/>
 		<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-			<span class="truncate text-p-base text-ink-gray-9">{{ label }}</span>
+			<span class="truncate text-p-base text-ink-gray-9">{{ __(label) }}</span>
 			<span v-if="opensInNewTab" class="sr-only">{{ newTabHint }}</span>
 			<span v-if="description" class="text-p-xs text-ink-gray-6">
-				{{ description }}
+				{{ __(description) }}
 			</span>
 		</span>
 		<span v-if="value" class="shrink-0 text-p-sm text-ink-gray-6">
-			{{ value }}
+			{{ __(value) }}
 		</span>
 		<slot name="control" />
 		<span
@@ -76,5 +76,5 @@ const tag = computed(() =>
 // stays in the tab, the way the desktop sidebar sends one.
 const opensInNewTab = computed(() => /^https?:\/\//i.test(safeHref.value || ''))
 
-const newTabHint = __('(opens in a new tab)')
+const newTabHint = computed(() => __('(opens in a new tab)'))
 </script>

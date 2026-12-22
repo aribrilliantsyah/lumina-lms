@@ -7,7 +7,7 @@
    "fieldname": "language",
    "fieldtype": "Data",
    "label": "Language",
-   "default": "en"
+   "default": "id"
   },
   {
    "fieldname": "time_zone",

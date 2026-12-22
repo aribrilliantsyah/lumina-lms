@@ -232,7 +232,7 @@ const breadcrumbs = computed(() => {
 			route: {
 				name: 'Profile',
 				params: {
-					username: user.doc?.username,
+					username: profile.data?.username || props.username,
 				},
 			},
 		},

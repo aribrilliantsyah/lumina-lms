@@ -25,6 +25,11 @@ import { call, SidebarHeader, toast } from 'frappe-ui'
 import { useRouter } from 'vue-router'
 import { convertToTitleCase } from '@/utils'
 import { setThemePreference, themePreference } from '@/utils/theme'
+import {
+	currentLanguage,
+	setLanguage,
+	SUPPORTED_LANGUAGES,
+} from '@/utils/language'
 import { usersStore } from '@/stores/user'
 import { useSettings } from '@/stores/settings'
 import { h, computed } from 'vue'
@@ -64,7 +69,7 @@ const userDropdownOptions = computed(() => {
 			options: [
 				{
 					icon: 'lucide-user',
-					label: 'My Profile',
+					label: __('My Profile'),
 					onClick: () => {
 						router.push(`/user/${userResource.data?.username}`)
 					},
@@ -100,8 +105,18 @@ const userDropdownOptions = computed(() => {
 					],
 				},
 				{
+					icon: 'lucide-languages',
+					label: __('Language'),
+					submenu: SUPPORTED_LANGUAGES.map((lang) => ({
+						label: lang.nativeLabel,
+						selected: currentLanguage.value === lang.code,
+						slots: themeCheck,
+						onClick: () => setLanguage(lang.code),
+					})),
+				},
+				{
 					icon: 'lucide-settings',
-					label: 'Settings',
+					label: __('Settings'),
 					onClick: () => {
 						pushSettingsHash(router)
 					},
@@ -129,7 +144,7 @@ const userDropdownOptions = computed(() => {
 					},
 				},
 				{
-					label: 'Clear Demo Data',
+					label: __('Clear Demo Data'),
 					icon: 'lucide-trash-2',
 					onClick: () => {
 						clearDemoDataConfirmation()
@@ -143,7 +158,7 @@ const userDropdownOptions = computed(() => {
 				},
 				{
 					icon: 'lucide-log-out',
-					label: 'Log out',
+					label: __('Log out'),
 					onClick: () => {
 						logout.submit().then(() => {
 							isLoggedIn = false
@@ -155,7 +170,7 @@ const userDropdownOptions = computed(() => {
 				},
 				{
 					icon: 'lucide-log-in',
-					label: 'Log in',
+					label: __('Log in'),
 					onClick: () => {
 						window.location.href = '/login'
 					},

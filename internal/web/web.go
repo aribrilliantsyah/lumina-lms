@@ -20,6 +20,7 @@ import (
 	"lms/internal/actor"
 	"lms/internal/auth"
 	"lms/internal/config"
+	"lms/internal/i18n"
 )
 
 //go:embed login.html
@@ -91,7 +92,7 @@ func (w *Web) RenderShell(c *echo.Context, appPath string) error {
 		"csrf_token":     auth.CSRFToken(ctx),
 		"site_name":      w.Cfg.SiteName,
 		"lms_path":       w.Cfg.LMSPath,
-		"lang":           "en",
+		"lang":           "id",
 		"text_direction": "ltr",
 		"date_format":    "dd-mm-yyyy",
 	}
@@ -115,6 +116,12 @@ func (w *Web) RenderShell(c *echo.Context, appPath string) error {
 		if f, ok := b["_favicon"].(string); ok && f != "" {
 			favicon = f
 		}
+	}
+	if ck, err := c.Cookie("lms_lang"); err == nil && (ck.Value == "id" || ck.Value == "en") {
+		boot["lang"] = ck.Value
+	}
+	if lang, _ := boot["lang"].(string); lang != "" {
+		boot["translatedMessages"] = i18n.Translations(lang)
 	}
 	if meta["title"] == nil {
 		meta["title"] = title

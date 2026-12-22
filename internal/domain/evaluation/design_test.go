@@ -2,11 +2,16 @@ package evaluation
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/flosch/pongo2/v6"
 	"github.com/stretchr/testify/require"
+
+	"lms/internal/config"
+	"lms/internal/files"
 )
 
 func TestCertificateDesignValidation(t *testing.T) {
@@ -28,7 +33,7 @@ func TestCertificateDesignTemplateRenders(t *testing.T) {
 	require.NoError(t, err)
 	tpl, err := pongo2.FromBytes(body)
 	require.NoError(t, err)
-	html, err := tpl.Execute(pongo2.Context{"doc": map[string]any{"design_json": "{}", "certificate_number": "CERT-2026-001"}, "design": certificateDesignContext(CertificateDesign{Layout: "frame", Accent: "#123456", Title: "Achievement"}, nil), "member": map[string]any{"full_name": "Learner"}, "course": map[string]any{"title": "Safety"}})
+	html, err := tpl.Execute(pongo2.Context{"doc": map[string]any{"design_json": "{}", "certificate_number": "CERT-2026-001"}, "design": certificateDesignContext(context.Background(), CertificateDesign{Layout: "frame", Accent: "#123456", Title: "Achievement"}, nil), "member": map[string]any{"full_name": "Learner"}, "course": map[string]any{"title": "Safety"}})
 	require.NoError(t, err)
 	require.Contains(t, html, "Achievement")
 	require.Contains(t, html, "Learner")
@@ -49,7 +54,7 @@ func TestCertificateDesignMultipleImages(t *testing.T) {
 	raw := `{"layout":"frame","paper":"A4 landscape","accent":"#123456","logos":[{"url":"/files/one.png"},{"url":"/files/two.png"}],"signatures":[{"name":"Director","title":"CEO","image":"/files/sign.png"}]}`
 	d, err := parseCertificateDesign(raw)
 	require.NoError(t, err)
-	context := certificateDesignContext(d, nil)
+	context := certificateDesignContext(context.Background(), d, nil)
 	require.Len(t, context["logos"], 2)
 	require.Len(t, context["signatures"], 1)
 	_, err = parseCertificateDesign(`{"layout":"frame","paper":"A4 landscape","accent":"#123456","signatures":[{"image":"https://evil.example/sign.png"}]}`)
@@ -110,7 +115,7 @@ func TestFullDakCertificateDesignParsingAndRendering(t *testing.T) {
 	require.Equal(t, "fixed", d.IssueDateSource)
 	require.Equal(t, "2026-08-17", d.FixedIssueDate)
 
-	ctxMap := certificateDesignContext(d, nil)
+	ctxMap := certificateDesignContext(context.Background(), d, nil)
 	require.Equal(t, "330mm 210mm", ctxMap["paper"])
 	require.Len(t, ctxMap["logos"], 1)
 	require.Len(t, ctxMap["signatures"], 2)
@@ -156,4 +161,50 @@ func TestFullDakCertificateDesignParsingAndRendering(t *testing.T) {
 		_, err := parseCertificateDesign(bad)
 		require.Error(t, err, bad)
 	}
+}
+
+func TestCertificateDesignS3AssetsAndBackgroundInference(t *testing.T) {
+	pngBytes := []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/lms/lms/public/bg.png", "/lms/lms/public/logo.png", "/lms/lms/public/ttd.png":
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write(pngBytes)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	f := files.New(nil, t.TempDir())
+	f.S3 = files.NewS3(config.Config{
+		S3Endpoint:       srv.URL,
+		S3Region:         "us-east-1",
+		S3Bucket:         "lms",
+		S3AccessKey:      "test",
+		S3SecretKey:      "test",
+		S3ForcePathStyle: true,
+	})
+	require.NotNil(t, f.S3)
+
+	raw := `{
+		"backgroundPath": "/files/bg.png",
+		"logos": [{"id": "l1", "url": "/files/logo.png"}],
+		"signatures": [{"id": "s1", "signerName": "Ketua", "signatureUrl": "/files/ttd.png"}]
+	}`
+	d, err := parseCertificateDesign(raw)
+	require.NoError(t, err)
+	require.Equal(t, "background", d.DesignType)
+
+	ctxMap := certificateDesignContext(context.Background(), d, f)
+	bg, _ := ctxMap["background"].(string)
+	require.True(t, strings.HasPrefix(bg, "data:image/png;base64,"), "expected data URI for background, got %q", bg)
+
+	logos := ctxMap["logos"].([]map[string]any)
+	require.Len(t, logos, 1)
+	require.True(t, strings.HasPrefix(logos[0]["url"].(string), "data:image/png;base64,"))
+
+	sigs := ctxMap["signatures"].([]map[string]any)
+	require.Len(t, sigs, 1)
+	require.True(t, strings.HasPrefix(sigs[0]["image"].(string), "data:image/png;base64,"))
 }

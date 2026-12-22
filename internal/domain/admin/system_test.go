@@ -23,7 +23,7 @@ func TestSystemPreferences(t *testing.T) {
 	mod := e.Login(t, "m@x.com")
 	var out map[string]any
 	mod.Call(t, "lms.lms.api.get_system_preferences", nil, &out)
-	require.Equal(t, "en", out["language"])
+	require.Equal(t, "id", out["language"])
 	require.Contains(t, out["timezones"], "Asia/Jakarta")
 	mod.Fail(t, "lms.lms.api.set_system_preferences", map[string]any{"language": "de"}, "PermissionError")
 

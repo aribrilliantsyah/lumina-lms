@@ -53,24 +53,27 @@
 			<button
 				type="button"
 				@click="openForm(row.name)"
-				class="block w-full cursor-pointer space-y-2 rounded-5 border p-3 text-start hover:border-outline-gray-3"
+				class="flex w-full flex-col overflow-hidden rounded-5 border text-start hover:border-outline-gray-3 cursor-pointer"
 			>
-				<div class="text-lg-semibold text-ink-gray-9">
-					{{ row.name }}
-				</div>
-				<div class="flex items-center gap-x-2 text-ink-gray-7">
-					<span class="lucide-book-open size-4" />
-					<span>
-						{{ row.course_count }}
-						{{ row.course_count == 1 ? __('Course') : __('Courses') }}
-					</span>
-				</div>
-				<div class="flex items-center gap-x-2 text-ink-gray-7">
-					<span class="lucide-user size-4" />
-					<span>
-						{{ row.member_count || 0 }}
-						{{ row.member_count == 1 ? __('member') : __('members') }}
-					</span>
+				<ProgramThumbnail :enforce-course-order="row.enforce_course_order" />
+				<div class="w-full space-y-2 p-3">
+					<div class="text-lg-semibold text-ink-gray-9">
+						{{ row.name }}
+					</div>
+					<div class="flex items-center gap-x-2 text-ink-gray-7">
+						<span class="lucide-book-open size-4" />
+						<span>
+							{{ row.course_count }}
+							{{ row.course_count == 1 ? __('Course') : __('Courses') }}
+						</span>
+					</div>
+					<div class="flex items-center gap-x-2 text-ink-gray-7">
+						<span class="lucide-user size-4" />
+						<span>
+							{{ row.member_count || 0 }}
+							{{ row.member_count == 1 ? __('member') : __('members') }}
+						</span>
+					</div>
 				</div>
 			</button>
 		</template>
@@ -97,6 +100,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { sessionStore } from '@/stores/session'
 import PageHeader from '@/components/Layouts/pages/PageHeader.vue'
 import ListPage from '@/components/Layouts/pages/ListPage.vue'
+import ProgramThumbnail from '@/components/Programs/ProgramThumbnail.vue'
 import StudentPrograms from '@/pages/Programs/StudentPrograms.vue'
 import { openFormRoute } from '@/composables/useFormRoute'
 

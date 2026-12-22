@@ -1,14 +1,14 @@
-import { createResource } from 'frappe-ui'
+import { initLanguage, translatedMessages } from '@/utils/language'
 
 export default function translationPlugin(app) {
 	app.config.globalProperties.__ = translate
 	window.__ = translate
-	if (!window.translatedMessages) fetchTranslations()
+	initLanguage()
 }
 
 function translate(message) {
-	let translatedMessages = window.translatedMessages || {}
-	let translatedMessage = translatedMessages[message] || message
+	let messages = translatedMessages.value || window.translatedMessages || {}
+	let translatedMessage = messages[message] || message
 
 	const hasPlaceholders = /{\d+}/.test(message)
 	if (!hasPlaceholders) {
@@ -26,15 +26,4 @@ function translate(message) {
 			)
 		},
 	}
-}
-
-function fetchTranslations(lang) {
-	createResource({
-		url: 'lms.lms.api.get_translations',
-		cache: 'translations',
-		auto: true,
-		transform: (data) => {
-			window.translatedMessages = data
-		},
-	})
 }

@@ -17,33 +17,36 @@
 						v-for="program in data"
 						:key="program.name"
 						@click="openDetails(program.name, category)"
-						class="block w-full border rounded-5 p-3 hover:border-outline-gray-3 cursor-pointer text-start"
+						class="flex w-full flex-col overflow-hidden rounded-5 border hover:border-outline-gray-3 cursor-pointer text-start"
 					>
-						<div class="text-lg-semibold text-ink-gray-9 mb-2">
-							{{ program.name }}
-						</div>
-
-						<div class="flex items-center gap-x-5 text-sm text-ink-gray-7">
-							<div class="flex items-center gap-x-1">
-								<span class="lucide-book-open size-3" />
-								<span>
-									{{ program.course_count }}
-									{{ program.course_count == 1 ? __('course') : __('courses') }}
-								</span>
+						<ProgramThumbnail :enforce-course-order="program.enforce_course_order" />
+						<div class="w-full p-3">
+							<div class="text-lg-semibold text-ink-gray-9 mb-2">
+								{{ program.name }}
 							</div>
-							<div class="flex items-center gap-x-1">
-								<span class="lucide-user size-4" />
-								<span>
-									{{ program.member_count || 0 }}
-									{{ program.member_count == 1 ? __('member') : __('members') }}
-								</span>
-							</div>
-						</div>
 
-						<div v-if="Object.keys(program).includes('progress')" class="mt-5">
-							<ProgressBar :progress="program.progress" />
-							<div class="text-sm text-ink-gray-7 mt-1">
-								{{ Math.ceil(program.progress) }}% {{ __('completed') }}
+							<div class="flex items-center gap-x-5 text-sm text-ink-gray-7">
+								<div class="flex items-center gap-x-1">
+									<span class="lucide-book-open size-3" />
+									<span>
+										{{ program.course_count }}
+										{{ program.course_count == 1 ? __('course') : __('courses') }}
+									</span>
+								</div>
+								<div class="flex items-center gap-x-1">
+									<span class="lucide-user size-4" />
+									<span>
+										{{ program.member_count || 0 }}
+										{{ program.member_count == 1 ? __('member') : __('members') }}
+									</span>
+								</div>
+							</div>
+
+							<div v-if="Object.keys(program).includes('progress')" class="mt-5">
+								<ProgressBar :progress="program.progress" />
+								<div class="text-sm text-ink-gray-7 mt-1">
+									{{ Math.ceil(program.progress) }}% {{ __('completed') }}
+								</div>
 							</div>
 						</div>
 					</button>
@@ -65,6 +68,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { convertToTitleCase } from '@/utils'
 import ProgressBar from '@/components/ProgressBar.vue'
+import ProgramThumbnail from '@/components/Programs/ProgramThumbnail.vue'
 import EmptyStateLayout from '@/components/Layouts/EmptyStateLayout.vue'
 import { openFormRoute } from '@/composables/useFormRoute'
 

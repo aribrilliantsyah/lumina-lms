@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { ThemePreference } from '@/utils/theme'
+import { SUPPORTED_LANGUAGES, type Language } from '@/utils/language'
 import { overflowLinks, sectionFor, type NavLink } from '@/utils/mobileNav'
 import type { FieldsSection } from '@/types/settingsSchema'
 
@@ -69,6 +70,32 @@ const COLOUR_MODE_LABELS: Record<string, string> = {
 }
 
 export const COLOUR_MODE_ACTION = 'colour-mode'
+export const LANGUAGE_ACTION = 'language'
+
+const LANGUAGE_LABELS: Record<Language, string> = {
+	id: 'Bahasa Indonesia',
+	en: 'English',
+}
+
+export const languageRow = (language: Language): MobileRow => ({
+	key: 'language',
+	label: 'Language',
+	icon: 'lucide-languages',
+	value: LANGUAGE_LABELS[language] || 'Bahasa Indonesia',
+	action: LANGUAGE_ACTION,
+})
+
+export const buildLanguageRows = (language: Language): MobileRowGroup[] => [
+	{
+		key: 'language',
+		rows: SUPPORTED_LANGUAGES.map((lang) => ({
+			key: lang.code,
+			label: lang.nativeLabel,
+			action: lang.code,
+			selected: language === lang.code,
+		})),
+	},
+]
 
 // Exported because the You page lists this row. It reports being picked
 // rather than routing somewhere: the picker is a sheet, not a page that
@@ -173,6 +200,7 @@ export const buildYouRows = (options: {
 	otherLinks: readonly NavLink[]
 	primaryLabels: readonly string[]
 	themePreference: ThemePreference
+	language?: Language
 	unreadCount?: number
 	/**
 	 * `router.hasRoute`. Required rather than defaulted: a default of "yes,
@@ -185,6 +213,7 @@ export const buildYouRows = (options: {
 		otherLinks,
 		primaryLabels,
 		themePreference,
+		language = 'id',
 		unreadCount,
 		hasRoute,
 	} = options
@@ -220,6 +249,7 @@ export const buildYouRows = (options: {
 	}
 
 	settingsRows.push(colourModeRow(themePreference))
+	settingsRows.push(languageRow(language))
 	settingsRows.push({
 		key: 'Log out',
 		label: 'Log out',

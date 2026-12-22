@@ -348,6 +348,9 @@ func parseCertificateDesign(raw string) (CertificateDesign, error) {
 	}
 	d.BackgroundPath = bg
 	d.Background = bg
+	if parsed.DesignType == "" && bg != "" {
+		d.DesignType = "background"
+	}
 	d.BackgroundScale = parsed.BackgroundScale
 	d.BackgroundOffsetX = parsed.BackgroundOffsetX
 	d.BackgroundOffsetY = parsed.BackgroundOffsetY
@@ -641,7 +644,7 @@ func buildTextCSS(key string, st normalizedTextStyle, fallbackColor string) stri
 	return strings.Join(parts, ";")
 }
 
-func certificateDesignContext(d CertificateDesign, f *files.Files) map[string]any {
+func certificateDesignContext(ctx context.Context, d CertificateDesign, f *files.Files) map[string]any {
 	paper := d.paperSpec()
 	pal := d.palette()
 	tplKey := d.TemplateKey
@@ -664,7 +667,7 @@ func certificateDesignContext(d CertificateDesign, f *files.Files) map[string]an
 	darkNoPanel := !showPanel && d.TemplateColor == "navy"
 
 	bgURL := firstNonEmptyStr(d.BackgroundPath, d.Background)
-	bgLocal := localAsset(f, bgURL)
+	bgLocal := localAsset(ctx, f, bgURL)
 	bgScale := d.BackgroundScale
 	if bgScale <= 0 {
 		bgScale = 1
@@ -732,7 +735,7 @@ func certificateDesignContext(d CertificateDesign, f *files.Files) map[string]an
 		}
 		style := fmt.Sprintf("left:%.2f%%;top:%.2f%%;max-width:96pt;max-height:48pt;width:auto;height:auto;transform:translate(-50%%,-50%%) scale(%.2f);transform-origin:center;", ox, oy, scale)
 		logos = append(logos, map[string]any{
-			"url":   localAsset(f, rawURL),
+			"url":   localAsset(ctx, f, rawURL),
 			"style": style,
 		})
 	}
@@ -757,7 +760,7 @@ func certificateDesignContext(d CertificateDesign, f *files.Files) map[string]an
 		if sig.SignatureScale != nil {
 			scale = clampFloat(*sig.SignatureScale, 0.3, 3.0)
 		}
-		imgURL := localAsset(f, sig.effectiveImage())
+		imgURL := localAsset(ctx, f, sig.effectiveImage())
 		order := ""
 		if len(sigSources) == 2 && sigLayout == "left_right" {
 			if i == 0 {
@@ -843,8 +846,8 @@ func certificateDesignContext(d CertificateDesign, f *files.Files) map[string]an
 		"content_align_style":  contentAlign,
 		"background":           bgLocal,
 		"background_transform": bgTransform,
-		"design_logo":          localAsset(f, d.Logo),
-		"signature":            localAsset(f, d.Signature),
+		"design_logo":          localAsset(ctx, f, d.Logo),
+		"signature":            localAsset(ctx, f, d.Signature),
 		"organization":         firstNonEmptyStr(d.OrganizationName, d.Organization),
 		"title":                firstNonEmptyStr(d.TitleText, d.Title),
 		"body":                 firstNonEmptyStr(d.BodyText, d.Body),

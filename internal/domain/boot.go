@@ -56,10 +56,12 @@ func Boot(p *platform.Platform) web.BootFn {
 		ws, _ := p.Store.GetSingle(ctx, q, "Website Settings")
 		ss, _ := p.Store.GetSingle(ctx, q, "System Settings")
 		ls, _ := p.Store.GetSingle(ctx, q, "LMS Settings")
-		lang := "en"
+		lang := "id"
 		if !a.IsGuest() {
 			if v, err := p.Store.Value(ctx, q, "User", a.User, "language"); err == nil && document.ToString(v) != "" {
 				lang = document.ToString(v)
+			} else if ss.Str("language") != "" {
+				lang = ss.Str("language")
 			}
 		} else if ss.Str("language") != "" {
 			lang = ss.Str("language")

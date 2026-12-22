@@ -87,9 +87,42 @@ func Register(p *platform.Platform, _ *files.Files) error {
 	r.AddGuest("lms.lms.api.get_sidebar_settings", func(c *echo.Context, _ compat.Args) (any, error) {
 		return SidebarSettings(c.Request().Context(), p)
 	})
-	r.AddGuest("lms.lms.api.get_translations", func(c *echo.Context, _ compat.Args) (any, error) {
+	r.AddGuest("lms.lms.api.get_translations", func(c *echo.Context, a compat.Args) (any, error) {
 		ctx := c.Request().Context()
-		return i18n.Translations(UserLanguage(ctx, p)), nil
+		lang := a.String("lang")
+		if lang == "" {
+			if ck, err := c.Cookie("lms_lang"); err == nil && (ck.Value == "id" || ck.Value == "en") {
+				lang = ck.Value
+			}
+		}
+		if lang == "" {
+			lang = UserLanguage(ctx, p)
+		}
+		return i18n.Translations(lang), nil
+	})
+	r.AddGuest("lms.lms.api.set_user_language", func(c *echo.Context, a compat.Args) (any, error) {
+		ctx := c.Request().Context()
+		lang := a.String("language")
+		if lang != "id" && lang != "en" {
+			return nil, compat.Validation("Unsupported language: %s", lang)
+		}
+		c.SetCookie(&http.Cookie{
+			Name:     "lms_lang",
+			Value:    lang,
+			Path:     "/",
+			MaxAge:   365 * 24 * 60 * 60,
+			SameSite: http.SameSiteLaxMode,
+		})
+		ac := actor.From(ctx)
+		if !ac.IsGuest() {
+			if err := p.Store.SetValue(ctx, p.Model.DB(ctx), "User", ac.User, document.Doc{"language": lang}); err != nil {
+				return nil, err
+			}
+		}
+		return map[string]any{
+			"language":     lang,
+			"translations": i18n.Translations(lang),
+		}, nil
 	})
 	r.Register(compat.Method{Name: "lms.lms.api.get_pwa_manifest", AllowGuest: true, Raw: true, Handler: func(c *echo.Context, _ compat.Args) (any, error) {
 		ctx := c.Request().Context()
@@ -240,7 +273,10 @@ func UserLanguage(ctx context.Context, p *platform.Platform) string {
 			}
 		}
 	}
-	return document.ToString(mustSingle(ctx, p, "System Settings", "language"))
+	if s := document.ToString(mustSingle(ctx, p, "System Settings", "language")); s != "" {
+		return s
+	}
+	return "id"
 }
 
 // UserInfo ports get_user_info.

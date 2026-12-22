@@ -6,9 +6,13 @@ import (
 	"regexp"
 	"strings"
 
+	sq "github.com/Masterminds/squirrel"
+
+	"lms/internal/actor"
 	"lms/internal/compat"
 	"lms/internal/document"
 	"lms/internal/hooks"
+	"lms/internal/perm"
 	"lms/internal/platform"
 	"lms/internal/store"
 )
@@ -17,6 +21,13 @@ var nonSlug = regexp.MustCompile(`[^a-z0-9_-]+`)
 
 // registerUserHooks ports Frappe's core User behaviour plus lms/lms/user.py.
 func registerUserHooks(p *platform.Platform) {
+	// Users created via SSO, signup, or extapi have owner = Administrator/Guest;
+	// grant each user read/write/select on their own User document.
+	p.Perm.RegisterShare("User", func(_ context.Context, a actor.Actor, doc document.Doc, pt perm.PType) bool {
+		return doc.Name() == a.User && (pt == perm.Read || pt == perm.Write || pt == perm.Select)
+	}, func(_ context.Context, a actor.Actor) (sq.Sqlizer, error) {
+		return sq.Eq{`"user"."name"`: a.User}, nil
+	})
 	p.Hooks.On("User", hooks.BeforeInsert, func(hc *hooks.Ctx) error {
 		d := hc.Doc
 		email := strings.ToLower(strings.TrimSpace(d.Str("email")))

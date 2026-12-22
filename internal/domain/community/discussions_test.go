@@ -46,11 +46,15 @@ func TestProfileDetails(t *testing.T) {
 	mem.Call(t, method, map[string]any{"username": "profileadmin"}, &d)
 	require.NotContains(t, d["roles"], "System Manager")
 	require.Contains(t, d["roles"], "LMS Student")
+	require.NotNil(t, d["stats"])
+	require.Nil(t, d["enrolled_courses"])
 
 	env.Login(t, admin).Call(t, method, map[string]any{"username": "profileadmin"}, &d)
 	require.Contains(t, d["roles"], "System Manager")
+	require.NotNil(t, d["enrolled_courses"])
 	env.Login(t, moderator).Call(t, method, map[string]any{"username": "profileadmin"}, &d)
 	require.Contains(t, d["roles"], "System Manager")
+	require.NotNil(t, d["enrolled_courses"])
 
 	require.Equal(t, 401, env.Guest().Post(method, map[string]any{"username": "profileadmin"}).Status)
 }

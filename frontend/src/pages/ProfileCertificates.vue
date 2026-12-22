@@ -15,7 +15,12 @@
 				class="flex flex-col bg-surface-base border rounded-6 p-3 cursor-pointer hover:bg-surface-sidebar"
 			>
 				<div class="font-medium leading-5 mb-2 text-ink-gray-9">
-					{{ certificate.course_title || certificate.batch_title }}
+					{{
+						certificate.course_title ||
+						certificate.batch_title ||
+						certificate.certificate_title ||
+						certificate.name
+					}}
 				</div>
 				<div class="text-sm-medium text-ink-gray-7 mt-auto">
 					<span> {{ __('Issued on') }}: </span>
@@ -51,12 +56,19 @@ const certificates = createListResource({
 	filters: {
 		member: props.profile.data?.name,
 	},
-	fields: ['name', 'course_title', 'batch_title', 'issue_date', 'template'],
+	fields: [
+		'name',
+		'course_title',
+		'batch_title',
+		'certificate_title',
+		'issue_date',
+		'template',
+	],
 	cache: ['certificates', props.profile.data?.name],
 })
 
 const certificateUrl = (certificate) =>
 	`/api/method/frappe.utils.print_format.download_pdf?doctype=LMS+Certificate&name=${
 		certificate.name
-	}&format=${encodeURIComponent(certificate.template)}`
+	}&format=${encodeURIComponent(certificate.template || 'Certificate')}`
 </script>

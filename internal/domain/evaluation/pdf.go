@@ -193,7 +193,7 @@ func certificateContext(ctx context.Context, p *platform.Platform, f *files.File
 	}
 
 	design, hasCustom := resolveEffectiveCertificateDesign(ctx, p, doc)
-	designCtx := certificateDesignContext(design, f)
+	designCtx := certificateDesignContext(ctx, design, f)
 
 	issue := ""
 	switch design.IssueDateSource {
@@ -235,7 +235,7 @@ func certificateContext(ctx context.Context, p *platform.Platform, f *files.File
 		"institution":       institution,
 		"course":            course,
 		"event_name":        eventName,
-		"logo":              localAsset(f, document.ToString(logo)),
+		"logo":              localAsset(ctx, f, document.ToString(logo)),
 		"brand_name":        document.ToString(brand),
 		"instructors":       instructors,
 		"issue_date":        issue,
@@ -265,12 +265,28 @@ func resolveMemberInstitution(ctx context.Context, p *platform.Platform, doc doc
 	return strings.TrimSpace(inst)
 }
 
-// localAsset turns a site file URL into a file:// URL the headless renderer can load.
-func localAsset(f *files.Files, u string) string {
+// localAsset turns a site file URL into a file:// URL (when stored on local disk)
+// or a data: URI (when stored in S3) so the headless PDF renderer can load it.
+func localAsset(ctx context.Context, f *files.Files, u string) string {
 	if f == nil || u == "" {
 		return u
 	}
 	if p := f.PathFor(u); p != "" {
+		if _, err := os.Stat(p); err == nil {
+			path := filepath.ToSlash(p)
+			if runtime.GOOS == "windows" {
+				path = "/" + path
+			}
+			return (&url.URL{Scheme: "file", Path: path}).String()
+		}
+		if f.S3 != nil {
+			if data, ct, err := f.ReadBytes(ctx, u); err == nil && len(data) > 0 {
+				if ct == "" {
+					ct = "application/octet-stream"
+				}
+				return "data:" + ct + ";base64," + base64.StdEncoding.EncodeToString(data)
+			}
+		}
 		path := filepath.ToSlash(p)
 		if runtime.GOOS == "windows" {
 			path = "/" + path

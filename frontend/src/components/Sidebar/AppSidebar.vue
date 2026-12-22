@@ -100,6 +100,18 @@
 						@click="redirectToWebsite()"
 					/>
 				</Tooltip>
+				<Tooltip :text="__('Switch language')">
+					<button
+						type="button"
+						data-testid="language-toggle"
+						:aria-label="__('Switch language')"
+						class="inline-flex items-center gap-1 rounded-4 px-1.5 py-0.5 text-p-xs font-medium text-ink-gray-7 hover:bg-surface-gray-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-5"
+						@click="toggleLanguage"
+					>
+						<span class="lucide-languages size-3.5" aria-hidden="true" />
+						<span>{{ currentLanguage.toUpperCase() }}</span>
+					</button>
+				</Tooltip>
 			</div>
 			<SidebarCollapseToggle
 				class="mt-1"
@@ -135,6 +147,7 @@ import { getSidebarLinks } from '@/utils'
 import { usersStore } from '@/stores/user'
 import { useSidebar } from '@/stores/sidebar'
 import { useSettings } from '@/stores/settings'
+import { currentLanguage, setLanguage } from '@/utils/language'
 import {
 	call,
 	Sidebar,
@@ -533,6 +546,10 @@ const updateSidebarLinks = () => {
 
 const redirectToWebsite = () => {
 	window.open('/docs', '_blank')
+}
+
+const toggleLanguage = () => {
+	setLanguage(currentLanguage.value === 'id' ? 'en' : 'id')
 }
 
 const { branding } = sessionStore()
